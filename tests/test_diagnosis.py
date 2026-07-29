@@ -100,8 +100,15 @@ def test_empty_regime_is_reported_not_silently_passed():
 # --- infeasible solve -------------------------------------------------------
 
 @pytest.mark.slow
-def test_impossible_spec_is_reported_as_infeasible_not_as_a_design():
-    """No design reaches 200 dB; the loop must say so rather than invent one."""
+def test_infeasible_before_promotion_is_a_proposal_defect_not_a_conclusion():
+    """No design reaches 200 dB, and no predicate has been promoted yet.
+
+    With only the specs and the proposal's own metric formulas in play, an
+    infeasible solve says the proposal is unusable -- it says nothing about the
+    circuit. The loop must ask for corrected formulas rather than report
+    'infeasible' as a design finding. (The replay backend cannot revise, so the
+    run ends at 'needs_llm'; what matters is that it asked.)
+    """
     result = run_loop(
         ReplayProposer(PATCHED),
         spec=Spec(gain_db_min=200.0),
@@ -111,9 +118,11 @@ def test_impossible_spec_is_reported_as_infeasible_not_as_a_design():
         acceptance_samples=200,
         seed=0,
     )
-    assert result.outcome == "infeasible"
+    assert result.outcome == "needs_llm"
     assert result.params is None
-    assert "no feasible design" in result.stalled_because
+    log = "\n".join(result.log)
+    assert "defect in the proposal, not a design conclusion" in log
+    assert any("infeasible before any promotion" in e for e in result.ledger.events)
 
 
 def test_infeasible_solve_returns_no_parameters():

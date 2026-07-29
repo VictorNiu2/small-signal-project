@@ -276,13 +276,36 @@ def run_loop(
         L(f"  {sr.n_success}/{sr.n_starts} starts converged; status = {sr.status}")
 
         if not sr.converged:
-            # Failure cause 3: genuinely infeasible. Report; do not relax.
             L("  -> INFEASIBLE with the current constraint set.")
             for msg in sr.messages[:4]:
                 L(f"     {msg}")
-            if ledger.promoted:
-                L("     Promoted constraints are active; the feasible region may be")
-                L("     empty. This is reported, not silently relaxed.")
+
+            if not ledger.promoted:
+                # Nothing has been promoted yet, so the only constraints are the
+                # specs and the model's OWN metric formulas. Infeasible here is a
+                # defect in the proposal, not a statement about the circuit.
+                L("     No predicate has been promoted, so the only constraints are")
+                L("     the specs and the proposal's own metric formulas. That makes")
+                L("     this a defect in the proposal, not a design conclusion.")
+                feedback = (
+                    "The optimizer could not find ANY design satisfying the specs "
+                    "using your metric formulas, before any of your predicates were "
+                    "added as constraints. Your formulas are:\n"
+                    + "\n".join(f"    {k} = {v}" for k, v in proposal.metrics.items())
+                    + "\n\nSpecs: " + ", ".join(f"{k} {v}" for k, v in spec.as_dict().items())
+                    + "\nVariable bounds: "
+                    + ", ".join(f"{k} in [{lo:g}, {hi:g}]" for k, (lo, hi) in BOUNDS.items())
+                    + "\n\nEither a formula is wrong, or it is written so that no point "
+                      "in those bounds can satisfy the specs. Re-derive the metric "
+                      "formulas and give a set that admits at least one feasible design."
+                )
+                ledger.log(f"iter {iteration}: infeasible before any promotion; "
+                           "requesting corrected metric formulas")
+                proposal = None
+                continue
+
+            L("     Promoted constraints are active, so the feasible region has been")
+            L("     closed by conditions the loop itself added. Reported, not relaxed.")
             result.outcome = "infeasible"
             result.stalled_because = "solver found no feasible design"
             break

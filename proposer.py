@@ -301,7 +301,7 @@ class OpenAIProposer(Proposer):
 
     name = "openai"
 
-    def __init__(self, base_url=None, api_key=None, model=None, temperature=0.2,
+    def __init__(self, base_url=None, api_key=None, model=None, temperature=None,
                  max_retries=3, log_dir: Optional[Path] = None,
                  variant: str = DEFAULT_VARIANT):
         self.base_url = (base_url or os.environ.get("LLM_BASE_URL")
@@ -322,15 +322,22 @@ class OpenAIProposer(Proposer):
     def _call(self, messages) -> str:
         import requests
 
+        payload = {"model": self.model, "messages": messages}
+        # Newer reasoning models accept only the default temperature, so omit it
+        # unless the caller asked for a specific value.
+        if self.temperature is not None:
+            payload["temperature"] = self.temperature
+
         r = requests.post(
             f"{self.base_url}/chat/completions",
             headers={"Authorization": f"Bearer {self.api_key}",
                      "Content-Type": "application/json"},
-            json={"model": self.model, "messages": messages,
-                  "temperature": self.temperature},
-            timeout=180,
+            json=payload,
+            timeout=600,
         )
-        r.raise_for_status()
+        if r.status_code >= 400:
+            # Surface the API's own message; a bare status code is not diagnosable.
+            raise ProposalError(f"{r.status_code} from {self.model}: {r.text[:500]}")
         return r.json()["choices"][0]["message"]["content"]
 
     def propose(self, num, den, svar, specs, ledger, iteration, feedback="") -> Proposal:

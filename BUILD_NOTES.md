@@ -14,7 +14,68 @@ python check_mzc.py && python demo_mzc.py                       # the two named 
 
 ---
 
-## Acceptance test: NOT PASSED — blocked on an API key
+## Acceptance test: RUN, and NOT PASSED — with a specific, useful reason
+
+First live run: `gpt-5.5`, `--prompt neutral`, seed 1
+(`examples/run_log_live_gpt55_neutral_seed1.txt`).
+
+**What went right.** The loop drove the model to the correct diagnosis, unaided.
+Its second proposal opens:
+
+> "The missing validity condition was the use of the ideal non-dominant pole
+> `G_2/C_L` in the GBW/PM model. At the failed point, the full `b_2` term makes
+> the effective second pole `d_1/d_2` much lower than `G_2/C_L`, so the phase lag
+> at crossover was severely underestimated."
+
+That is exactly right, it arrived on proposal #2 after loop feedback rather than
+from the prompt, and the accompanying simplified transfer function verified at
+**0.0004** relative error against exact. Trajectory: PM 23.7° → 44.6° against a
+45° floor, missing by 0.43° when the 5-iteration cap hit.
+
+**Why it still fails.** The predicate it wrote does not implement the condition
+its own text describes. `M_full_p2_above_unity` reads `b_1/b_2 >= 3*(G_1/C_m)`,
+but the `b_2` factor it wrote expands to
+`0.00796*C_m*G_2 + 1e-4*C_m + 7.96e-14*G_2`, while the real `b_2` is
+`7.96e-10*G_2*C_m + 1e-11*C_m + 7.96e-21*G_2`. Orders of magnitude out, so the
+comparison against `G_1/C_m` is not a frequency comparison at all. Measured over
+20 000 designs:
+
+| | admits | floor of `w_p2/w_GBW` | floor of exact `\|p_2\|/f_unity` |
+|---|---|---|---|
+| unconstrained | 20000 | 7.16e-06 | 0.0363 |
+| `M_full_p2_above_unity` | 1120 | **7.16e-06** (unchanged) | 0.0694 |
+
+Sample scarcity was not the cause — 1120 designs is ample. The predicate simply
+does not raise the floor. **The NOT PASSED verdict is correct, not a criterion
+artifact.** I checked this specifically because the temptation to retro-fit the
+criterion around a near-miss was obvious, and the check refuted the excuse.
+
+### The architectural gap this exposes
+
+The thesis is that the engine owns the algebra and the LLM owns the judgment.
+Predicates violate that split: their *text* is judgment, but their *expression*
+is algebra, and the model wrote it wrong. Worse, nothing in the loop can catch
+it — predicates are checked for **satisfaction**, never for **fidelity to their
+own stated claim**. A predicate that says one thing and encodes another passes
+every check the loop performs.
+
+Two candidate fixes, neither implemented:
+
+1. Have the engine construct predicate expressions from named quantities it
+   derives itself (`p_2`, `GBW`, `b_1`), letting the LLM choose *which* quantities
+   to relate and with what margin, but never write the algebra.
+2. Add a fidelity check: for each predicate, confirm it actually constrains the
+   quantity its text names, the way `acceptance.py` already does behaviourally.
+
+Option 1 is more in keeping with the rest of the design.
+
+### Still outstanding
+
+One run is an anecdote. Discovery rate over ~10 seeds per prompt arm is the
+result worth reporting, and the 5-iteration cap deserves revisiting given the
+0.43° near-miss.
+
+## Earlier status: blocked on an API key
 
 **Pass condition:** the loop independently discovers a constraint separating
 |p₂| from GBW.

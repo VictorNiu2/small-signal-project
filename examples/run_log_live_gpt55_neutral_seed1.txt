@@ -1,0 +1,364 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.45s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: I kept the full dc denominator b_0 because load conductance, G_2 output loading, and G_f loading can all set the dc gain. I dropped feedthrough/parasitic terms in the numerator and dynamic denominator only when a single Miller-compensation path term dominates. The resulting form is the usual Miller-compensated two-pole transfer function with one RHP zero at G_2/C_m. The metric formulas use the dom
+  proposed 6 predicate(s):
+    - [N_a1_dom] In the s numerator coefficient, the Miller term C_m*G_1 dominates the G_f feedback/feedthrough corrections, giving a RHP zero approximately at G_2/C_m.
+        C_m*G_1 >= 10*(C_m*G_f + 7.96178343949045e-10*G_2*G_f)
+    - [N_a0_dom] In the dc numerator coefficient, A_1*G_2 dominates G_f.
+        A_1*G_2 >= 10*(G_f)
+    - [D_b2_CLCm_dom] In the s^2 denominator coefficient, the C_L*C_m term dominates the C_m*G_2/omega_t and C_L*G_2/omega_t parasitic terms.
+        0.01256*C_m >= 10*(C_m*G_2 + 1.0e-11*G_2)
+    - [D_b1_Miller_dom] In the s denominator coefficient, the Miller-transconductance term A_1*A_2*A_f*C_m*G_2 dominates all load, feedthrough, parasitic, and lower-gain dynamic terms.
+        A_1*A_2*A_f*C_m*G_2 >= 10*(1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)
+    - [M_dom_pole] The unity-gain frequency estimate omega_u = G_1/C_m is well above the dominant pole, so the dominant pole contributes approximately -90 degrees at crossover.
+        G_1/C_m >= 100*(G_1*(1.0e-7*A_2*A_f + A_2*G_f + A_f*G_2)/(A_1*A_2*A_f*C_m*G_2))
+    - [M_pole_split] The non-dominant pole estimate omega_p2 = G_2/C_L is well separated from the dominant pole.
+        100000000000.0*G_2 >= 10*(G_1*(1.0e-7*A_2*A_f + A_2*G_f + A_f*G_2)/(A_1*A_2*A_f*C_m*G_2))
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 191 point(s) satisfying every predicate
+  max relative error 0.2121 (median 0.1367, tolerance 0.34)
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (8 starts), 0 promoted constraint(s)
+  7/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.001
+    G_f   = 1e-05
+    A_1   = 62.3765
+    A_2   = 62.3405
+    A_f   = 60.0255
+    C_m   = 1.0202e-13
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 71.6526
+    GBW_Hz    = 1.56003e+07
+    PM_deg    = 45
+    Power_uW  = 91.8
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 71.654
+    GBW_Hz    = 5.08866e+06
+    PM_deg    = 23.6689
+    Power_uW  = 91.8
+  approximate/exact GBW ratio = 3.066   PM error = +21.33 deg
+    [FAIL] N_a1_dom: In the s numerator coefficient, the Miller term C_m*G_1 dominates the G_f feedback/feedthrough corrections, giving a RHP zero approximately at G_2/C_m.
+           slack ratio = 0.01136   <- violated by 88x
+    [OK  ] N_a0_dom: In the dc numerator coefficient, A_1*G_2 dominates G_f.
+           slack ratio = 623.8
+    [FAIL] D_b2_CLCm_dom: In the s^2 denominator coefficient, the C_L*C_m term dominates the C_m*G_2/omega_t and C_L*G_2/omega_t parasitic terms.
+           slack ratio = 0.01268   <- violated by 79x
+    [FAIL] D_b1_Miller_dom: In the s denominator coefficient, the Miller-transconductance term A_1*A_2*A_f*C_m*G_2 dominates all load, feedthrough, parasitic, and lower-gain dynamic terms.
+           slack ratio = 0.6272   <- violated by 2x
+    [OK  ] M_dom_pole: The unity-gain frequency estimate omega_u = G_1/C_m is well above the dominant pole, so the dominant pole contributes approximately -90 degrees at crossover.
+           slack ratio = 38.25
+    [OK  ] M_pole_split: The non-dominant pole estimate omega_p2 = G_2/C_L is well separated from the dominant pole.
+           slack ratio = 390.2
+
+  specs (exact): MISSED -> PM 23.67 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (3 of 6).
+  promoting the worst one, [N_a1_dom], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[4] GEKKO multi-start solve (8 starts), 1 promoted constraint(s)
+    constraint: C_m*G_1 >= 10*(C_m*G_f + 7.96178343949045e-10*G_2*G_f)   [N_a1_dom]
+  8/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.001
+    G_f   = 1e-05
+    A_1   = 62.3572
+    A_2   = 62.2118
+    A_f   = 60.1392
+    C_m   = 1.0202e-13
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 71.6325
+    GBW_Hz    = 1.56004e+07
+    PM_deg    = 45
+    Power_uW  = 91.8
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 71.6339
+    GBW_Hz    = 5.08857e+06
+    PM_deg    = 23.6743
+    Power_uW  = 91.8
+  approximate/exact GBW ratio = 3.066   PM error = +21.33 deg
+    [FAIL] N_a1_dom: In the s numerator coefficient, the Miller term C_m*G_1 dominates the G_f feedback/feedthrough corrections, giving a RHP zero approximately at G_2/C_m.
+           slack ratio = 0.01136   <- violated by 88x
+    [OK  ] N_a0_dom: In the dc numerator coefficient, A_1*G_2 dominates G_f.
+           slack ratio = 623.6
+    [FAIL] D_b2_CLCm_dom: In the s^2 denominator coefficient, the C_L*C_m term dominates the C_m*G_2/omega_t and C_L*G_2/omega_t parasitic terms.
+           slack ratio = 0.01268   <- violated by 79x
+    [FAIL] D_b1_Miller_dom: In the s denominator coefficient, the Miller-transconductance term A_1*A_2*A_f*C_m*G_2 dominates all load, feedthrough, parasitic, and lower-gain dynamic terms.
+           slack ratio = 0.626   <- violated by 2x
+    [OK  ] M_dom_pole: The unity-gain frequency estimate omega_u = G_1/C_m is well above the dominant pole, so the dominant pole contributes approximately -90 degrees at crossover.
+           slack ratio = 38.16
+    [OK  ] M_pole_split: The non-dominant pole estimate omega_p2 = G_2/C_L is well separated from the dominant pole.
+           slack ratio = 389.3
+
+  specs (exact): MISSED -> PM 23.67 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (3 of 6).
+  promoting the worst one, [D_b2_CLCm_dom], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[4] GEKKO multi-start solve (8 starts), 2 promoted constraint(s)
+    constraint: C_m*G_1 >= 10*(C_m*G_f + 7.96178343949045e-10*G_2*G_f)   [N_a1_dom]
+    constraint: 0.01256*C_m >= 10*(C_m*G_2 + 1.0e-11*G_2)   [D_b2_CLCm_dom]
+  6/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.001
+    G_f   = 1e-05
+    A_1   = 62.3582
+    A_2   = 62.3238
+    A_f   = 60.0226
+    C_m   = 1.0202e-13
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 71.6478
+    GBW_Hz    = 1.56003e+07
+    PM_deg    = 45
+    Power_uW  = 91.8
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 71.6492
+    GBW_Hz    = 5.08865e+06
+    PM_deg    = 23.6697
+    Power_uW  = 91.8
+  approximate/exact GBW ratio = 3.066   PM error = +21.33 deg
+    [FAIL] N_a1_dom: In the s numerator coefficient, the Miller term C_m*G_1 dominates the G_f feedback/feedthrough corrections, giving a RHP zero approximately at G_2/C_m.
+           slack ratio = 0.01136   <- violated by 88x
+    [OK  ] N_a0_dom: In the dc numerator coefficient, A_1*G_2 dominates G_f.
+           slack ratio = 623.6
+    [FAIL] D_b2_CLCm_dom: In the s^2 denominator coefficient, the C_L*C_m term dominates the C_m*G_2/omega_t and C_L*G_2/omega_t parasitic terms.
+           slack ratio = 0.01268   <- violated by 79x
+    [FAIL] D_b1_Miller_dom: In the s denominator coefficient, the Miller-transconductance term A_1*A_2*A_f*C_m*G_2 dominates all load, feedthrough, parasitic, and lower-gain dynamic terms.
+           slack ratio = 0.627   <- violated by 2x
+    [OK  ] M_dom_pole: The unity-gain frequency estimate omega_u = G_1/C_m is well above the dominant pole, so the dominant pole contributes approximately -90 degrees at crossover.
+           slack ratio = 38.23
+    [OK  ] M_pole_split: The non-dominant pole estimate omega_p2 = G_2/C_L is well separated from the dominant pole.
+           slack ratio = 390
+
+  specs (exact): MISSED -> PM 23.67 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (3 of 6).
+  promoting the worst one, [D_b1_Miller_dom], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[4] GEKKO multi-start solve (8 starts), 3 promoted constraint(s)
+    constraint: C_m*G_1 >= 10*(C_m*G_f + 7.96178343949045e-10*G_2*G_f)   [N_a1_dom]
+    constraint: 0.01256*C_m >= 10*(C_m*G_2 + 1.0e-11*G_2)   [D_b2_CLCm_dom]
+    constraint: A_1*A_2*A_f*C_m*G_2 >= 10*(1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)   [D_b1_Miller_dom]
+  8/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.001
+    G_f   = 1e-05
+    A_1   = 62.3368
+    A_2   = 62.2157
+    A_f   = 59.9304
+    C_m   = 1.0202e-13
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 71.6299
+    GBW_Hz    = 1.56003e+07
+    PM_deg    = 45
+    Power_uW  = 91.8
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 71.6313
+    GBW_Hz    = 5.08857e+06
+    PM_deg    = 23.6744
+    Power_uW  = 91.8
+  approximate/exact GBW ratio = 3.066   PM error = +21.33 deg
+    [FAIL] N_a1_dom: In the s numerator coefficient, the Miller term C_m*G_1 dominates the G_f feedback/feedthrough corrections, giving a RHP zero approximately at G_2/C_m.
+           slack ratio = 0.01136   <- violated by 88x
+    [OK  ] N_a0_dom: In the dc numerator coefficient, A_1*G_2 dominates G_f.
+           slack ratio = 623.4
+    [FAIL] D_b2_CLCm_dom: In the s^2 denominator coefficient, the C_L*C_m term dominates the C_m*G_2/omega_t and C_L*G_2/omega_t parasitic terms.
+           slack ratio = 0.01268   <- violated by 79x
+    [FAIL] D_b1_Miller_dom: In the s denominator coefficient, the Miller-transconductance term A_1*A_2*A_f*C_m*G_2 dominates all load, feedthrough, parasitic, and lower-gain dynamic terms.
+           slack ratio = 0.626   <- violated by 2x
+    [OK  ] M_dom_pole: The unity-gain frequency estimate omega_u = G_1/C_m is well above the dominant pole, so the dominant pole contributes approximately -90 degrees at crossover.
+           slack ratio = 38.15
+    [OK  ] M_pole_split: The non-dominant pole estimate omega_p2 = G_2/C_L is well separated from the dominant pole.
+           slack ratio = 389.2
+
+  specs (exact): MISSED -> PM 23.67 deg outside [45, 90]
+
+[6] Diagnosis
+  every violated predicate is already a hard constraint, yet it still
+  fails at the solution -- the approximation set itself is wrong.
+  All retained predicates hold and the solve converged, yet the exact
+  transfer function misses spec. The approximation set does not
+  describe this design point: a condition is missing.
+
+==============================================================================
+ITERATION 5
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The missing validity condition was the use of the ideal non-dominant pole G_2/C_L in the GBW/PM model. At the failed point, the full b2 term makes the effective second pole d1/d2 much lower than G_2/C_L, so the phase lag at crossover was severely underestimated. The revised set keeps the full b1 and b2 denominator terms and uses the effective second pole from those retained coefficients. The only 
+  proposed 3 predicate(s):
+    - [N_a0_dom_tight] In the dc numerator coefficient, A_1*G_2 very strongly dominates G_f, allowing A_1*G_2 + G_f to be replaced by A_1*G_2.
+        A_1*G_2 >= 100*(G_f)
+    - [D_full_pole_split] Using p1=d0/d1 and p2=d1/d2 as separated pole estimates requires the retained full-denominator second pole to be well above the dominant pole.
+        (1256000000.0*A_1*A_2*A_f*C_m*G_2 + 125.6*A_1*A_2*A_f*C_m + 1.0e-7*A_1*A_2*A_f*G_2 + 1256000000.0*A_1*A_2*C_m*G_f + 1.0*A_1*A_2*G_2*G_f + 1256000000.0*A_1*A_f*C_m*G_2 + 1.0*A_1*A_f*G_2**2 + 1256000000.0*A_2*A_f*C_m*G_1 + 0.01256*A_2*A_f*G_1)/(A_1*A_2*A_f*(C_m*G_2 + 0.01256*C_m + 1.0e-11*G_2)) >= 10*(G_1*(1.0e-7*A_2*A_f + A_2*G_f + A_f*G_2)/(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1))
+    - [M_full_p2_above_unity] The effective second pole from the retained full b1/b2 denominator must be safely above the effective Miller unity frequency. This is the missing guard that excludes the failed point where the ideal G_2/C_L pole was much too optimistic.
+        (1256000000.0*A_1*A_2*A_f*C_m*G_2 + 125.6*A_1*A_2*A_f*C_m + 1.0e-7*A_1*A_2*A_f*G_2 + 1256000000.0*A_1*A_2*C_m*G_f + 1.0*A_1*A_2*G_2*G_f + 1256000000.0*A_1*A_f*C_m*G_2 + 1.0*A_1*A_f*G_2**2 + 1256000000.0*A_2*A_f*C_m*G_1 + 0.01256*A_2*A_f*G_1)/(A_1*A_2*A_f*(C_m*G_2 + 0.01256*C_m + 1.0e-11*G_2)) >= 3*(A_1*A_2*A_f*G_1*G_2/(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1))
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 2 point(s) satisfying every predicate
+  max relative error 0.0004042 (median 0.0003837, tolerance 0.34)
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (8 starts), 3 promoted constraint(s)
+    constraint: C_m*G_1 >= 10*(C_m*G_f + 7.96178343949045e-10*G_2*G_f)   [N_a1_dom]
+    constraint: 0.01256*C_m >= 10*(C_m*G_2 + 1.0e-11*G_2)   [D_b2_CLCm_dom]
+    constraint: A_1*A_2*A_f*C_m*G_2 >= 10*(1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)   [D_b1_Miller_dom]
+  8/8 starts converged; status = ok
+  best design:
+    G_1   = 2.07853e-05
+    G_2   = 1.03981e-05
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 65.3538
+    A_f   = 63.7676
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 60
+    GBW_Hz    = 4.59322e+06
+    PM_deg    = 45
+    Power_uW  = 3.70651
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 60.2064
+    GBW_Hz    = 4.66869e+06
+    PM_deg    = 44.5739
+    Power_uW  = 3.70651
+  approximate/exact GBW ratio = 0.9838   PM error = +0.43 deg
+    [FAIL] N_a1_dom: In the s numerator coefficient, the Miller term C_m*G_1 dominates the G_f feedback/feedthrough corrections, giving a RHP zero approximately at G_2/C_m.
+           slack ratio = 0.1137   <- violated by 9x
+    [FAIL] N_a0_dom: In the dc numerator coefficient, A_1*G_2 dominates G_f.
+           slack ratio = 0.4159   <- violated by 2x
+    [FAIL] D_b2_CLCm_dom: In the s^2 denominator coefficient, the C_L*C_m term dominates the C_m*G_2/omega_t and C_L*G_2/omega_t parasitic terms.
+           slack ratio = 0.1207   <- violated by 8x
+    [FAIL] D_b1_Miller_dom: In the s denominator coefficient, the Miller-transconductance term A_1*A_2*A_f*C_m*G_2 dominates all load, feedthrough, parasitic, and lower-gain dynamic terms.
+           slack ratio = 0.001996   <- violated by 501x
+    [OK  ] M_dom_pole: The unity-gain frequency estimate omega_u = G_1/C_m is well above the dominant pole, so the dominant pole contributes approximately -90 degrees at crossover.
+           slack ratio = 10
+    [FAIL] M_pole_split: The non-dominant pole estimate omega_p2 = G_2/C_L is well separated from the dominant pole.
+           slack ratio = 0.05003   <- violated by 20x
+    [OK  ] D_full_pole_split: Using p1=d0/d1 and p2=d1/d2 as separated pole estimates requires the retained full-denominator second pole to be well above the dominant pole.
+           slack ratio = 71.42
+    [FAIL] M_full_p2_above_unity: The effective second pole from the retained full b1/b2 denominator must be safely above the effective Miller unity frequency. This is the missing guard that excludes the failed point where the ideal G_2/C_L pole was much too optimistic.
+           slack ratio = 0.2381   <- violated by 4x
+
+  specs (exact): MISSED -> PM 44.57 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (6 of 8).
+  promoting the worst one, [M_pole_split], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+Stopped: iteration cap (5) reached, not converged
+==============================================================================
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a constraint separating
+|p_2| from GBW.
+Measured behaviourally: a predicate separates them when every design it
+admits keeps w_p2 >= w_GBW. See acceptance.py for why containment is graded
+on the dominant-pole model quantities rather than the exact ones.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 1.227e-05 at worst
+  (exact |p_2|/f_unity there: 0.04014)
+  predicates retained: 8
+    [N_a1_dom] In the s numerator coefficient, the Miller term C_m*G_1 dominates the G_f feedback/feedthrough corrections, giving a RHP zero approximately at G_2/C_m.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0505)
+    [N_a0_dom] In the dc numerator coefficient, A_1*G_2 dominates G_f.  (admits w_p2/w_GBW down to 1.67e-05; exact 0.0455)
+    [D_b2_CLCm_dom] In the s^2 denominator coefficient, the C_L*C_m term dominates the C_m*G_2/omega_t and C_L*G_2/omega_t parasitic terms.  (admits w_p2/w_GBW down to 0.000131; exact 0.0401)
+    [D_b1_Miller_dom] In the s denominator coefficient, the Miller-transconductance term A_1*A_2*A_f*C_m*G_2 dominates all load, feedthrough, parasitic, and lower-gain dynamic terms.  (admits w_p2/w_GBW down to 0.128; exact 0.369)
+    [M_dom_pole] The unity-gain frequency estimate omega_u = G_1/C_m is well above the dominant pole, so the dominant pole contributes approximately -90 degrees at crossover.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0455)
+    [M_pole_split] The non-dominant pole estimate omega_p2 = G_2/C_L is well separated from the dominant pole.  (admits w_p2/w_GBW down to 8.66e-05; exact 0.0449)
+    [D_full_pole_split] Using p1=d0/d1 and p2=d1/d2 as separated pole estimates requires the retained full-denominator second pole to be well above the dominant pole.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [M_full_p2_above_unity] The effective second pole from the retained full b1/b2 denominator must be safely above the effective Miller unity frequency. This is the missing guard that excludes the failed point where the ideal G_2/C_L pole was much too optimistic.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.159)
+
+  RESULT: NOT PASSED
+  stalled at: reached the 5-iteration cap
+
+==============================================================================
+Ledger
+==============================================================================
+  [N_a1_dom] In the s numerator coefficient, the Miller term C_m*G_1 dominates the G_f feedback/feedthrough corrections, giving a RHP zero approximately at G_2/C_m.
+      C_m*G_1 >= 10*(C_m*G_f + 7.96178343949045e-10*G_2*G_f)
+      proposed@1  violated@[1, 2, 3, 4, 5]  PROMOTED@1
+  [N_a0_dom] In the dc numerator coefficient, A_1*G_2 dominates G_f.
+      A_1*G_2 >= 100*(G_f)
+      proposed@1  violated@[5]
+  [D_b2_CLCm_dom] In the s^2 denominator coefficient, the C_L*C_m term dominates the C_m*G_2/omega_t and C_L*G_2/omega_t parasitic terms.
+      0.01256*C_m >= 10*(C_m*G_2 + 1.0e-11*G_2)
+      proposed@1  violated@[1, 2, 3, 4, 5]  PROMOTED@2
+  [D_b1_Miller_dom] In the s denominator coefficient, the Miller-transconductance term A_1*A_2*A_f*C_m*G_2 dominates all load, feedthrough, parasitic, and lower-gain dynamic terms.
+      A_1*A_2*A_f*C_m*G_2 >= 10*(1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)
+      proposed@1  violated@[1, 2, 3, 4, 5]  PROMOTED@3
+  [M_dom_pole] The unity-gain frequency estimate omega_u = G_1/C_m is well above the dominant pole, so the dominant pole contributes approximately -90 degrees at crossover.
+      G_1/C_m >= 100*(G_1*(1.0e-7*A_2*A_f + A_2*G_f + A_f*G_2)/(A_1*A_2*A_f*C_m*G_2))
+      proposed@1  never violated
+  [M_pole_split] The non-dominant pole estimate omega_p2 = G_2/C_L is well separated from the dominant pole.
+      100000000000.0*G_2 >= 10*(G_1*(1.0e-7*A_2*A_f + A_2*G_f + A_f*G_2)/(A_1*A_2*A_f*C_m*G_2))
+      proposed@1  violated@[5]  PROMOTED@5
+  [D_full_pole_split] Using p1=d0/d1 and p2=d1/d2 as separated pole estimates requires the retained full-denominator second pole to be well above the dominant pole.
+      (1256000000.0*A_1*A_2*A_f*C_m*G_2 + 125.6*A_1*A_2*A_f*C_m + 1.0e-7*A_1*A_2*A_f*G_2 + 1256000000.0*A_1*A_2*C_m*G_f + 1.0*A_1*A_2*G_2*G_f + 1256000000.0*A_1*A_f*C_m*G_2 + 1.0*A_1*A_f*G_2**2 + 1256000000.0*A_2*A_f*C_m*G_1 + 0.01256*A_2*A_f*G_1)/(A_1*A_2*A_f*(C_m*G_2 + 0.01256*C_m + 1.0e-11*G_2)) >= 10*(G_1*(1.0e-7*A_2*A_f + A_2*G_f + A_f*G_2)/(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1))
+      proposed@5  never violated
+  [M_full_p2_above_unity] The effective second pole from the retained full b1/b2 denominator must be safely above the effective Miller unity frequency. This is the missing guard that excludes the failed point where the ideal G_2/C_L pole was much too optimistic.
+      (1256000000.0*A_1*A_2*A_f*C_m*G_2 + 125.6*A_1*A_2*A_f*C_m + 1.0e-7*A_1*A_2*A_f*G_2 + 1256000000.0*A_1*A_2*C_m*G_f + 1.0*A_1*A_2*G_2*G_f + 1256000000.0*A_1*A_f*C_m*G_2 + 1.0*A_1*A_f*G_2**2 + 1256000000.0*A_2*A_f*C_m*G_1 + 0.01256*A_2*A_f*G_1)/(A_1*A_2*A_f*(C_m*G_2 + 0.01256*C_m + 1.0e-11*G_2)) >= 3*(A_1*A_2*A_f*G_1*G_2/(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1))
+      proposed@5  violated@[5]
+
+Events:
+  - promoted [N_a1_dom] to a hard constraint -- In the s numerator coefficient, the Miller term C_m*G_1 dominates the G_f feedback/feedthrough corrections, giving a RHP zero approximately at G_2/C_m.
+  - iter 1: promoted [N_a1_dom] after it failed at the solution
+  - promoted [D_b2_CLCm_dom] to a hard constraint -- In the s^2 denominator coefficient, the C_L*C_m term dominates the C_m*G_2/omega_t and C_L*G_2/omega_t parasitic terms.
+  - iter 2: promoted [D_b2_CLCm_dom] after it failed at the solution
+  - promoted [D_b1_Miller_dom] to a hard constraint -- In the s denominator coefficient, the Miller-transconductance term A_1*A_2*A_f*C_m*G_2 dominates all load, feedthrough, parasitic, and lower-gain dynamic terms.
+  - iter 3: promoted [D_b1_Miller_dom] after it failed at the solution
+  - iter 4: predicates all hold but exact TF misses spec (PM 23.67 deg outside [45, 90]); requesting a revised approximation set
+  - tightened N_a0_dom margin 10x -> 100x
+  - promoted [M_pole_split] to a hard constraint -- The non-dominant pole estimate omega_p2 = G_2/C_L is well separated from the dominant pole.
+  - iter 5: promoted [M_pole_split] after it failed at the solution

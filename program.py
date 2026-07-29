@@ -95,10 +95,38 @@ def _to_gekko(expr: sp.Expr, m, gvars: Dict[str, object], consts: Dict[str, floa
     fn = sp.lambdify(
         [sp.Symbol(n) for n in names],
         e,
-        modules=[{"log": m.log, "log10": m.log10, "atan": m.atan,
-                  "sqrt": m.sqrt, "exp": m.exp, "Abs": abs}, "numpy"],
+        modules=[_gekko_funcs(m), "numpy"],
     )
     return fn(*[gvars[n] for n in names])
+
+
+def _gekko_funcs(m) -> dict:
+    """SymPy function names mapped onto GEKKO's operators.
+
+    A live model writes whatever maths it likes, and anything missing here
+    surfaces as an opaque AttributeError from deep inside lambdify. ``atan2``
+    is the one that actually came up: GEKKO has no two-argument arctangent, so
+    it is expressed as ``atan(y/x)``, which is correct for ``x > 0``. Every
+    ``atan2`` seen so far has had a positive second argument (a frequency
+    ratio); a negative one would be off by pi.
+    """
+    funcs = {
+        "log": m.log, "log10": m.log10, "exp": m.exp, "sqrt": m.sqrt,
+        "sin": m.sin, "cos": m.cos, "tan": m.tan,
+        "asin": m.asin, "acos": m.acos, "atan": m.atan,
+        "sinh": m.sinh, "cosh": m.cosh, "tanh": m.tanh,
+        "erf": m.erf,
+        "atan2": lambda y, x: m.atan(y / x),
+        "arctan2": lambda y, x: m.atan(y / x),
+        "arctan": m.atan, "arcsin": m.asin, "arccos": m.acos,
+    }
+    # NOT m.abs3/m.abs2: those introduce binary or complementarity variables and
+    # need APOPT, while this model is solved with IPOPT -- the result is every
+    # start failing and the loop reporting a spurious "infeasible". Every design
+    # variable here is positive by its bounds, so a smooth sqrt(x^2) is both
+    # correct and differentiable across the feasible region.
+    funcs["Abs"] = lambda x: m.sqrt(x * x)
+    return {k: v for k, v in funcs.items() if v is not None}
 
 
 class SolverFailure(Exception):

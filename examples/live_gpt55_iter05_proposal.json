@@ -1,0 +1,36 @@
+{
+  "reasoning": "The missing validity condition was the use of the ideal non-dominant pole G_2/C_L in the GBW/PM model. At the failed point, the full b2 term makes the effective second pole d1/d2 much lower than G_2/C_L, so the phase lag at crossover was severely underestimated. The revised set keeps the full b1 and b2 denominator terms and uses the effective second pole from those retained coefficients. The only coefficient-level drop added here is the tightened dc numerator drop of G_f versus A_1*G_2.",
+  "simplified_tf": "(-10000000.0*A_1*A_2*A_f*(C_m*G_1 - C_m*G_f - 7.96178343949045e-10*G_2*G_f)*s + 10000000.0*A_1*A_2*A_f*G_1*G_2)/(0.00796178343949045*A_1*A_2*A_f*(C_m*G_2 + 0.01256*C_m + 1.0e-11*G_2)*s**2 + 10000000.0*(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)*s + 10000000.0*G_1*(1.0e-7*A_2*A_f + A_2*G_f + A_f*G_2))",
+  "metrics": {
+    "Gain_dB": "20*log((A_1*A_2*A_f*G_2)/(1.0e-7*A_2*A_f + A_2*G_f + A_f*G_2), 10)",
+    "GBW_Hz": "(1256000000.0*(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)/(A_1*A_2*A_f*(C_m*G_2 + 0.01256*C_m + 1.0e-11*G_2))*sqrt((sqrt(1 + 4*((A_1**2*A_2**2*A_f**2*G_1*G_2*(C_m*G_2 + 0.01256*C_m + 1.0e-11*G_2))/(1256000000.0*(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)**2))**2) - 1)/2))/(2*pi)",
+    "PM_deg": "90 - (180/pi)*atan(sqrt((sqrt(1 + 4*((A_1**2*A_2**2*A_f**2*G_1*G_2*(C_m*G_2 + 0.01256*C_m + 1.0e-11*G_2))/(1256000000.0*(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)**2))**2) - 1)/2)) - (180/pi)*atan((1256000000.0*(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)*(C_m*G_1 - C_m*G_f - 7.96178343949045e-10*G_2*G_f)/(A_1*A_2*A_f*(C_m*G_2 + 0.01256*C_m + 1.0e-11*G_2)*G_1*G_2))*sqrt((sqrt(1 + 4*((A_1**2*A_2**2*A_f**2*G_1*G_2*(C_m*G_2 + 0.01256*C_m + 1.0e-11*G_2))/(1256000000.0*(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)**2))**2) - 1)/2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1.0e6"
+  },
+  "predicates": [
+    {
+      "id": "N_a0_dom_tight",
+      "text": "In the dc numerator coefficient, A_1*G_2 very strongly dominates G_f, allowing A_1*G_2 + G_f to be replaced by A_1*G_2.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 100,
+      "origin": "Drop G_f from a_0."
+    },
+    {
+      "id": "D_full_pole_split",
+      "text": "Using p1=d0/d1 and p2=d1/d2 as separated pole estimates requires the retained full-denominator second pole to be well above the dominant pole.",
+      "lhs": "1256000000.0*(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)/(A_1*A_2*A_f*(C_m*G_2 + 0.01256*C_m + 1.0e-11*G_2))",
+      "rhs": "G_1*(1.0e-7*A_2*A_f + A_2*G_f + A_f*G_2)/(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)",
+      "margin": 10,
+      "origin": "Approximate denominator pole locations by d0/d1 and d1/d2."
+    },
+    {
+      "id": "M_full_p2_above_unity",
+      "text": "The effective second pole from the retained full b1/b2 denominator must be safely above the effective Miller unity frequency. This is the missing guard that excludes the failed point where the ideal G_2/C_L pole was much too optimistic.",
+      "lhs": "1256000000.0*(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)/(A_1*A_2*A_f*(C_m*G_2 + 0.01256*C_m + 1.0e-11*G_2))",
+      "rhs": "A_1*A_2*A_f*G_1*G_2/(A_1*A_2*A_f*C_m*G_2 + 1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)",
+      "margin": 3,
+      "origin": "Prevents using an ideal-p2 phase-margin approximation when parasitics pull the retained second pole near or below crossover."
+    }
+  ]
+}
