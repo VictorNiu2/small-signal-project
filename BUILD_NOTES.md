@@ -8,7 +8,7 @@ python run_loop.py                                              # auto backend
 python run_loop.py --proposer replay                            # White-Op's actual iteration-1 set
 python run_loop.py --proposer replay --replay replay/whiteop_mzc_patched.json
 python tolerance_sweep.py                                       # step-3 tolerance sensitivity
-python -m pytest -q                                             # 60 tests
+python -m pytest -q                                             # 72 tests
 python check_mzc.py && python demo_mzc.py                       # the two named regressions
 ```
 
@@ -201,6 +201,18 @@ which is worth noting given the whole point is not confusing failure causes.
   fresh seeds before concluding), predicate violation (promote), genuine
   infeasibility (report, never silently relax). Plus a fourth now separated out:
   a bug in the harness.
+
+  Normal runs only ever exercise the *predicate violation* branch, so the rest
+  are covered directly in `tests/test_diagnosis.py`: conflict surfacing, id
+  reuse, idempotent re-proposal, empty claimed regime, infeasible solve
+  end-to-end, local-minimum detection, and a regression asserting a harness bug
+  propagates instead of being reported as `infeasible`.
+
+  One thing that fell out of writing those: **an unsatisfiable predicate set is
+  caught at step 3, before the solver is ever invoked** — `sample_claimed_regime`
+  finds no admissible point and the proposal is rejected as unverifiable. Solver
+  infeasibility is therefore reserved for specs no design can meet, which is the
+  cleaner split.
 - **Specs are judged only against the exact TF.** Judging an approximation by its
   own formulas is how 377 MHz gets reported for an 8.5 MHz design.
 - **Iteration cap 5**, non-convergence reported rather than looped.

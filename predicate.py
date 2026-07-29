@@ -77,6 +77,18 @@ class Ledger:
         self.conflicts = []      # (new_pred, retained_pred, note)
         self.events = []         # verbatim narrative of the run
 
+    def __getitem__(self, pid: str) -> Predicate:
+        return self.preds[pid]
+
+    def __contains__(self, pid: str) -> bool:
+        return pid in self.preds
+
+    def __len__(self) -> int:
+        return len(self.preds)
+
+    def __iter__(self):
+        return iter(self.preds.values())
+
     # --- accumulation -------------------------------------------------
 
     def add(self, p: Predicate, iteration: int = 0):
