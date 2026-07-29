@@ -1,0 +1,226 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.48s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (replay)
+  source: replay:whiteop_mzc_patched.json
+  reasoning: WHITE-OP'S ITERATION-1 SET PLUS THE GUARD ITS AUTHORS ADDED BY HAND after seeing the failure. This fixture is NOT the loop discovering anything -- it exists to exercise steps 4-6 (solve, predicate check, promotion) and to show that the constraint the acceptance test looks for is sufficient to converge. The only change from whiteop_mzc_iter01.json is the added predicate C3, |p_2| >= 2*w_GBW, which 
+  proposed 6 predicate(s):
+    - [A1] A_1 >> 1, so the G_f*g_o1 term is negligible beside G_1*G_2 in a_0
+        A_1 >= 10*(1)
+    - [A2] C_m must exceed G_1*C_L/(G_2*A_1) for the Miller loop to set the dominant pole
+        C_m >= 1*(C_L*G_1/(A_1*G_2))
+    - [A3] C_L >> C_prs1, so C_prs1 may be dropped from b_2
+        C_L >= 10*(G_2/omega_t)
+    - [B1] Miller term dominates b_1, so the poles are real and widely separated
+        C_m**2*G_2**2 >= 1*(4*C_L*G_1*(C_m + G_2/omega_t)*(1/R_L + G_f/A_f + G_2/A_2)/A_1)
+    - [C1] G_f > 1.1*G_1 keeps a_1 positive, so the numerator zero is in the LHP
+        G_f >= 1*(1.1*G_1)
+    - [C3] the non-dominant pole must stay at least 2x beyond the unity-gain frequency, or the single-pole roll-off behind GBW = G_1/(2*pi*C_m) is invalid
+        C_m*G_2/(C_L*(C_m + G_2/omega_t)) >= 2*(G_1/C_m)
+
+  >> separating predicate(s) appeared on proposal #1: C3
+     supplied on the FIRST proposal, before any loop feedback -- credit the prompt, not the loop
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.3252 (median 0.01927, tolerance 0.34)
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (8 starts), 0 promoted constraint(s)
+  8/8 starts converged; status = ok
+  best design:
+    G_1   = 0.001
+    G_2   = 9.88052e-05
+    G_f   = 0.000123925
+    A_1   = 66.367
+    A_2   = 62.4356
+    A_f   = 62.5442
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 65.0558
+    GBW_Hz    = 1.59155e+10
+    PM_deg    = 44.9987
+    Power_uW  = 110.046
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 65.2184
+    GBW_Hz    = 5.02656e+07
+    PM_deg    = 28.6863
+    Power_uW  = 110.046
+  approximate/exact GBW ratio = 316.6   PM error = +16.31 deg
+    [OK  ] A1: A_1 >> 1, so the G_f*g_o1 term is negligible beside G_1*G_2 in a_0
+           slack ratio = 6.637
+    [FAIL] A2: C_m must exceed G_1*C_L/(G_2*A_1) for the Miller loop to set the dominant pole
+           slack ratio = 0.006557   <- violated by 152x
+    [OK  ] A3: C_L >> C_prs1, so C_prs1 may be dropped from b_2
+           slack ratio = 12.71
+    [FAIL] B1: Miller term dominates b_1, so the poles are real and widely separated
+           slack ratio = 0.004986   <- violated by 201x
+    [FAIL] C1: G_f > 1.1*G_1 keeps a_1 positive, so the numerator zero is in the LHP
+           slack ratio = 0.1127   <- violated by 9x
+    [FAIL] C3: the non-dominant pole must stay at least 2x beyond the unity-gain frequency, or the single-pole roll-off behind GBW = G_1/(2*pi*C_m) is invalid
+           slack ratio = 5.572e-06   <- violated by 179478x
+
+  specs (exact): MISSED -> PM 28.69 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (4 of 6).
+  promoting the worst one, [C3], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[4] GEKKO multi-start solve (8 starts), 1 promoted constraint(s)
+    constraint: C_m*G_2/(C_L*(C_m + G_2/omega_t)) >= 2*(G_1/C_m)   [C3]
+  8/8 starts converged; status = ok
+  best design:
+    G_1   = 1.00001e-05
+    G_2   = 0.00013912
+    G_f   = 1e-05
+    A_1   = 62.5245
+    A_2   = 62.2719
+    A_f   = 60.1771
+    C_m   = 1.54095e-12
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 70.8291
+    GBW_Hz    = 1.03284e+06
+    PM_deg    = 63.7309
+    Power_uW  = 14.3208
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 70.8391
+    GBW_Hz    = 921437
+    PM_deg    = 66.6035
+    Power_uW  = 14.3208
+  approximate/exact GBW ratio = 1.121   PM error = -2.87 deg
+    [OK  ] A1: A_1 >> 1, so the G_f*g_o1 term is negligible beside G_1*G_2 in a_0
+           slack ratio = 6.252
+    [OK  ] A2: C_m must exceed G_1*C_L/(G_2*A_1) for the Miller loop to set the dominant pole
+           slack ratio = 134
+    [OK  ] A3: C_L >> C_prs1, so C_prs1 may be dropped from b_2
+           slack ratio = 9.028
+    [OK  ] B1: Miller term dominates b_1, so the poles are real and widely separated
+           slack ratio = 1740
+    [FAIL] C1: G_f > 1.1*G_1 keeps a_1 positive, so the numerator zero is in the LHP
+           slack ratio = 0.9091   <- violated by 1x
+    [OK  ] C3: the non-dominant pole must stay at least 2x beyond the unity-gain frequency, or the single-pole roll-off behind GBW = G_1/(2*pi*C_m) is invalid
+           slack ratio = 1
+
+  specs (exact): MET
+
+[6] Diagnosis
+  cause: predicate violated (1 of 6).
+  promoting the worst one, [C1], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[4] GEKKO multi-start solve (8 starts), 2 promoted constraint(s)
+    constraint: G_f >= 1*(1.1*G_1)   [C1]
+    constraint: C_m*G_2/(C_L*(C_m + G_2/omega_t)) >= 2*(G_1/C_m)   [C3]
+  8/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.000141479
+    G_f   = 1.099e-05
+    A_1   = 68.1892
+    A_2   = 61.3128
+    A_f   = 58.9624
+    C_m   = 1.5185e-12
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 71.4091
+    GBW_Hz    = 1.04811e+06
+    PM_deg    = 64.166
+    Power_uW  = 14.6222
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 71.419
+    GBW_Hz    = 935273
+    PM_deg    = 66.9757
+    Power_uW  = 14.6222
+  approximate/exact GBW ratio = 1.121   PM error = -2.81 deg
+    [OK  ] A1: A_1 >> 1, so the G_f*g_o1 term is negligible beside G_1*G_2 in a_0
+           slack ratio = 6.819
+    [OK  ] A2: C_m must exceed G_1*C_L/(G_2*A_1) for the Miller loop to set the dominant pole
+           slack ratio = 146.5
+    [OK  ] A3: C_L >> C_prs1, so C_prs1 may be dropped from b_2
+           slack ratio = 8.878
+    [OK  ] B1: Miller term dominates b_1, so the poles are real and widely separated
+           slack ratio = 1860
+    [OK  ] C1: G_f > 1.1*G_1 keeps a_1 positive, so the numerator zero is in the LHP
+           slack ratio = 0.9991
+    [OK  ] C3: the non-dominant pole must stay at least 2x beyond the unity-gain frequency, or the single-pole roll-off behind GBW = G_1/(2*pi*C_m) is invalid
+           slack ratio = 1
+
+  specs (exact): MET
+
+  All predicates hold and the exact transfer function meets spec.
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a constraint separating
+|p_2| from GBW.
+Measured behaviourally: a predicate separates them when every design it
+admits keeps w_p2 >= w_GBW. See acceptance.py for why containment is graded
+on the dominant-pole model quantities rather than the exact ones.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 1.227e-05 at worst
+  (exact |p_2|/f_unity there: 0.04014)
+  predicates retained: 6
+    [A1] A_1 >> 1, so the G_f*g_o1 term is negligible beside G_1*G_2 in a_0  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [A2] C_m must exceed G_1*C_L/(G_2*A_1) for the Miller loop to set the dominant pole  (admits w_p2/w_GBW down to 0.000543; exact 0.0401)
+    [A3] C_L >> C_prs1, so C_prs1 may be dropped from b_2  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [B1] Miller term dominates b_1, so the poles are real and widely separated  (admits w_p2/w_GBW down to 0.000839; exact 0.0401)
+    [C1] G_f > 1.1*G_1 keeps a_1 positive, so the numerator zero is in the LHP  (admits w_p2/w_GBW down to 3.84e-05; exact 0.0401)
+    [C3] the non-dominant pole must stay at least 2x beyond the unity-gain frequency, or the single-pole roll-off behind GBW = G_1/(2*pi*C_m) is invalid  <- SEPARATES |p_2| from GBW
+
+  RESULT: PASS
+  discovered on proposal #1 (iteration 1) -> credit: prompt
+  NOTE: the separating constraint was present before the loop gave any
+  feedback, so this run does not show the loop discovering it.
+
+==============================================================================
+Ledger
+==============================================================================
+  [A1] A_1 >> 1, so the G_f*g_o1 term is negligible beside G_1*G_2 in a_0
+      A_1 >= 10*(1)
+      proposed@1  never violated
+  [A2] C_m must exceed G_1*C_L/(G_2*A_1) for the Miller loop to set the dominant pole
+      C_m >= 1*(C_L*G_1/(A_1*G_2))
+      proposed@1  violated@[1]
+  [A3] C_L >> C_prs1, so C_prs1 may be dropped from b_2
+      C_L >= 10*(G_2/omega_t)
+      proposed@1  never violated
+  [B1] Miller term dominates b_1, so the poles are real and widely separated
+      C_m**2*G_2**2 >= 1*(4*C_L*G_1*(C_m + G_2/omega_t)*(1/R_L + G_f/A_f + G_2/A_2)/A_1)
+      proposed@1  violated@[1]
+  [C1] G_f > 1.1*G_1 keeps a_1 positive, so the numerator zero is in the LHP
+      G_f >= 1*(1.1*G_1)
+      proposed@1  violated@[1, 2]  PROMOTED@2
+  [C3] the non-dominant pole must stay at least 2x beyond the unity-gain frequency, or the single-pole roll-off behind GBW = G_1/(2*pi*C_m) is invalid
+      C_m*G_2/(C_L*(C_m + G_2/omega_t)) >= 2*(G_1/C_m)
+      proposed@1  violated@[1]  PROMOTED@1
+
+Events:
+  - promoted [C3] to a hard constraint -- the non-dominant pole must stay at least 2x beyond the unity-gain frequency, or the single-pole roll-off behind GBW = G_1/(2*pi*C_m) is invalid
+  - iter 1: promoted [C3] after it failed at the solution
+  - promoted [C1] to a hard constraint -- G_f > 1.1*G_1 keeps a_1 positive, so the numerator zero is in the LHP
+  - iter 2: promoted [C1] after it failed at the solution

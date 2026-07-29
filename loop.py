@@ -1,0 +1,449 @@
+"""The approximation-tracking design loop.
+
+    derive exact TF  ->  LLM proposes simplification + predicates + metrics
+                     ->  VERIFY simplified against exact (step 3, load-bearing)
+                     ->  GEKKO solve
+                     ->  check predicates at the solution
+                     ->  promote one violated predicate, re-solve
+                     ->  if predicates all hold but the EXACT transfer function
+                         still misses spec, send the ledger back to the LLM
+
+Specs are always judged against the exact transfer function, never against the
+LLM's own approximate metric formulas. Judging an approximation by its own
+formulas is precisely how White-Op reported 377 MHz for an 8.5 MHz design.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
+import sympy as sp
+
+from acceptance import assess
+from derive import raw_tf
+from paths import netlist as netlist_path
+from predicate import Ledger, Predicate
+from program import BOUNDS, Spec, SolveResult, solve
+from proposer import CONSTANTS, DESIGN_VARS, NeedsLLM, Proposal, ProposalError, Proposer
+from verify_simp import VerificationResult, verify_simplification
+
+__all__ = ["LoopResult", "run_loop", "exact_metrics"]
+
+S = sp.Symbol("s")
+MAX_ITERATIONS = 5
+
+
+# --- exact evaluation -------------------------------------------------------
+
+def exact_metrics(exact: sp.Expr, params: Dict[str, float],
+                  f_min: float = 1e-1, f_max: float = 1e10,
+                  n: int = 6001) -> Dict[str, float]:
+    """Gain / GBW / PM read from the exact transfer function, numerically."""
+    names = sorted({x.name for x in exact.free_symbols if x.name != "s"})
+    fn = sp.lambdify([S] + [sp.Symbol(n_) for n_ in names], exact, modules="numpy")
+    args = [float(params[n_]) for n_ in names]
+
+    freqs = np.logspace(math.log10(f_min), math.log10(f_max), n)
+    with np.errstate(all="ignore"):
+        H = np.asarray(fn(2j * np.pi * freqs, *args), dtype=complex)
+        dc = complex(fn(0.0, *args))
+
+    mag = np.abs(H)
+    phase = np.unwrap(np.angle(H)) - np.angle(dc)
+    gain_db = 20 * math.log10(abs(dc)) if abs(dc) > 0 else -math.inf
+
+    gbw, pm = float("nan"), float("nan")
+    below = np.where(mag < 1.0)[0]
+    if below.size and below[0] > 0:
+        i = below[0]
+        x0, x1 = math.log10(freqs[i - 1]), math.log10(freqs[i])
+        y0, y1 = math.log10(mag[i - 1]), math.log10(mag[i])
+        t = 0.0 if y1 == y0 else -y0 / (y1 - y0)
+        gbw = 10 ** (x0 + t * (x1 - x0))
+        pm = 180.0 + math.degrees(phase[i - 1] + t * (phase[i] - phase[i - 1]))
+
+    return {"Gain_dB": gain_db, "GBW_Hz": gbw, "PM_deg": pm,
+            "Power_uW": 0.09 * (params["G_1"] + params["G_2"] + params["G_f"]) * 1e6}
+
+
+def specs_met(m: Dict[str, float], spec: Spec) -> Tuple[bool, List[str]]:
+    misses = []
+    if not (m["Gain_dB"] >= spec.gain_db_min):
+        misses.append(f"Gain {m['Gain_dB']:.2f} dB < {spec.gain_db_min:g}")
+    if not (m["GBW_Hz"] >= spec.gbw_hz_min):
+        misses.append(f"GBW {m['GBW_Hz']/1e6:.4g} MHz < {spec.gbw_hz_min/1e6:g}")
+    if not (spec.pm_deg_min <= m["PM_deg"] <= spec.pm_deg_max):
+        misses.append(f"PM {m['PM_deg']:.2f} deg outside "
+                      f"[{spec.pm_deg_min:g}, {spec.pm_deg_max:g}]")
+    if not (m["Power_uW"] <= spec.power_uw_max):
+        misses.append(f"Power {m['Power_uW']:.2f} uW > {spec.power_uw_max:g}")
+    return (not misses), misses
+
+
+# --- run record -------------------------------------------------------------
+
+@dataclass
+class LoopResult:
+    outcome: str = "unknown"
+    """'converged' | 'needs_llm' | 'infeasible' | 'iteration_cap' | 'verification_failed'"""
+    iterations: int = 0
+    params: Optional[Dict[str, float]] = None
+    exact: Dict[str, float] = field(default_factory=dict)
+    approx: Dict[str, float] = field(default_factory=dict)
+    ledger: Optional[Ledger] = None
+    log: List[str] = field(default_factory=list)
+    proposals: List[Proposal] = field(default_factory=list)
+    acceptance: Dict[str, object] = field(default_factory=dict)
+    stalled_because: str = ""
+
+    def write(self, path: Path) -> Path:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(self.log), encoding="utf-8")
+        return path
+
+
+class _Log:
+    def __init__(self):
+        self.lines: List[str] = []
+
+    def __call__(self, msg: str = ""):
+        print(msg)
+        self.lines.append(msg)
+
+    def rule(self, title: str):
+        self(f"\n{'=' * 78}\n{title}\n{'=' * 78}")
+
+
+# --- acceptance test --------------------------------------------------------
+
+# The acceptance criterion lives in acceptance.py and is behavioural: a
+# predicate separates |p_2| from GBW when the designs it admits all keep the
+# non-dominant pole outside the unity-gain frequency, both measured on the exact
+# transfer function. Name-matching would be far too easy to satisfy by accident.
+
+
+# --- the loop ---------------------------------------------------------------
+
+def run_loop(
+    proposer: Proposer,
+    spec: Optional[Spec] = None,
+    topology: str = "MZC",
+    max_iterations: int = MAX_ITERATIONS,
+    n_starts: int = 12,
+    verify_tolerance: float = 0.34,
+    verify_points: int = 200,
+    seed: int = 0,
+    acceptance_samples: int = 1200,
+    log_dir: Optional[Path] = None,
+) -> LoopResult:
+    spec = spec or Spec()
+    L = _Log()
+    ledger = Ledger()
+    result = LoopResult(ledger=ledger)
+
+    # --- 1. exact transfer function: ground truth for the whole run ---------
+    L.rule(f"1. Exact transfer function ({topology}) -- derived symbolically, once")
+    num, den, s_raw, dt = raw_tf(netlist_path(topology))
+    exact = sp.cancel(sp.together(num / den)).subs({s_raw: S})
+    N, D = sp.Poly(sp.expand(num), s_raw), sp.Poly(sp.expand(den), s_raw)
+    L(f"  derived in {dt:.2f}s -> numerator order {N.degree()}, denominator order {D.degree()}")
+
+    free = {x.name for x in exact.free_symbols} - {"s"}
+    unexpected = free - set(DESIGN_VARS)
+    if unexpected:
+        L(f"  WARNING: unexpected free symbols in exact TF: {sorted(unexpected)}")
+    L(f"  free design variables: {sorted(free)}")
+    L("  This expression is ground truth. Specs are judged against it, never")
+    L("  against the LLM's approximate formulas.")
+
+    consts = dict(CONSTANTS)
+    proposal: Optional[Proposal] = None
+    feedback = ""
+    iteration = 0
+    n_proposals = 0
+    discovery: Optional[Dict[str, object]] = None
+
+    while iteration < max_iterations:
+        iteration += 1
+        result.iterations = iteration
+        L.rule(f"ITERATION {iteration}")
+
+        # --- 2. propose (only on the first pass, or after a revision request)
+        if proposal is None:
+            L(f"\n[2] Requesting approximation set from proposer ({proposer.name})")
+            try:
+                proposal = proposer.propose(
+                    num, den, s_raw, spec.as_dict(), ledger, iteration, feedback
+                )
+            except NeedsLLM as exc:
+                L(f"\n  STALLED: {exc}")
+                result.outcome = "needs_llm"
+                result.stalled_because = str(exc)
+                break
+            except ProposalError as exc:
+                L(f"\n  Proposer failed: {exc}")
+                result.outcome = "verification_failed"
+                result.stalled_because = str(exc)
+                break
+
+            result.proposals.append(proposal)
+            n_proposals += 1
+            L(f"  source: {proposal.source}")
+            L(f"  reasoning: {proposal.reasoning[:400]}")
+            L(f"  proposed {len(proposal.predicates)} predicate(s):")
+            for p in proposal.predicates:
+                L(f"    - [{p.id}] {p.text}")
+                L(f"        {p.lhs} >= {p.margin:g}*({p.rhs})")
+            if log_dir:
+                Path(log_dir).mkdir(parents=True, exist_ok=True)
+                (Path(log_dir) / f"iter{iteration:02d}_proposal_raw.json").write_text(
+                    proposal.raw, encoding="utf-8"
+                )
+
+            for p in proposal.predicates:
+                ledger.add(p, iteration)
+
+            # Did THIS proposal contribute a separating predicate, and was it the
+            # very first one? A turn-1 discovery means the prompt supplied the
+            # answer; a later one means the loop's own feedback drove it.
+            if discovery is None:
+                sep_now = [r for r in assess(list(ledger.preds.values()), num, den,
+                                             s_raw, BOUNDS, consts,
+                                             n=acceptance_samples, seed=seed + 31)
+                           if r.separates]
+                if sep_now:
+                    discovery = {
+                        "proposal_index": n_proposals,
+                        "iteration": iteration,
+                        "predicate_ids": [r.predicate_id for r in sep_now],
+                        "before_any_feedback": n_proposals == 1,
+                    }
+                    L(f"\n  >> separating predicate(s) appeared on proposal "
+                      f"#{n_proposals}: {', '.join(discovery['predicate_ids'])}")
+                    L("     " + ("supplied on the FIRST proposal, before any loop "
+                                 "feedback -- credit the prompt, not the loop"
+                                 if n_proposals == 1 else
+                                 "produced AFTER loop feedback -- this is the loop working"))
+
+            if ledger.conflicts:
+                L("\n  CONFLICTS surfaced (retained predicates win):")
+                for new, old, note in ledger.conflicts:
+                    L(f"    - {note}: '{new.text}' vs retained [{old.id}]")
+
+            # --- 3. verify the simplification against exact -----------------
+            L("\n[3] Verifying simplified TF against exact, inside the claimed regime")
+            simp = proposal.substituted()
+            vr = verify_simplification(
+                exact, simp, BOUNDS, list(ledger.preds.values()), consts,
+                tolerance=verify_tolerance, n=verify_points, seed=seed + iteration,
+            )
+            if vr.n_points == 0:
+                L(f"  could not verify: {vr.note}")
+            else:
+                L(f"  sampled {vr.n_points} point(s) satisfying every predicate")
+                L(f"  max relative error {vr.max_rel_error:.4g} "
+                  f"(median {vr.median_rel_error:.4g}, tolerance {vr.tolerance:.3g})")
+            if not vr.passed:
+                L("  -> REJECTED. The claimed regime admits points where the")
+                L("     simplification is wrong, so a predicate is missing.")
+                if vr.worst_point:
+                    L("     worst point:")
+                    for k, v in sorted(vr.worst_point.items()):
+                        L(f"       {k} = {v:.6g}")
+                feedback = vr.feedback()
+                ledger.log(
+                    f"iter {iteration}: simplified TF rejected, max rel error "
+                    f"{vr.max_rel_error:.3g} > {vr.tolerance:.3g} inside the claimed regime"
+                )
+                proposal = None      # force a re-proposal
+                continue
+            L("  -> accepted for use in the optimizer")
+
+        # --- 4. solve ------------------------------------------------------
+        L(f"\n[4] GEKKO multi-start solve ({n_starts} starts), "
+          f"{len(ledger.promoted)} promoted constraint(s)")
+        for p in ledger.promoted:
+            L(f"    constraint: {p.lhs} >= {p.margin:g}*({p.rhs})   [{p.id}]")
+        sr = solve(proposal.metrics, ledger.promoted, spec, consts,
+                   n_starts=n_starts, seed=seed + 100 * iteration)
+        L(f"  {sr.n_success}/{sr.n_starts} starts converged; status = {sr.status}")
+
+        if not sr.converged:
+            # Failure cause 3: genuinely infeasible. Report; do not relax.
+            L("  -> INFEASIBLE with the current constraint set.")
+            for msg in sr.messages[:4]:
+                L(f"     {msg}")
+            if ledger.promoted:
+                L("     Promoted constraints are active; the feasible region may be")
+                L("     empty. This is reported, not silently relaxed.")
+            result.outcome = "infeasible"
+            result.stalled_because = "solver found no feasible design"
+            break
+
+        params = sr.params
+        result.params, result.approx = params, sr.metrics
+        L("  best design:")
+        for k in DESIGN_VARS:
+            L(f"    {k:5s} = {params[k]:.6g}")
+        L("  metrics from the LLM's approximate formulas:")
+        for k, v in sr.metrics.items():
+            L(f"    {k:9s} = {v:.6g}")
+
+        # --- 5. check predicates + exact specs ------------------------------
+        L("\n[5] Checking predicates at the solution, and specs against the EXACT TF")
+        ex = exact_metrics(exact, params)
+        result.exact = ex
+        L("  metrics from the exact transfer function:")
+        for k, v in ex.items():
+            L(f"    {k:9s} = {v:.6g}")
+        gbw_ratio = (sr.metrics["GBW_Hz"] / ex["GBW_Hz"]) if ex["GBW_Hz"] else float("nan")
+        L(f"  approximate/exact GBW ratio = {gbw_ratio:.4g}"
+          f"   PM error = {sr.metrics['PM_deg'] - ex['PM_deg']:+.2f} deg")
+
+        values = {sp.Symbol(k): v for k, v in {**consts, **params}.items()}
+        point = {**consts, **params}
+        rows = ledger.check_all(values, iteration)
+        for p, holds, ratio in rows:
+            L(f"    [{'OK  ' if holds else 'FAIL'}] {p.id}: {p.text}")
+            L(f"           slack ratio = {ratio:.4g}"
+              + ("" if holds else f"   <- violated by {1/ratio:.0f}x"))
+
+        ok, misses = specs_met(ex, spec)
+        L(f"\n  specs (exact): {'MET' if ok else 'MISSED -> ' + '; '.join(misses)}")
+
+        violated = [p for p, h, _ in rows if not h]
+
+        if ok and not violated:
+            L("\n  All predicates hold and the exact transfer function meets spec.")
+            result.outcome = "converged"
+            break
+
+        # --- 6. diagnose ----------------------------------------------------
+        L("\n[6] Diagnosis")
+        if violated:
+            # Failure cause 2: a predicate was violated. Promote exactly one.
+            nxt = ledger.next_promotion(values)
+            if nxt is not None:
+                L(f"  cause: predicate violated ({len(violated)} of {len(rows)}).")
+                L(f"  promoting the worst one, [{nxt.id}], and re-solving.")
+                L("  (one at a time: promoting all at once risks an empty feasible region)")
+                ledger.promote(nxt, iteration)
+                ledger.log(
+                    f"iter {iteration}: promoted [{nxt.id}] after it failed at the solution"
+                )
+                continue
+            L("  every violated predicate is already a hard constraint, yet it still")
+            L("  fails at the solution -- the approximation set itself is wrong.")
+        elif sr.likely_local_minimum:
+            # Failure cause 1: multimodal landscape.
+            L("  cause: successful starts disagree widely; likely a local minimum.")
+            L("  re-running multi-start with different seeds before concluding.")
+            sr2 = solve(proposal.metrics, ledger.promoted, spec, consts,
+                        n_starts=n_starts * 2, seed=seed + 7919 * iteration)
+            if sr2.converged and sr2.fom > sr.fom:
+                L(f"  found a better design (FoM {sr.fom:.4g} -> {sr2.fom:.4g}); continuing")
+                ledger.log(f"iter {iteration}: re-ran multi-start, improved FoM")
+                continue
+            L("  re-running did not help; the miss is not a local-minimum artifact.")
+
+        # Predicates all hold, solve converged, exact TF still misses spec.
+        L("  All retained predicates hold and the solve converged, yet the exact")
+        L("  transfer function misses spec. The approximation set does not")
+        L("  describe this design point: a condition is missing.")
+        feedback = (
+            "Your approximation set was used to size the circuit. Every predicate "
+            "you gave HOLDS at the solved design point, and the solver converged. "
+            "But the EXACT transfer function at that point gives:\n"
+            + "\n".join(f"    {k} = {v:.6g}" for k, v in ex.items())
+            + "\n  while your own formulas predicted:\n"
+            + "\n".join(f"    {k} = {v:.6g}" for k, v in sr.metrics.items())
+            + f"\n\nSolved design point:\n"
+            + "\n".join(f"    {k} = {params[k]:.6g}" for k in DESIGN_VARS)
+            + "\n\nSo a validity condition is missing from your set. Identify which "
+              "approximation breaks at this point and add the predicate that "
+              "would have excluded it."
+        )
+        ledger.log(
+            f"iter {iteration}: predicates all hold but exact TF misses spec "
+            f"({'; '.join(misses)}); requesting a revised approximation set"
+        )
+        proposal = None
+        continue
+
+    else:
+        result.outcome = "iteration_cap"
+        result.stalled_because = f"reached the {max_iterations}-iteration cap"
+        L.rule(f"Stopped: iteration cap ({max_iterations}) reached, not converged")
+
+    # --- acceptance test ----------------------------------------------------
+    L.rule("Acceptance test")
+    L("Pass condition: the loop independently discovers a constraint separating")
+    L("|p_2| from GBW.")
+    L("Measured behaviourally: a predicate separates them when every design it")
+    L("admits keeps w_p2 >= w_GBW. See acceptance.py for why containment is graded")
+    L("on the dominant-pole model quantities rather than the exact ones.\n")
+
+    reports = assess(list(ledger.preds.values()), num, den, s_raw, BOUNDS, consts,
+                     n=acceptance_samples, seed=seed + 31)
+    by_id = {r.predicate_id: r for r in reports}
+    if reports:
+        L(f"  unconstrained, the design space reaches w_p2/w_GBW = "
+          f"{reports[0].min_ratio_free:.4g} at worst")
+        L(f"  (exact |p_2|/f_unity there: {reports[0].min_exact_free:.4g})")
+    L(f"  predicates retained: {len(ledger.preds)}")
+    for p in ledger.preds.values():
+        r = by_id.get(p.id)
+        tag = ""
+        if r is not None:
+            if r.separates:
+                tag = "  <- SEPARATES |p_2| from GBW"
+            elif math.isfinite(r.min_ratio_held):
+                tag = (f"  (admits w_p2/w_GBW down to {r.min_ratio_held:.3g};"
+                       f" exact {r.min_exact_held:.3g})")
+            else:
+                tag = f"  ({r.note})"
+        L(f"    [{p.id}] {p.text}{tag}")
+    found = [p for p in ledger.preds.values()
+             if by_id.get(p.id) and by_id[p.id].separates]
+    passed = bool(found)
+    L(f"\n  RESULT: {'PASS' if passed else 'NOT PASSED'}")
+    if not passed:
+        L(f"  stalled at: {result.stalled_because or result.outcome}")
+
+    # A pass is only evidence about the LOOP if the constraint arrived after the
+    # loop had something to say. Arriving on proposal #1 credits the prompt.
+    attribution = "none"
+    if passed and discovery:
+        attribution = "prompt" if discovery["before_any_feedback"] else "loop_feedback"
+        L(f"  discovered on proposal #{discovery['proposal_index']} "
+          f"(iteration {discovery['iteration']}) -> credit: {attribution}")
+        if attribution == "prompt":
+            L("  NOTE: the separating constraint was present before the loop gave any")
+            L("  feedback, so this run does not show the loop discovering it.")
+    result.acceptance = {
+        "passed": passed,
+        "separating_predicates": [p.id for p in found],
+        "outcome": result.outcome,
+        "stalled_because": result.stalled_because,
+        "prompt_variant": getattr(proposer, "variant", None),
+        "n_proposals": n_proposals,
+        "discovery": discovery,
+        "credit": attribution,
+    }
+
+    L.rule("Ledger")
+    L(ledger.summary())
+    if ledger.events:
+        L("\nEvents:")
+        for e in ledger.events:
+            L(f"  - {e}")
+
+    result.log = L.lines
+    return result

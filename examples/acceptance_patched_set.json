@@ -1,0 +1,48 @@
+{
+  "topology": "MZC",
+  "proposer": "replay",
+  "prompt_variant": "neutral",
+  "seed": 1,
+  "outcome": "converged",
+  "iterations": 3,
+  "acceptance": {
+    "passed": true,
+    "separating_predicates": [
+      "C3"
+    ],
+    "outcome": "converged",
+    "stalled_because": "",
+    "prompt_variant": null,
+    "n_proposals": 1,
+    "discovery": {
+      "proposal_index": 1,
+      "iteration": 1,
+      "predicate_ids": [
+        "C3"
+      ],
+      "before_any_feedback": true
+    },
+    "credit": "prompt"
+  },
+  "params": {
+    "G_1": 9.999999999999999e-06,
+    "G_2": 0.00014147933427,
+    "G_f": 1.0989996361999998e-05,
+    "A_1": 68.189210952,
+    "A_2": 61.312834036,
+    "A_f": 58.962441898,
+    "C_m": 1.5184974836e-12
+  },
+  "exact_metrics": {
+    "Gain_dB": 71.41903383824939,
+    "GBW_Hz": 935272.7776840905,
+    "PM_deg": 66.97572297465138,
+    "Power_uW": 14.622239756879999
+  },
+  "approx_metrics": {
+    "Gain_dB": 71.409144757,
+    "GBW_Hz": 1048108.0463,
+    "PM_deg": 64.165980575,
+    "Power_uW": 14.622239757
+  }
+}

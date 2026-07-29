@@ -1,0 +1,235 @@
+"""GEKKO/IPOPT sizing, adapted from White-Op's released step-7 program.
+
+Kept from theirs: the scaled variable set (uS / pF, so IPOPT sees numbers near
+unity rather than 1e-32), the bounds, the FoM objective, and the multi-start
+pattern. Changed: the metric formulas and the extra constraints are no longer
+hardcoded -- they come from the LLM's proposal and from whichever predicates the
+loop has promoted so far.
+
+Predicates enter as `lhs/rhs >= margin` rather than `lhs - margin*rhs >= 0`.
+The ratio form is scale-free, which matters when a condition like
+`(G_2*C_m)**2 >= 4*g_o1*g_o2*C_L*(C_m+C_prs1)` has both sides around 1e-32.
+"""
+
+from __future__ import annotations
+
+import io
+import math
+from contextlib import redirect_stdout
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+import sympy as sp
+
+from predicate import Predicate
+
+__all__ = ["Spec", "BOUNDS", "SolveResult", "solve"]
+
+# White-Op's variable ranges, unchanged. Do not tune these to make a test pass.
+BOUNDS: Dict[str, Tuple[float, float]] = {
+    "G_1": (10e-6, 1000e-6),
+    "G_2": (10e-6, 1000e-6),
+    "G_f": (10e-6, 1000e-6),
+    "A_1": (40.0, 80.0),
+    "A_2": (40.0, 80.0),
+    "A_f": (40.0, 80.0),
+    "C_m": (0.01e-12, 10e-12),
+}
+
+_ORDER = ["G_1", "G_2", "G_f", "A_1", "A_2", "A_f", "C_m"]
+
+
+@dataclass
+class Spec:
+    gain_db_min: float = 60.0
+    gbw_hz_min: float = 0.5e6
+    pm_deg_min: float = 45.0
+    pm_deg_max: float = 90.0
+    power_uw_max: float = 250.0
+    c_l: float = 10e-12
+    r_l: float = 10e6
+
+    def as_dict(self) -> Dict[str, str]:
+        return {
+            "Gain": f"> {self.gain_db_min:g} dB",
+            "GBW": f"> {self.gbw_hz_min/1e6:g} MHz",
+            "PM": f"in [{self.pm_deg_min:g}, {self.pm_deg_max:g}] deg",
+            "Power": f"< {self.power_uw_max:g} uW",
+            "C_L": f"{self.c_l*1e12:g} pF",
+            "R_L": f"{self.r_l/1e6:g} MOhm",
+        }
+
+
+@dataclass
+class SolveResult:
+    status: str                      # 'ok' | 'infeasible' | 'error'
+    params: Optional[Dict[str, float]] = None
+    metrics: Dict[str, float] = field(default_factory=dict)
+    fom: float = float("nan")
+    n_starts: int = 0
+    n_success: int = 0
+    messages: List[str] = field(default_factory=list)
+    spread: Dict[str, float] = field(default_factory=dict)
+    """Spread of the successful starts' objective, to spot local minima."""
+
+    @property
+    def converged(self) -> bool:
+        return self.status == "ok" and self.params is not None
+
+    @property
+    def likely_local_minimum(self) -> bool:
+        """Successful starts disagreeing widely means the landscape is multimodal."""
+        if self.n_success < 2 or not self.spread:
+            return False
+        lo, hi = self.spread.get("fom_min", 0.0), self.spread.get("fom_max", 0.0)
+        return hi > 0 and (hi - lo) / hi > 0.20
+
+
+def _to_gekko(expr: sp.Expr, m, gvars: Dict[str, object], consts: Dict[str, float]):
+    """Turn a SymPy expression into a GEKKO expression over the model's variables."""
+    e = expr.subs({sp.Symbol(k): v for k, v in consts.items()})
+    names = [n for n in _ORDER if sp.Symbol(n) in e.free_symbols]
+    if not names:
+        return float(sp.N(e))
+    fn = sp.lambdify(
+        [sp.Symbol(n) for n in names],
+        e,
+        modules=[{"log": m.log, "log10": m.log10, "atan": m.atan,
+                  "sqrt": m.sqrt, "exp": m.exp, "Abs": abs}, "numpy"],
+    )
+    return fn(*[gvars[n] for n in names])
+
+
+class SolverFailure(Exception):
+    """The solver did not find a solution. Distinct from a bug in model building."""
+
+
+def _val(x) -> float:
+    """Read a scalar out of a GEKKO variable/intermediate/expression."""
+    v = getattr(x, "value", x)
+    v = getattr(v, "value", v)          # GEKKO wraps values in a helper object
+    arr = np.atleast_1d(np.asarray(v, dtype=float))
+    return float(arr[-1])
+
+
+def _one_start(metrics, promoted, spec, consts, seed):
+    from gekko import GEKKO
+
+    rng = np.random.default_rng(seed)
+    m = GEKKO(remote=False)
+    m.options.SOLVER = 3          # IPOPT
+    m.options.MAX_ITER = 500
+
+    def _log_uniform(lo, hi):
+        return float(np.exp(rng.uniform(math.log(lo), math.log(hi))))
+
+    # Scaled decision variables, exactly as in White-Op's program.
+    G1_uS = m.Var(_log_uniform(10, 1000), lb=10, ub=1000, name="G1_uS")
+    G2_uS = m.Var(_log_uniform(10, 1000), lb=10, ub=1000, name="G2_uS")
+    Gf_uS = m.Var(_log_uniform(10, 1000), lb=10, ub=1000, name="Gf_uS")
+    A1 = m.Var(float(rng.uniform(40, 80)), lb=40, ub=80, name="A1")
+    A2 = m.Var(float(rng.uniform(40, 80)), lb=40, ub=80, name="A2")
+    Af = m.Var(float(rng.uniform(40, 80)), lb=40, ub=80, name="Af")
+    Cm_pF = m.Var(_log_uniform(0.01, 10), lb=0.01, ub=10, name="Cm_pF")
+
+    gvars = {
+        "G_1": m.Intermediate(G1_uS * 1e-6),
+        "G_2": m.Intermediate(G2_uS * 1e-6),
+        "G_f": m.Intermediate(Gf_uS * 1e-6),
+        "A_1": A1, "A_2": A2, "A_f": Af,
+        "C_m": m.Intermediate(Cm_pF * 1e-12),
+    }
+
+    gain = m.Intermediate(_to_gekko(metrics["Gain_dB"], m, gvars, consts))
+    gbw = m.Intermediate(_to_gekko(metrics["GBW_Hz"], m, gvars, consts))
+    pm = m.Intermediate(_to_gekko(metrics["PM_deg"], m, gvars, consts))
+    power = m.Intermediate(_to_gekko(metrics["Power_uW"], m, gvars, consts))
+
+    m.Equation(gain >= spec.gain_db_min)
+    m.Equation(gbw >= spec.gbw_hz_min)
+    m.Equation(pm >= spec.pm_deg_min)
+    m.Equation(pm <= spec.pm_deg_max)
+    m.Equation(power <= spec.power_uw_max)
+
+    # Promoted predicates, in scale-free ratio form.
+    for p in promoted:
+        lhs = _to_gekko(p.lhs, m, gvars, consts)
+        rhs = _to_gekko(p.rhs, m, gvars, consts)
+        m.Equation(lhs >= p.margin * rhs)
+
+    fom = m.Intermediate(
+        (gbw / 1e6) * (spec.c_l * 1e12) / (power / 1000.0)
+    )
+    m.Maximize(fom)
+
+    # Only failures raised by the solver itself count as infeasibility. Errors
+    # from building or reading the model are bugs and must not be reported as a
+    # design conclusion, so they propagate.
+    buf = io.StringIO()
+    try:
+        with redirect_stdout(buf):
+            m.solve(disp=False)
+    except Exception as exc:
+        raise SolverFailure(str(exc).strip()[:200]) from exc
+
+    params = {
+        "G_1": _val(G1_uS) * 1e-6,
+        "G_2": _val(G2_uS) * 1e-6,
+        "G_f": _val(Gf_uS) * 1e-6,
+        "A_1": _val(A1),
+        "A_2": _val(A2),
+        "A_f": _val(Af),
+        "C_m": _val(Cm_pF) * 1e-12,
+    }
+    vals = {
+        "Gain_dB": _val(gain),
+        "GBW_Hz": _val(gbw),
+        "PM_deg": _val(pm),
+        "Power_uW": _val(power),
+    }
+    return params, vals, _val(fom)
+
+
+def solve(
+    metrics: Dict[str, sp.Expr],
+    promoted: Sequence[Predicate],
+    spec: Spec,
+    constants: Dict[str, float],
+    n_starts: int = 12,
+    seed: int = 0,
+) -> SolveResult:
+    """Multi-start solve. Returns the best feasible design found."""
+    best = None
+    messages: List[str] = []
+    foms: List[float] = []
+
+    for k in range(n_starts):
+        try:
+            params, vals, fom = _one_start(metrics, promoted, spec, constants, seed + k)
+        except SolverFailure as exc:
+            messages.append(f"start {k}: solver found no solution: {exc}")
+            continue
+        if not math.isfinite(fom):
+            messages.append(f"start {k}: non-finite objective")
+            continue
+        foms.append(fom)
+        if best is None or fom > best[2]:
+            best = (params, vals, fom)
+
+    if best is None:
+        return SolveResult(
+            status="infeasible", n_starts=n_starts, n_success=0, messages=messages
+        )
+
+    params, vals, fom = best
+    return SolveResult(
+        status="ok",
+        params=params,
+        metrics=vals,
+        fom=fom,
+        n_starts=n_starts,
+        n_success=len(foms),
+        messages=messages,
+        spread={"fom_min": min(foms), "fom_max": max(foms)},
+    )

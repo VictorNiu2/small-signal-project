@@ -1,0 +1,30 @@
+# virtualenv (388 MB, rebuild from requirements.txt)
+.venv/
+venv/
+env/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# credentials -- never commit an API key
+.env
+.env.*
+!.env.example
+
+# generated output
+runs/
+reports/
+
+# GEKKO scratch directories
+gekko_model*/
+tmp*/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,55 @@
+{
+  "reasoning": "TRANSCRIBED FROM WHITE-OP'S RELEASED MZC ITERATION-1 LOGS (steps 4-6 of white_op/experiments/MZC_design_example/iteration_01). This is that model's actual approximation set, not an invention. Note what is present and what is absent: it states A1, A3, B1 and C1, and it derives GBW = G_1/(2*pi*C_m) together with |p_2| = G_2*C_m/(C_L*(C_m+C_prs1)). Its step 6 explicitly DECLINED to add the |p_2| > 2*GBW guard, calling that heuristic 'often too conservative or inaccurate when an LHP zero is present', and substituted an arctangent phase-margin formula built on the same approximate w_p2. So no predicate separates |p_2| from the unity-gain frequency. Dominant-pole roll-off: p_1 = b_0/b_1 dominant, gain falls at 20 dB/dec, unity gain at G_1/C_m.",
+
+  "simplified_tf": "((G_1*G_2 + G_f*G_1/A_1)/((G_1/A_1)*(G_2/A_2 + G_f/A_f + 1/R_L))) * (1 + s/((G_1*G_2)/(G_f*(G_2/omega_t) + C_m*(G_f - G_1)))) / ((1 + s/(((G_1/A_1)*(G_2/A_2 + G_f/A_f + 1/R_L))/(G_2*C_m + (G_2/A_2 + G_f/A_f + 1/R_L)*(G_2/omega_t + C_m) + (G_1/A_1)*(C_L + C_m)))) * (1 + s/(G_2*C_m/(C_L*(C_m + G_2/omega_t)))))",
+
+  "metrics": {
+    "Gain_dB": "20*log((G_1*G_2)/((G_1/A_1)*(G_2/A_2 + G_f/A_f + 1/R_L)))/log(10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "90 - atan((G_1/C_m)/(G_2*C_m/(C_L*(C_m + G_2/omega_t))))*180/pi + atan((G_1/C_m)/((G_1*G_2)/(G_f*(G_2/omega_t) + C_m*(G_f - G_1))))*180/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+
+  "predicates": [
+    {
+      "id": "A1",
+      "text": "A_1 >> 1, so the G_f*g_o1 term is negligible beside G_1*G_2 in a_0",
+      "lhs": "A_1",
+      "rhs": "1",
+      "margin": 10.0,
+      "origin": "step5 Constraint A1: drop G_1*G_f/A_1 from the numerator constant"
+    },
+    {
+      "id": "A2",
+      "text": "C_m must exceed G_1*C_L/(G_2*A_1) for the Miller loop to set the dominant pole",
+      "lhs": "C_m",
+      "rhs": "G_1*C_L/(G_2*A_1)",
+      "margin": 1.0,
+      "origin": "step6 Constraint A2"
+    },
+    {
+      "id": "A3",
+      "text": "C_L >> C_prs1, so C_prs1 may be dropped from b_2",
+      "lhs": "C_L",
+      "rhs": "G_2/omega_t",
+      "margin": 10.0,
+      "origin": "step5 Constraint A3: drop C_prs1 from the s^2 coefficient"
+    },
+    {
+      "id": "B1",
+      "text": "Miller term dominates b_1, so the poles are real and widely separated",
+      "lhs": "(G_2*C_m)**2",
+      "rhs": "4*(G_1/A_1)*(G_2/A_2 + G_f/A_f + 1/R_L)*C_L*(C_m + G_2/omega_t)",
+      "margin": 1.0,
+      "origin": "step5 Constraint B1: factor D(s) as two separated real poles"
+    },
+    {
+      "id": "C1",
+      "text": "G_f > 1.1*G_1 keeps a_1 positive, so the numerator zero is in the LHP",
+      "lhs": "G_f",
+      "rhs": "1.1*G_1",
+      "margin": 1.0,
+      "origin": "step6 Constraint C1: treat the zero as phase-leading"
+    }
+  ]
+}

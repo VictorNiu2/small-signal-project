@@ -1,0 +1,55 @@
+{
+  "reasoning": "WHITE-OP'S ITERATION-1 SET PLUS THE GUARD ITS AUTHORS ADDED BY HAND after seeing the failure. This fixture is NOT the loop discovering anything -- it exists to exercise steps 4-6 (solve, predicate check, promotion) and to show that the constraint the acceptance test looks for is sufficient to converge. The only change from whiteop_mzc_iter01.json is the added predicate C3, |p_2| >= 2*w_GBW, which White-Op's step-6 prompt names as the canonical dominant-pole guard and which its step-6 response declined to use.",
+
+  "simplified_tf": "((G_1*G_2 + G_f*G_1/A_1)/((G_1/A_1)*(G_2/A_2 + G_f/A_f + 1/R_L))) * (1 + s/((G_1*G_2)/(G_f*(G_2/omega_t) + C_m*(G_f - G_1)))) / ((1 + s/(((G_1/A_1)*(G_2/A_2 + G_f/A_f + 1/R_L))/(G_2*C_m + (G_2/A_2 + G_f/A_f + 1/R_L)*(G_2/omega_t + C_m) + (G_1/A_1)*(C_L + C_m)))) * (1 + s/(G_2*C_m/(C_L*(C_m + G_2/omega_t)))))",
+
+  "metrics": {
+    "Gain_dB": "20*log((G_1*G_2)/((G_1/A_1)*(G_2/A_2 + G_f/A_f + 1/R_L)))/log(10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "90 - atan((G_1/C_m)/(G_2*C_m/(C_L*(C_m + G_2/omega_t))))*180/pi + atan((G_1/C_m)/((G_1*G_2)/(G_f*(G_2/omega_t) + C_m*(G_f - G_1))))*180/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+
+  "predicates": [
+    {
+      "id": "A1",
+      "text": "A_1 >> 1, so the G_f*g_o1 term is negligible beside G_1*G_2 in a_0",
+      "lhs": "A_1", "rhs": "1", "margin": 10.0,
+      "origin": "step5 Constraint A1"
+    },
+    {
+      "id": "A2",
+      "text": "C_m must exceed G_1*C_L/(G_2*A_1) for the Miller loop to set the dominant pole",
+      "lhs": "C_m", "rhs": "G_1*C_L/(G_2*A_1)", "margin": 1.0,
+      "origin": "step6 Constraint A2"
+    },
+    {
+      "id": "A3",
+      "text": "C_L >> C_prs1, so C_prs1 may be dropped from b_2",
+      "lhs": "C_L", "rhs": "G_2/omega_t", "margin": 10.0,
+      "origin": "step5 Constraint A3"
+    },
+    {
+      "id": "B1",
+      "text": "Miller term dominates b_1, so the poles are real and widely separated",
+      "lhs": "(G_2*C_m)**2",
+      "rhs": "4*(G_1/A_1)*(G_2/A_2 + G_f/A_f + 1/R_L)*C_L*(C_m + G_2/omega_t)",
+      "margin": 1.0,
+      "origin": "step5 Constraint B1"
+    },
+    {
+      "id": "C1",
+      "text": "G_f > 1.1*G_1 keeps a_1 positive, so the numerator zero is in the LHP",
+      "lhs": "G_f", "rhs": "1.1*G_1", "margin": 1.0,
+      "origin": "step6 Constraint C1"
+    },
+    {
+      "id": "C3",
+      "text": "the non-dominant pole must stay at least 2x beyond the unity-gain frequency, or the single-pole roll-off behind GBW = G_1/(2*pi*C_m) is invalid",
+      "lhs": "G_2*C_m/(C_L*(C_m + G_2/omega_t))",
+      "rhs": "G_1/C_m",
+      "margin": 2.0,
+      "origin": "added by hand by White-Op's authors after the iteration-1 failure"
+    }
+  ]
+}

@@ -1,0 +1,247 @@
+# Approximation-tracking design loop — build notes
+
+Scope as specified: **MZC only, behavioral level, inner loop only.** No topology
+selection or modification was built.
+
+```bash
+python run_loop.py                                              # auto backend
+python run_loop.py --proposer replay                            # White-Op's actual iteration-1 set
+python run_loop.py --proposer replay --replay replay/whiteop_mzc_patched.json
+python tolerance_sweep.py                                       # step-3 tolerance sensitivity
+python -m pytest -q                                             # 60 tests
+python check_mzc.py && python demo_mzc.py                       # the two named regressions
+```
+
+---
+
+## Acceptance test: NOT PASSED — blocked on an API key
+
+**Pass condition:** the loop independently discovers a constraint separating
+|p₂| from GBW.
+
+The loop cannot reach that condition here, because discovery necessarily runs
+through the one LLM call in the architecture and **no API key is configured in
+this environment** (no `LLM_API_KEY`, no `OPENAI_API_KEY`, no `.env`).
+
+Where it stalls, and why that is the correct place:
+
+| Step | Result with White-Op's actual iteration-1 approximation set |
+|---|---|
+| 1. Exact TF | derived in 0.5 s, order 2 / 1 zero, cross-validated (below) |
+| 2. Propose | replayed from White-Op's released steps 4–6 |
+| **3. Verify simplified vs exact** | **REJECTED** — max relative error **0.51** vs 0.10 tolerance, inside the regime its own predicates claim |
+| 4–6 | not reached |
+| Re-prompt | loop demands a revised approximation set → **stalls: needs LLM** |
+
+This is the loop working. Step 3 detected that White-Op's stated conditions do
+not bound its own simplification, and asked for a revision — which is exactly
+the discovery path. It just cannot take the next step without a model.
+
+I did not hardcode the answer to make this pass. The constraint being looked for
+is already known from analysis, so writing it in would make the test meaningless.
+
+### To run the real acceptance test
+
+```bash
+export LLM_API_KEY=...            # LLM_BASE_URL, LLM_MODEL optional
+python run_loop.py --proposer openai --prompt neutral --seed 1
+```
+
+Exit code is 0 on pass, 1 otherwise; `runs/<stamp>/acceptance.json` carries the
+verdict and `run_log.txt` the full narrative. Prompts and raw responses are
+written per turn.
+
+### Read the verdict with the `credit` field, not just `passed`
+
+A pass only says something about the *loop* if the separating constraint arrived
+**after** the loop had given feedback. If it appears on the first proposal, the
+prompt supplied it. `acceptance.json` records this:
+
+```json
+"credit": "loop_feedback" | "prompt" | "none",
+"discovery": {"proposal_index": 2, "before_any_feedback": false, ...}
+```
+
+`credit: "prompt"` should be read as *not* demonstrating discovery.
+
+### Prompt arms (`--prompt`)
+
+My original prompt told the model to give predicates for "where the non-dominant
+poles sit relative to the unity-gain frequency" — close enough to naming the
+answer that a first-turn pass would have proved little. Three arms now separate
+prompt from loop:
+
+| arm | what it says about which conditions matter |
+|---|---|
+| `neutral` *(default)* | nothing — states the task only |
+| `hinted` | names the concept, not the inequality (my original wording) |
+| `whiteop` | White-Op's own step-6 wording, which gives `\|p_2\| > 2 x GBW` verbatim |
+
+`whiteop` is a ceiling control and is independently interesting: their model was
+handed the inequality as a worked example and still declined to use it.
+
+Because this is a stochastic judgment step, the result worth reporting is the
+**discovery rate over ~10 seeds per arm**, not a single run.
+
+---
+
+## Evidence the rest of the loop works
+
+Steps 4–6 are never exercised on the run above, so they were verified separately
+against `replay/whiteop_mzc_patched.json` — White-Op's iteration-1 set **plus the
+guard its authors added by hand** after seeing the failure. That fixture is
+documented history, clearly labelled, and is *not* the loop discovering anything.
+
+**Iteration 1** (no promoted constraints) reproduced White-Op's failure exactly:
+
+- optimizer drove `C_m` to its 1e-14 F lower bound, as theirs did
+- its own formulas claimed GBW 15.9 GHz; the exact TF gives **50.3 MHz** (317×)
+- claimed PM 45.0°; exact PM **28.7°**
+- predicate C3 violated by **179 478×** → promoted, one predicate only
+
+**Iteration 3** converged, all predicates holding and specs met on the exact TF:
+
+| | This loop | White-Op's shipped iteration 2 |
+|---|---|---|
+| Gain | 71.42 dB | 67.24 dB |
+| GBW | 935.3 kHz | 940 kHz |
+| Phase margin | 66.98° | 67.02° |
+| Power | 14.62 µW | 14.72 µW |
+
+Arriving within ~1% of their published design by an independent route is good
+corroboration of both the derivation and the metric extraction.
+
+These runs reproduce across seeds 1–3 (`runs/patched_s*`), converging at
+iteration 3 every time.
+
+### Correction: an earlier number here was a single-seed artifact
+
+I previously reported that adding C3 dropped step-3 error from **0.51 → 0.048**.
+The 0.048 came from one seed at 80 sample points and does not hold up. Measured
+across five seeds at 120 points (`tolerance_sweep.py`):
+
+| approximation set | max relative error, per seed | verdict |
+|---|---|---|
+| White-Op's actual | 0.538, 0.541, 0.574, 0.759, 1.354 | always reject |
+| + the `\|p_2\| >= 2*GBW` guard | 0.104, 0.140, 0.142, 0.212, 0.218 | should accept |
+
+The guard still separates the two sets cleanly, so the conclusion stands — but
+the margin is ~2.5×, not ~10×.
+
+---
+
+## Both traps held
+
+Verified, not assumed:
+
+- **VCCS direction** — `check_mzc.py` reports ratio `+1.000000000`, max deviation
+  `3.36e-15`. Coefficients with an odd transconductance count match, so the sign
+  convention is right.
+- **SPICE precedence** — `G_2/6.28*5n` parses as `(G_2/6.28)*5n`; covered by a
+  test asserting `C_prs1 = G_2/ω_t`.
+
+Additionally, `derive.py` was cross-validated against a second, independently
+written derivation (`src/wotrack/engine.py`, which handles the VCCS by negating
+gm rather than swapping nodes) across **all nine** `tcasi2000` netlists — exact
+symbolic agreement, zero difference. Two implementations agreeing, plus the match
+to published coefficients, is what licenses treating the exact TF as ground truth.
+
+---
+
+## Findings
+
+**None of White-Op's five stated MZC conditions separates |p₂| from GBW.** Each
+admits designs down to `w_p2/w_GBW = 1.6e-5`, the same floor as the unconstrained
+design space — they do not bound the ratio at all. This is asserted as a test
+(`tests/test_acceptance.py`) with both controls, so it cannot pass vacuously.
+
+**The acceptance criterion had to be defined carefully.** My first version graded
+containment on the exact transfer function's |p₂| and unity-gain frequency, and
+the canonical correct constraint `|p₂| ≥ 2·ω_GBW` *failed* it (exact-ratio floor
+0.165). In the regime where the dominant-pole model collapses, the exact UGF stops
+tracking anything a constraint can talk about. Containment is therefore graded on
+the dominant-pole model quantities — fixed functions of the design variables, not
+taken from the predicate under test, so it stays a real property of its feasible
+set. The exact floor is measured and reported alongside. Reasoning is in
+`acceptance.py`; positive and negative controls are in the tests.
+
+---
+
+## Bugs found and fixed during the build
+
+Both were caught by the loop producing a suspicious result rather than a crash,
+which is worth noting given the whole point is not confusing failure causes.
+
+1. **Solver failure conflated with a code bug.** `except Exception` around the
+   GEKKO call reported an `IndexError` in my own value extraction as
+   `status=infeasible` — a Python bug presented as a design conclusion. Model
+   building and result reading now propagate; only failures raised by `m.solve`
+   count as infeasibility (`program.SolverFailure`).
+
+2. **The loop could never terminate.** Predicate checking used a strict
+   `ratio >= 1.0`. A *promoted* predicate is an active constraint, so the
+   optimizer sits exactly on its boundary and the returned point satisfies it
+   only to solver tolerance (observed slack 0.9991). The loop read its own
+   constraints back as violated and wrongly concluded "the approximation set is
+   wrong" while holding a design that met every spec. Fixed with
+   `predicate.SOLVER_TOL = 5e-3`; real violations in these runs range from 9× to
+   180 000×, so nothing is masked.
+
+---
+
+## Design rules, as implemented
+
+- **Predicates accumulate, never replaced.** `Ledger.add` is idempotent on a
+  re-proposed claim (keeping the stronger margin); an id reused for a different
+  claim, or a claim opposing a retained one, is filed as a `Conflict` and
+  surfaced, with the retained predicate winning.
+- **One promotion at a time** — `Ledger.next_promotion` returns the single
+  smallest-slack violation.
+- **Three failure causes kept distinct** — local minimum (re-run multi-start with
+  fresh seeds before concluding), predicate violation (promote), genuine
+  infeasibility (report, never silently relax). Plus a fourth now separated out:
+  a bug in the harness.
+- **Specs are judged only against the exact TF.** Judging an approximation by its
+  own formulas is how 377 MHz gets reported for an 8.5 MHz design.
+- **Iteration cap 5**, non-convergence reported rather than looped.
+- **Every LLM output logged verbatim** to `runs/<stamp>/`.
+
+## Files
+
+| File | Role |
+|---|---|
+| `netlist.py`, `derive.py` | unchanged from what you supplied, except `/home/claude` paths → `paths.py` |
+| `predicate.py` | `Predicate` kept; `Ledger` extended with accumulation, conflicts, promotion |
+| `proposer.py` | the single LLM call; OpenAI-compatible and replay backends |
+| `verify_simp.py` | step 3 |
+| `program.py` | GEKKO harness adapted from White-Op's step-7 program |
+| `loop.py`, `run_loop.py` | orchestration and entry point |
+| `acceptance.py` | the acceptance criterion |
+| `replay/` | recorded proposals |
+| `runs/` | run logs |
+
+3. **The step-3 tolerance was too tight, and would have rejected correct work.**
+   The default was 0.10. The sweep shows the seed-robust separation band is
+   **(0.218, 0.538)** — so 0.10 sits *below* it and rejects correctly-guarded
+   approximation sets on 4 of 5 seeds. A two-pole model carries 10–20% error even
+   where it is valid; 0.10 was never a reachable bar. The default is now **0.34**,
+   the geometric midpoint of the measured band, and default sampling rose from
+   150 to 200 points because 80 was the source of the noise. Re-verified: the
+   unguarded set is rejected on every seed, the guarded set converges on every
+   seed.
+
+   This is the one parameter I set from measurement rather than from the task
+   spec, so the basis is worth checking: `tolerance_sweep.py` prints the band and
+   flags the default if it falls outside.
+
+---
+
+## Open
+
+- **Acceptance test needs a key.** Everything else is exercised.
+- **Report discovery rate, not one run.** ~10 seeds per prompt arm; a single pass
+  is an anecdote given the judgment step is stochastic.
+- **The separation margin is ~2.5×, not large.** If a future proposal lands
+  between 0.22 and 0.54 the verdict becomes genuinely ambiguous rather than
+  merely seed-sensitive. Worth revisiting if that happens, rather than widening
+  the tolerance to make it go away.

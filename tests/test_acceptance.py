@@ -1,0 +1,80 @@
+"""Controls for the acceptance criterion.
+
+An acceptance test that can never return True would report "not passed" forever
+and look like a meaningful negative result. These tests pin both directions:
+a predicate that genuinely separates |p_2| from the unity-gain frequency must be
+recognised, and one that plainly does not must be rejected.
+"""
+
+import sys
+from pathlib import Path
+
+import pytest
+import sympy as sp
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from acceptance import Separation  # noqa: E402
+from derive import raw_tf  # noqa: E402
+from paths import netlist  # noqa: E402
+from predicate import Predicate  # noqa: E402
+from program import BOUNDS  # noqa: E402
+from proposer import CONSTANTS  # noqa: E402
+
+G_1, G_2, G_f, A_1, C_m, C_L, omega_t = sp.symbols(
+    "G_1 G_2 G_f A_1 C_m C_L omega_t"
+)
+
+
+@pytest.fixture(scope="module")
+def sep():
+    num, den, s, _ = raw_tf(netlist("MZC"))
+    return Separation(num, den, s, BOUNDS, CONSTANTS, n=500, seed=3)
+
+
+def test_design_space_reaches_the_bad_corner(sep):
+    """If the bounds alone kept |p_2| outside f_unity, the test would be vacuous."""
+    assert sep.min_free < 1.0
+
+
+def test_positive_control_a_real_separation_is_recognised(sep):
+    """|p_2| >= 2*w_GBW, written in the design variables, must be detected."""
+    p2 = G_2 * C_m / (C_L * (C_m + G_2 / omega_t))     # rad/s
+    w_gbw = G_1 / C_m                                   # rad/s
+    p = Predicate("CTRL+", "|p_2| >= 2 * unity-gain frequency", p2, w_gbw, 2.0, "control")
+    r = sep.grade(p)
+    assert r.n_held >= 20, f"control predicate admitted too few designs: {r}"
+    assert r.separates, f"acceptance test failed to recognise a real separation: {r}"
+
+
+def test_negative_control_a_gain_bound_is_not_a_separation(sep):
+    """A_1 >= 10 says nothing about where the non-dominant pole sits."""
+    r = sep.grade(Predicate("CTRL-", "A_1 >> 1", A_1, sp.Integer(1), 10.0, "control"))
+    assert not r.separates, f"acceptance test wrongly credited a gain bound: {r}"
+
+
+def test_whiteop_predicates_do_not_separate(sep):
+    """The finding this build exists to establish, stated as a test.
+
+    None of White-Op's stated MZC conditions bounds |p_2| against the unity-gain
+    frequency, which is why its optimizer could walk to a 6-degree design.
+    """
+    R_L, A_2, A_f = sp.symbols("R_L A_2 A_f")
+    whiteop = [
+        Predicate("A1", "A_1 >> 1", A_1, sp.Integer(1), 10.0),
+        Predicate("A2", "C_m floor", C_m, G_1 * C_L / (A_1 * G_2), 1.0),
+        Predicate("A3", "C_L >> C_prs1", C_L, G_2 / omega_t, 10.0),
+        Predicate(
+            "B1", "real separated poles",
+            (G_2 * C_m) ** 2,
+            4 * (G_1 / A_1) * (G_2 / A_2 + G_f / A_f + 1 / R_L) * C_L * (C_m + G_2 / omega_t),
+            1.0,
+        ),
+        Predicate("C1", "LHP zero", G_f, 1.1 * G_1, 1.0),
+    ]
+    reports = [sep.grade(p) for p in whiteop]
+    assert not any(r.separates for r in reports), (
+        "expected none of White-Op's conditions to separate |p_2| from GBW; got "
+        + ", ".join(str(r) for r in reports if r.separates)
+    )

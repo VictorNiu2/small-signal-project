@@ -1,0 +1,95 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.54s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (replay)
+  source: replay:whiteop_mzc_iter01.json
+  reasoning: TRANSCRIBED FROM WHITE-OP'S RELEASED MZC ITERATION-1 LOGS (steps 4-6 of white_op/experiments/MZC_design_example/iteration_01). This is that model's actual approximation set, not an invention. Note what is present and what is absent: it states A1, A3, B1 and C1, and it derives GBW = G_1/(2*pi*C_m) together with |p_2| = G_2*C_m/(C_L*(C_m+C_prs1)). Its step 6 explicitly DECLINED to add the |p_2| > 2*
+  proposed 5 predicate(s):
+    - [A1] A_1 >> 1, so the G_f*g_o1 term is negligible beside G_1*G_2 in a_0
+        A_1 >= 10*(1)
+    - [A2] C_m must exceed G_1*C_L/(G_2*A_1) for the Miller loop to set the dominant pole
+        C_m >= 1*(C_L*G_1/(A_1*G_2))
+    - [A3] C_L >> C_prs1, so C_prs1 may be dropped from b_2
+        C_L >= 10*(G_2/omega_t)
+    - [B1] Miller term dominates b_1, so the poles are real and widely separated
+        C_m**2*G_2**2 >= 1*(4*C_L*G_1*(C_m + G_2/omega_t)*(1/R_L + G_f/A_f + G_2/A_2)/A_1)
+    - [C1] G_f > 1.1*G_1 keeps a_1 positive, so the numerator zero is in the LHP
+        G_f >= 1*(1.1*G_1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 1.354 (median 0.1341, tolerance 0.34)
+  -> REJECTED. The claimed regime admits points where the
+     simplification is wrong, so a predicate is missing.
+     worst point:
+       A_1 = 40.3573
+       A_2 = 49.1308
+       A_f = 40.2728
+       C_L = 1e-11
+       C_m = 3.03669e-12
+       G_1 = 1.6624e-05
+       G_2 = 1.3029e-05
+       G_f = 0.000919955
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (replay)
+
+  STALLED: the loop asked for a REVISED approximation set. That is the judgment step under test, so it cannot be replayed from a recording. Set LLM_API_KEY to run the acceptance test.
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a constraint separating
+|p_2| from GBW.
+Measured behaviourally: a predicate separates them when every design it
+admits keeps w_p2 >= w_GBW. See acceptance.py for why containment is graded
+on the dominant-pole model quantities rather than the exact ones.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 1.227e-05 at worst
+  (exact |p_2|/f_unity there: 0.04014)
+  predicates retained: 5
+    [A1] A_1 >> 1, so the G_f*g_o1 term is negligible beside G_1*G_2 in a_0  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [A2] C_m must exceed G_1*C_L/(G_2*A_1) for the Miller loop to set the dominant pole  (admits w_p2/w_GBW down to 0.000543; exact 0.0401)
+    [A3] C_L >> C_prs1, so C_prs1 may be dropped from b_2  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [B1] Miller term dominates b_1, so the poles are real and widely separated  (admits w_p2/w_GBW down to 0.000839; exact 0.0401)
+    [C1] G_f > 1.1*G_1 keeps a_1 positive, so the numerator zero is in the LHP  (admits w_p2/w_GBW down to 3.84e-05; exact 0.0401)
+
+  RESULT: NOT PASSED
+  stalled at: the loop asked for a REVISED approximation set. That is the judgment step under test, so it cannot be replayed from a recording. Set LLM_API_KEY to run the acceptance test.
+
+==============================================================================
+Ledger
+==============================================================================
+  [A1] A_1 >> 1, so the G_f*g_o1 term is negligible beside G_1*G_2 in a_0
+      A_1 >= 10*(1)
+      proposed@1  never violated
+  [A2] C_m must exceed G_1*C_L/(G_2*A_1) for the Miller loop to set the dominant pole
+      C_m >= 1*(C_L*G_1/(A_1*G_2))
+      proposed@1  never violated
+  [A3] C_L >> C_prs1, so C_prs1 may be dropped from b_2
+      C_L >= 10*(G_2/omega_t)
+      proposed@1  never violated
+  [B1] Miller term dominates b_1, so the poles are real and widely separated
+      C_m**2*G_2**2 >= 1*(4*C_L*G_1*(C_m + G_2/omega_t)*(1/R_L + G_f/A_f + G_2/A_2)/A_1)
+      proposed@1  never violated
+  [C1] G_f > 1.1*G_1 keeps a_1 positive, so the numerator zero is in the LHP
+      G_f >= 1*(1.1*G_1)
+      proposed@1  never violated
+
+Events:
+  - iter 1: simplified TF rejected, max rel error 1.35 > 0.34 inside the claimed regime

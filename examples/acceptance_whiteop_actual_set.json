@@ -1,0 +1,21 @@
+{
+  "topology": "MZC",
+  "proposer": "replay",
+  "prompt_variant": "neutral",
+  "seed": 1,
+  "outcome": "needs_llm",
+  "iterations": 2,
+  "acceptance": {
+    "passed": false,
+    "separating_predicates": [],
+    "outcome": "needs_llm",
+    "stalled_because": "the loop asked for a REVISED approximation set. That is the judgment step under test, so it cannot be replayed from a recording. Set LLM_API_KEY to run the acceptance test.",
+    "prompt_variant": null,
+    "n_proposals": 1,
+    "discovery": null,
+    "credit": "none"
+  },
+  "params": null,
+  "exact_metrics": {},
+  "approx_metrics": {}
+}
