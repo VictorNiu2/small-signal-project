@@ -126,12 +126,26 @@ class VerificationResult:
     note: str = ""
     max_metric_error: float = math.nan
     median_metric_error: float = math.nan
+    max_selectable_error: float = math.nan
+    n_selectable: int = 0
     score: str = "response"
-    """Which error drives the verdict: 'response' (pointwise |H|) or 'metrics'."""
+    """Which error drives the verdict.
+
+    'response'    max pointwise |H| error over the band. The incumbent.
+    'metrics'     max Gain/GBW/PM error. Fragile -- one absurd design point
+                  (G_f/G_1 = 85, PM 164 deg) destroys the separation.
+    'selectable'  max Gain/GBW/PM error over designs the SIMPLIFIED model
+                  believes meet spec. Best separation measured (6.7x vs 2.5x),
+                  but validated on MZC only.
+    """
 
     @property
     def error(self) -> float:
-        return self.max_rel_error if self.score == "response" else self.max_metric_error
+        if self.score == "metrics":
+            return self.max_metric_error
+        if self.score == "selectable":
+            return self.max_selectable_error
+        return self.max_rel_error
 
     @property
     def passed(self) -> bool:
@@ -185,6 +199,8 @@ def verify_simplification(
     f_max: float = 1e10,
     n_freq: int = 500,
     score: str = "response",
+    spec_gain_db: float = 60.0,
+    spec_pm_deg: Tuple[float, float] = (45.0, 90.0),
 ) -> VerificationResult:
     """Compare *simplified* against *exact* over frequency, inside the claimed regime."""
     points = sample_claimed_regime(bounds, predicates, constants, n=n, seed=seed)
@@ -203,6 +219,7 @@ def verify_simplification(
 
     errors: List[float] = []
     merrors: List[float] = []
+    sel_errors: List[float] = []
     worst, worst_err, worst_detail = None, -1.0, {}
 
     for pt in points:
@@ -229,8 +246,18 @@ def verify_simplification(
 
         err = float(np.max(rel))
         errors.append(err)
-        merr = metric_error(response_metrics(He, freqs), response_metrics(Hs, freqs))
+        me_, ms_ = response_metrics(He, freqs), response_metrics(Hs, freqs)
+        merr = metric_error(me_, ms_)
         merrors.append(merr)
+        # "Selectable": designs the optimizer could actually pick, i.e. ones the
+        # SIMPLIFIED model believes meet spec. Filtering on the exact response
+        # instead would throw away the very failures this exists to catch --
+        # White-Op's own bad design had an exact PM of 6 degrees.
+        if (math.isfinite(merr)
+                and math.isfinite(ms_["pm_deg"])
+                and spec_pm_deg[0] <= ms_["pm_deg"] <= spec_pm_deg[1]
+                and ms_["gain_db"] >= spec_gain_db):
+            sel_errors.append(merr)
         if score == "metrics":
             err = merr if math.isfinite(merr) else err
         if err > worst_err:
@@ -261,5 +288,7 @@ def verify_simplification(
         worst_detail=worst_detail,
         max_metric_error=float(np.max(finite_m)) if finite_m else math.nan,
         median_metric_error=float(np.median(finite_m)) if finite_m else math.nan,
+        max_selectable_error=float(np.max(sel_errors)) if sel_errors else math.nan,
+        n_selectable=len(sel_errors),
         score=score,
     )

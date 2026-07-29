@@ -295,24 +295,43 @@ It also confirms the acceptance criterion is doing real work: being behavioural,
 it credits only what actually moves the floor, so a tightened B1 is scored as
 the failure it is.
 
-## Tried and rejected: scoring step 3 on Gain/GBW/PM
+## Scoring step 3: the aggregator was the problem, not the metric
 
 Pointwise `|H(jω)|` error is dominated by whichever single frequency is worst,
-which seemed a plausible reason the separation is only 2.5×. Scoring the
-quantities the design is actually specified on looked like the obvious fix. It
-is not — it is worse:
+which seemed a plausible reason the separation is only 2.5×. Scoring on the
+quantities the design is specified on looked like the fix. First measurement
+said it was *worse* — no separating band at all. That was a wrong conclusion,
+and chasing the outlier explained why.
 
-| scoring | separation band | ratio |
-|---|---|---|
-| pointwise `\|H\|` | (0.218, 0.538) | **2.46×** |
-| Gain/GBW/PM | none — guarded reaches 0.502, unguarded dips to 0.361 | — |
+**The outlier is real, not a detection artifact.** At the worst point the
+crossing detection is clean (one unity crossing, well inside the grid) and gain
+agrees to 14 digits. The entire error is GBW: exact 1.20 MHz against 1.81 MHz.
+The design is `G_f/G_1 = 85` with `PM = 164°` — admitted by the predicates,
+but nothing anyone would build. `max` over such a population is fragile.
 
-The metric score has a heavy tail: one seed put the *correctly guarded* set at
-0.50, above where the unguarded set can sit. Whether that is intrinsic or
-brittleness in the unity-gain crossing detection, it does not beat the
-incumbent, so the default stays `score="response"`. The code remains as a
-non-default option and both errors are reported in the feedback text, since the
-metric-space numbers are useful to the model even when they are a poor verdict.
+| scoring | guarded max | unguarded min | separation |
+|---|---|---|---|
+| pointwise `\|H\|`, max | 0.218 | 0.538 | 2.46× |
+| Gain/GBW/PM, max | 0.502 | 0.361 | **none** |
+| Gain/GBW/PM, 95th pct | 0.055 | 0.272 | 4.97× |
+| Gain/GBW/PM, max over *selectable* designs | 0.0149 | 0.0991 | **6.66×** |
+
+"Selectable" means designs the **simplified model believes meet spec** — the
+population the optimizer can actually choose from. Filtering on the *exact*
+response instead scores identically here but is conceptually wrong: it would
+discard White-Op's own failure, whose exact PM was 6°. The 95th-percentile
+variant also works, but it discards the worst 5% by construction, and a corner
+is exactly what this is hunting.
+
+Implemented as `score="selectable"` (25–46 of 120 samples survive the filter;
+at tolerance 0.05 the guarded set scores 0.011–0.015 and the unguarded
+0.099–0.297 across seeds).
+
+**Default remains `score="response"`.** The evidence is 2.7× better separation,
+consistent across five seeds — but it comes from one topology and two
+hand-made fixtures. Changing the load-bearing criterion on that basis would be
+over-reaching. Recommend switching once it has been checked against real model
+proposals, or against a second topology.
 
 ## Open
 
