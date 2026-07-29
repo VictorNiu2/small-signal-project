@@ -47,27 +47,29 @@ def main() -> int:
     print(f"Step-3 verification error across {len(SEEDS)} sampling seeds, "
           f"{N_POINTS} points each\n")
 
-    results = {}
+    results, metric_results = {}, {}
     for fname, label in FIXTURES:
         prop = parse_proposal((HERE / "replay" / fname).read_text(encoding="utf-8"))
         led = Ledger()
         for p in prop.predicates:
             led.add(p, 0)
 
-        errs = []
+        errs, merrs = [], []
         for seed in SEEDS:
             vr = verify_simplification(
                 exact, prop.substituted(), BOUNDS, list(led.preds.values()),
-                dict(CONSTANTS), tolerance=0.10, n=N_POINTS, seed=seed,
+                dict(CONSTANTS), tolerance=0.34, n=N_POINTS, seed=seed,
             )
             errs.append(vr.max_rel_error)
+            merrs.append(vr.max_metric_error)
 
         results[fname] = errs
+        metric_results[fname] = merrs
         print(f"{label}")
-        print(f"  max relative error per seed: "
+        print(f"  pointwise |H|      : "
               f"{', '.join(f'{e:.4g}' for e in errs)}")
-        print(f"  median {statistics.median(errs):.4g}   "
-              f"min {min(errs):.4g}   max {max(errs):.4g}\n")
+        print(f"  Gain/GBW/PM        : "
+              f"{', '.join(f'{e:.4g}' for e in merrs)}\n")
 
     print("Verdict as a function of tolerance (A = accept, R = reject):\n")
     header = "  tolerance  " + "  ".join(f"{t:>6.2f}" for t in TOLERANCES)
@@ -92,7 +94,22 @@ def main() -> int:
               f"set reaches {lo:.4g} while the unguarded one dips to {hi:.4g}.")
         return 1
 
-    print(f"  Seed-robust separation band: ({lo:.4g}, {hi:.4g}).")
+    print("=" * 62)
+    print("Which error metric separates the fixtures better?")
+    print("=" * 62)
+    for name, res in (("pointwise |H|", results), ("Gain/GBW/PM", metric_results)):
+        a = max(res["whiteop_mzc_patched.json"])    # must be accepted
+        b = min(res["whiteop_mzc_iter01.json"])     # must be rejected
+        if a >= b:
+            print(f"  {name:<15} NO separating band "
+                  f"(guarded reaches {a:.4g}, unguarded dips to {b:.4g})")
+        else:
+            print(f"  {name:<15} band ({a:.4g}, {b:.4g})   "
+                  f"separation {b/a:.2f}x   midpoint {(a*b)**0.5:.3g}")
+    print("\n  A wider ratio means the verdict depends less on sampling noise and")
+    print("  on exactly where the tolerance is set.\n")
+
+    print(f"  Seed-robust separation band (pointwise |H|): ({lo:.4g}, {hi:.4g}).")
     print(f"  Any tolerance in that range rejects White-Op's actual set on every")
     print(f"  seed and accepts the guarded one on every seed.")
 

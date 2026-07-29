@@ -248,6 +248,72 @@ which is worth noting given the whole point is not confusing failure causes.
 
 ---
 
+## Does the feedback localize the missing condition?
+
+`python feedback_diagnostics.py`
+
+Discovery is the model's judgment and cannot be established offline. But a
+weaker question can be: **when step 3 rejects, does the evidence it returns
+point at the missing condition, or is it asking the model to guess?** Measured
+as AUC — how well each candidate quantity separates diverged from held points
+inside White-Op's claimed regime:
+
+| quantity | AUC | median diverged | median held |
+|---|---|---|---|
+| `w_p2 / w_GBW` | **0.939** | 0.0104 | 0.222 |
+| `b_1² / 4b_0b_2` (B1) | 0.918 | 8.54 | 77.0 |
+| `C_m / C_prs1` | 0.757 | 0.424 | 9.86 |
+| `A_1`, `G_f/G_1`, `C_L/C_prs1`, DC gain, `A_2` | 0.49–0.53 | — | — |
+
+**The feedback narrows hard but does not single out one condition.** Five of
+eight candidates sit at chance, so the evidence rules them out cleanly. But the
+top two are within 0.02 of each other.
+
+### The near-miss is a trap, and it is worth knowing about
+
+A model reading that feedback could reasonably conclude "tighten B1" rather than
+"add a constraint on pole position". That move **cannot work at any margin**:
+
+```
+B1 margin    1x -> admits 900/900 designs,  floor(w_p2/w_GBW) = 1.19e-05
+B1 margin 1000x -> admits  58/900 designs,  floor            = 1.54e-05
+B1 margin 10000x-> admits   4/900 designs,  floor            = n/a
+|p_2| >= 1*w_GBW -> admits  88/900 designs,  floor            = 1.03
+```
+
+B1 constrains whether the poles are real and separated *from each other*; it
+says nothing about where they sit relative to the unity-gain frequency. No
+margin converts one into the other.
+
+The loop handles this correctly — B1 gets promoted, specs still miss, and it
+requests a revised set — but expect it to cost an iteration, and expect some
+runs to spend their whole 5-iteration budget there. This is the most likely way
+a genuine acceptance run fails, and it is a property of the problem rather than
+of the prompt.
+
+It also confirms the acceptance criterion is doing real work: being behavioural,
+it credits only what actually moves the floor, so a tightened B1 is scored as
+the failure it is.
+
+## Tried and rejected: scoring step 3 on Gain/GBW/PM
+
+Pointwise `|H(jω)|` error is dominated by whichever single frequency is worst,
+which seemed a plausible reason the separation is only 2.5×. Scoring the
+quantities the design is actually specified on looked like the obvious fix. It
+is not — it is worse:
+
+| scoring | separation band | ratio |
+|---|---|---|
+| pointwise `\|H\|` | (0.218, 0.538) | **2.46×** |
+| Gain/GBW/PM | none — guarded reaches 0.502, unguarded dips to 0.361 | — |
+
+The metric score has a heavy tail: one seed put the *correctly guarded* set at
+0.50, above where the unguarded set can sit. Whether that is intrinsic or
+brittleness in the unity-gain crossing detection, it does not beat the
+incumbent, so the default stays `score="response"`. The code remains as a
+non-default option and both errors are reported in the feedback text, since the
+metric-space numbers are useful to the model even when they are a poor verdict.
+
 ## Open
 
 - **Acceptance test needs a key.** Everything else is exercised.

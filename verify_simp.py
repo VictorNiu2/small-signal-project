@@ -68,6 +68,50 @@ def sample_claimed_regime(
     return out
 
 
+def response_metrics(H: np.ndarray, freqs: np.ndarray) -> Dict[str, float]:
+    """Gain / GBW / PM read off a sampled frequency response."""
+    mag = np.abs(H)
+    if not np.isfinite(mag).any() or mag[0] <= 0:
+        return {"gain_db": math.nan, "gbw_hz": math.nan, "pm_deg": math.nan}
+    phase = np.unwrap(np.angle(H)) - np.angle(H[0])
+    out = {"gain_db": 20 * math.log10(mag[0]), "gbw_hz": math.nan, "pm_deg": math.nan}
+    below = np.where(mag < 1.0)[0]
+    if below.size and below[0] > 0:
+        i = below[0]
+        y0, y1 = math.log10(mag[i - 1]), math.log10(mag[i])
+        t = 0.0 if y1 == y0 else -y0 / (y1 - y0)
+        lx0, lx1 = math.log10(freqs[i - 1]), math.log10(freqs[i])
+        out["gbw_hz"] = 10 ** (lx0 + t * (lx1 - lx0))
+        out["pm_deg"] = 180.0 + math.degrees(phase[i - 1] + t * (phase[i] - phase[i - 1]))
+    return out
+
+
+def metric_error(exact_m: Dict[str, float], simp_m: Dict[str, float]) -> float:
+    """Disagreement in the quantities the design is actually specified on.
+
+    Each term is normalised by the scale that matters for the design decision,
+    so the three are commensurate:
+
+      gain  relative error on the linear gain
+      GBW   relative error
+      PM    degrees, over the 45-degree width of the allowed PM band
+
+    Scoring pointwise |H| instead lets a single worst frequency, often far from
+    anything the specs care about, dominate the verdict.
+    """
+    terms = []
+    ge, gs = exact_m["gain_db"], simp_m["gain_db"]
+    if math.isfinite(ge) and math.isfinite(gs):
+        terms.append(abs(10 ** (gs / 20) - 10 ** (ge / 20)) / max(10 ** (ge / 20), 1e-300))
+    be, bs = exact_m["gbw_hz"], simp_m["gbw_hz"]
+    if math.isfinite(be) and math.isfinite(bs) and be > 0:
+        terms.append(abs(bs - be) / be)
+    pe, ps = exact_m["pm_deg"], simp_m["pm_deg"]
+    if math.isfinite(pe) and math.isfinite(ps):
+        terms.append(abs(ps - pe) / 45.0)
+    return max(terms) if terms else math.nan
+
+
 @dataclass
 class VerificationResult:
     """Outcome of comparing simplified against exact inside the claimed regime."""
@@ -80,13 +124,21 @@ class VerificationResult:
     worst_point: Optional[Dict[str, float]] = None
     worst_detail: Dict[str, float] = field(default_factory=dict)
     note: str = ""
+    max_metric_error: float = math.nan
+    median_metric_error: float = math.nan
+    score: str = "response"
+    """Which error drives the verdict: 'response' (pointwise |H|) or 'metrics'."""
+
+    @property
+    def error(self) -> float:
+        return self.max_rel_error if self.score == "response" else self.max_metric_error
 
     @property
     def passed(self) -> bool:
         return (
             self.n_points > 0
-            and math.isfinite(self.max_rel_error)
-            and self.max_rel_error <= self.tolerance
+            and math.isfinite(self.error)
+            and self.error <= self.tolerance
         )
 
     def feedback(self) -> str:
@@ -97,8 +149,12 @@ class VerificationResult:
             "Your simplified transfer function was checked against the exact one at "
             f"{self.n_points} random design points drawn from the region your own "
             "predicates claim to be valid.",
-            f"Worst relative error: {self.max_rel_error:.3g} "
-            f"(tolerance {self.tolerance:.3g}); median {self.median_rel_error:.3g}.",
+            f"Worst error: {self.error:.3g} (tolerance {self.tolerance:.3g}, "
+            f"scored on {self.score}).",
+            f"  pointwise |H| error: max {self.max_rel_error:.3g}, "
+            f"median {self.median_rel_error:.3g}",
+            f"  Gain/GBW/PM error:   max {self.max_metric_error:.3g}, "
+            f"median {self.median_metric_error:.3g}",
         ]
         if self.worst_point:
             lines.append("Worst point (all your predicates HOLD here):")
@@ -125,9 +181,10 @@ def verify_simplification(
     tolerance: float = 0.34,
     n: int = 200,
     seed: int = 0,
-    f_min: float = 1e0,
-    f_max: float = 1e9,
-    n_freq: int = 400,
+    f_min: float = 1e-2,
+    f_max: float = 1e10,
+    n_freq: int = 500,
+    score: str = "response",
 ) -> VerificationResult:
     """Compare *simplified* against *exact* over frequency, inside the claimed regime."""
     points = sample_claimed_regime(bounds, predicates, constants, n=n, seed=seed)
@@ -145,6 +202,7 @@ def verify_simplification(
     jw = 2j * np.pi * freqs
 
     errors: List[float] = []
+    merrors: List[float] = []
     worst, worst_err, worst_detail = None, -1.0, {}
 
     for pt in points:
@@ -171,6 +229,10 @@ def verify_simplification(
 
         err = float(np.max(rel))
         errors.append(err)
+        merr = metric_error(response_metrics(He, freqs), response_metrics(Hs, freqs))
+        merrors.append(merr)
+        if score == "metrics":
+            err = merr if math.isfinite(merr) else err
         if err > worst_err:
             worst_err, worst = err, dict(pt)
             ugf = freqs[below[0]] if below.size else float("nan")
@@ -188,6 +250,7 @@ def verify_simplification(
             note="no point produced a usable frequency response",
         )
 
+    finite_m = [m for m in merrors if math.isfinite(m)]
     return VerificationResult(
         n_points=len(errors),
         n_sampled_ok=len(points),
@@ -196,4 +259,7 @@ def verify_simplification(
         tolerance=tolerance,
         worst_point=worst,
         worst_detail=worst_detail,
+        max_metric_error=float(np.max(finite_m)) if finite_m else math.nan,
+        median_metric_error=float(np.median(finite_m)) if finite_m else math.nan,
+        score=score,
     )
