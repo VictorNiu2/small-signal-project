@@ -1,5 +1,27 @@
 # Approximation-tracking design loop — build notes
 
+> **How to read this.** The document is roughly chronological, so several
+> conclusions here were later revised. That trail is deliberate — the record of
+> what was proposed and why it failed is part of the deliverable — but it means
+> section order is not authority order. Current findings first, superseded ones
+> kept and labelled.
+>
+> | | section |
+> |---|---|
+> | **Current — the result** | [THE RESULT, with its control](#the-result-with-its-control) |
+> | **Current — secondary** | [the model already knows the constraint](#secondary-the-model-already-knows-the-constraint-the-loop-rarely-adds-anything) |
+> | **Current — how it behaves** | [design rules](#design-rules-as-implemented), [bugs found](#bugs-found-and-fixed-during-the-build), [feedback localization](#does-the-feedback-localize-the-missing-condition) |
+> | **Current — verification** | [both traps held](#both-traps-held), [corrections to the brief](#findings) |
+> | **Superseded** | [48% framing](#superseded-framing-without-the-engine-check-48-of-accepted-designs-are-wrong), [earlier multi-seed](#earlier-multi-seed-result-discovery-is-not-reliable), [acceptance-run history](#first-acceptance-run-not-passed--with-a-specific-useful-reason), [blocked-on-key status](#earlier-status-blocked-on-an-api-key) |
+> | **Open** | [Open](#open) |
+>
+> Conclusions that changed during the build, each with the evidence that moved
+> them: the step-3 scoring metric (max was the wrong aggregator, not the
+> metric); the acceptance criterion's reference quantity (three attempts); the
+> predicate-fidelity fix (removed one failure mode, induced a worse one); and
+> the headline claim itself (from "LLM algebra is untrustworthy" to
+> "any unenforced approximation gets exploited").
+
 Scope as specified: **MZC only, behavioral level, inner loop only.** No topology
 selection or modification was built.
 
