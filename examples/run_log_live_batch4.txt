@@ -1,0 +1,398 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.46s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use a Miller-compensated two-pole/one-RHP-zero model. The low-frequency gain is approximated as A_1*A_2 by requiring the A_1*G_2 numerator path and the A_f*G_2 output-conductance denominator path to dominate their discarded alternatives. The numerator zero is approximated as the Miller RHP zero G_2/C_m by requiring the C_m*G_1 term in a_1 to dominate the G_f-related corrections. The b_1 coefficien
+  proposed 8 predicate(s):
+    - [a0_A1G2_dominates] The A_1*G_2 path dominates the numerator constant term; the direct G_f path is negligible.
+        A_1*G_2 >= 20*(G_f)
+    - [b0_output_path_dominates] The A_f*G_2 output path dominates the denominator constant term; load conductance and feedback conductance terms are negligible.
+        A_f*G_2 >= 20*(1.0e-7*A_2*A_f + A_2*G_f)
+    - [a1_miller_zero_dominates] The C_m*G_1 numerator s-term dominates the G_f and C_prs1*G_f corrections, giving a RHP Miller zero.
+        C_m*G_1 >= 20*(C_m*G_f + 7.96178343949045e-10*G_2*G_f)
+    - [b1_miller_term_dominates] The Miller C_m*G_2 term dominates b_1; all other first-order denominator contributions are negligible.
+        A_1*A_2*A_f*C_m*G_2 >= 20*(1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)
+    - [poles_well_separated] The estimated non-dominant pole is much higher than the estimated dominant pole, so coefficient-ratio pole estimates are meaningful.
+        C_m*G_2/(7.96178343949045e-10*C_m*G_2 + 1.0e-11*C_m + 7.96178343949044e-21*G_2) >= 10*(G_1/(A_1*A_2*C_m))
+    - [dominant_pole_below_crossover] The unity-gain frequency estimate is far above the dominant pole, so the dominant pole contributes approximately -90 degrees.
+        G_1/C_m >= 10*(G_1/(A_1*A_2*C_m))
+    - [p2_above_crossover] The non-dominant pole is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+        C_m*G_2/(7.96178343949045e-10*C_m*G_2 + 1.0e-11*C_m + 7.96178343949044e-21*G_2) >= 2*(G_1/C_m)
+    - [rhp_zero_above_crossover] The RHP zero is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+        G_2/C_m >= 2*(G_1/C_m)
+
+  >> separating predicate(s) appeared on proposal #1: p2_above_crossover
+     supplied on the FIRST proposal, before any loop feedback -- credit the prompt, not the loop
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 1 point(s) satisfying every predicate
+  max relative error 0.05175 (median 0.05175, tolerance 0.34)
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (8 starts), 0 promoted constraint(s)
+  8/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.000154185
+    G_f   = 1e-05
+    A_1   = 62.3318
+    A_2   = 62.3317
+    A_f   = 60
+    C_m   = 8.53788e-13
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 71.7884
+    GBW_Hz    = 1.8641e+06
+    PM_deg    = 45
+    Power_uW  = 15.6766
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 70.9082
+    GBW_Hz    = 1.49292e+06
+    PM_deg    = 56.2061
+    Power_uW  = 15.6766
+  approximate/exact GBW ratio = 1.249   PM error = -11.21 deg
+    [OK  ] a0_A1G2_dominates: The A_1*G_2 path dominates the numerator constant term; the direct G_f path is negligible.
+           slack ratio = 48.05
+    [FAIL] b0_output_path_dominates: The A_f*G_2 output path dominates the denominator constant term; load conductance and feedback conductance terms are negligible.
+           slack ratio = 0.4638   <- violated by 2x
+    [FAIL] a1_miller_zero_dominates: The C_m*G_1 numerator s-term dominates the G_f and C_prs1*G_f corrections, giving a RHP Miller zero.
+           slack ratio = 0.04371   <- violated by 23x
+    [OK  ] b1_miller_term_dominates: The Miller C_m*G_2 term dominates b_1; all other first-order denominator contributions are negligible.
+           slack ratio = 1.49
+    [OK  ] poles_well_separated: The estimated non-dominant pole is much higher than the estimated dominant pole, so coefficient-ratio pole estimates are meaningful.
+           slack ratio = 442.4
+    [OK  ] dominant_pole_below_crossover: The unity-gain frequency estimate is far above the dominant pole, so the dominant pole contributes approximately -90 degrees.
+           slack ratio = 388.5
+    [FAIL] p2_above_crossover: The non-dominant pole is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+           slack ratio = 0.5694   <- violated by 2x
+    [OK  ] rhp_zero_above_crossover: The RHP zero is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+           slack ratio = 7.709
+
+  specs (exact): MET
+  -> recorded as the best spec-meeting design so far (3 predicate(s) still violated)
+
+[6] Diagnosis
+  cause: predicate violated (3 of 8).
+  promoting the worst one, [a1_miller_zero_dominates], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[4] GEKKO multi-start solve (8 starts), 1 promoted constraint(s)
+    constraint: C_m*G_1 >= 20*(C_m*G_f + 7.96178343949045e-10*G_2*G_f)   [a1_miller_zero_dominates] enforced at 1x
+  8/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.000154185
+    G_f   = 1e-05
+    A_1   = 62.3416
+    A_2   = 62.3427
+    A_f   = 60.0001
+    C_m   = 8.53788e-13
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 71.7913
+    GBW_Hz    = 1.8641e+06
+    PM_deg    = 45
+    Power_uW  = 15.6767
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 70.9109
+    GBW_Hz    = 1.49293e+06
+    PM_deg    = 56.2059
+    Power_uW  = 15.6767
+  approximate/exact GBW ratio = 1.249   PM error = -11.21 deg
+    [OK  ] a0_A1G2_dominates: The A_1*G_2 path dominates the numerator constant term; the direct G_f path is negligible.
+           slack ratio = 48.06
+    [FAIL] b0_output_path_dominates: The A_f*G_2 output path dominates the denominator constant term; load conductance and feedback conductance terms are negligible.
+           slack ratio = 0.4637   <- violated by 2x
+    [FAIL] a1_miller_zero_dominates: The C_m*G_1 numerator s-term dominates the G_f and C_prs1*G_f corrections, giving a RHP Miller zero.
+           slack ratio = 0.04371   <- violated by 23x
+    [OK  ] b1_miller_term_dominates: The Miller C_m*G_2 term dominates b_1; all other first-order denominator contributions are negligible.
+           slack ratio = 1.49
+    [OK  ] poles_well_separated: The estimated non-dominant pole is much higher than the estimated dominant pole, so coefficient-ratio pole estimates are meaningful.
+           slack ratio = 442.6
+    [OK  ] dominant_pole_below_crossover: The unity-gain frequency estimate is far above the dominant pole, so the dominant pole contributes approximately -90 degrees.
+           slack ratio = 388.7
+    [FAIL] p2_above_crossover: The non-dominant pole is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+           slack ratio = 0.5694   <- violated by 2x
+    [OK  ] rhp_zero_above_crossover: The RHP zero is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+           slack ratio = 7.709
+
+  specs (exact): MET
+
+[6] Diagnosis
+  cause: predicate violated (3 of 8).
+  promoting the worst one, [b0_output_path_dominates], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[4] GEKKO multi-start solve (8 starts), 2 promoted constraint(s)
+    constraint: A_f*G_2 >= 20*(1.0e-7*A_2*A_f + A_2*G_f)   [b0_output_path_dominates] enforced at 1x
+    constraint: C_m*G_1 >= 20*(C_m*G_f + 7.96178343949045e-10*G_2*G_f)   [a1_miller_zero_dominates] enforced at 1x
+  8/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.000154185
+    G_f   = 1e-05
+    A_1   = 73.807
+    A_2   = 59.0726
+    A_f   = 63.4384
+    C_m   = 8.53788e-13
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 72.7897
+    GBW_Hz    = 1.8641e+06
+    PM_deg    = 45
+    Power_uW  = 15.6767
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 71.9797
+    GBW_Hz    = 1.49355e+06
+    PM_deg    = 56.1649
+    Power_uW  = 15.6767
+  approximate/exact GBW ratio = 1.248   PM error = -11.16 deg
+    [OK  ] a0_A1G2_dominates: The A_1*G_2 path dominates the numerator constant term; the direct G_f path is negligible.
+           slack ratio = 56.9
+    [FAIL] b0_output_path_dominates: The A_f*G_2 output path dominates the denominator constant term; load conductance and feedback conductance terms are negligible.
+           slack ratio = 0.5066   <- violated by 2x
+    [FAIL] a1_miller_zero_dominates: The C_m*G_1 numerator s-term dominates the G_f and C_prs1*G_f corrections, giving a RHP Miller zero.
+           slack ratio = 0.04371   <- violated by 23x
+    [OK  ] b1_miller_term_dominates: The Miller C_m*G_2 term dominates b_1; all other first-order denominator contributions are negligible.
+           slack ratio = 1.541
+    [OK  ] poles_well_separated: The estimated non-dominant pole is much higher than the estimated dominant pole, so coefficient-ratio pole estimates are meaningful.
+           slack ratio = 496.5
+    [OK  ] dominant_pole_below_crossover: The unity-gain frequency estimate is far above the dominant pole, so the dominant pole contributes approximately -90 degrees.
+           slack ratio = 436
+    [FAIL] p2_above_crossover: The non-dominant pole is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+           slack ratio = 0.5694   <- violated by 2x
+    [OK  ] rhp_zero_above_crossover: The RHP zero is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+           slack ratio = 7.709
+
+  specs (exact): MET
+
+[6] Diagnosis
+  cause: predicate violated (3 of 8).
+  promoting the worst one, [p2_above_crossover], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[4] GEKKO multi-start solve (8 starts), 3 promoted constraint(s)
+    constraint: A_f*G_2 >= 20*(1.0e-7*A_2*A_f + A_2*G_f)   [b0_output_path_dominates] enforced at 1x
+    constraint: C_m*G_1 >= 20*(C_m*G_f + 7.96178343949045e-10*G_2*G_f)   [a1_miller_zero_dominates] enforced at 1x
+    constraint: C_m*G_2/(7.96178343949045e-10*C_m*G_2 + 1.0e-11*C_m + 7.96178343949044e-21*G_2) >= 2*(G_1/C_m)   [p2_above_crossover] enforced at 1x
+  8/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.000154185
+    G_f   = 1e-05
+    A_1   = 62.8106
+    A_2   = 60.6362
+    A_f   = 66.8593
+    C_m   = 8.53788e-13
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 71.6153
+    GBW_Hz    = 1.8641e+06
+    PM_deg    = 45
+    Power_uW  = 15.6767
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 70.811
+    GBW_Hz    = 1.4927e+06
+    PM_deg    = 56.2175
+    Power_uW  = 15.6767
+  approximate/exact GBW ratio = 1.249   PM error = -11.22 deg
+    [OK  ] a0_A1G2_dominates: The A_1*G_2 path dominates the numerator constant term; the direct G_f path is negligible.
+           slack ratio = 48.42
+    [FAIL] b0_output_path_dominates: The A_f*G_2 output path dominates the denominator constant term; load conductance and feedback conductance terms are negligible.
+           slack ratio = 0.5094   <- violated by 2x
+    [FAIL] a1_miller_zero_dominates: The C_m*G_1 numerator s-term dominates the G_f and C_prs1*G_f corrections, giving a RHP Miller zero.
+           slack ratio = 0.04371   <- violated by 23x
+    [OK  ] b1_miller_term_dominates: The Miller C_m*G_2 term dominates b_1; all other first-order denominator contributions are negligible.
+           slack ratio = 1.477
+    [OK  ] poles_well_separated: The estimated non-dominant pole is much higher than the estimated dominant pole, so coefficient-ratio pole estimates are meaningful.
+           slack ratio = 433.7
+    [OK  ] dominant_pole_below_crossover: The unity-gain frequency estimate is far above the dominant pole, so the dominant pole contributes approximately -90 degrees.
+           slack ratio = 380.9
+    [FAIL] p2_above_crossover: The non-dominant pole is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+           slack ratio = 0.5694   <- violated by 2x
+    [OK  ] rhp_zero_above_crossover: The RHP zero is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+           slack ratio = 7.709
+
+  specs (exact): MET
+
+[6] Diagnosis
+  cause: 3 predicate(s) violated, all already
+  promoted, but enforced below the margin they ask for.
+  tightening [b0_output_path_dominates] to 4.47214x (asks 20x) and re-solving.
+  tightening [a1_miller_zero_dominates] to 4.47214x (asks 20x) and re-solving.
+  tightening [p2_above_crossover] to 2x (asks 2x) and re-solving.
+
+==============================================================================
+ITERATION 5
+==============================================================================
+
+[4] GEKKO multi-start solve (8 starts), 3 promoted constraint(s)
+    constraint: A_f*G_2 >= 20*(1.0e-7*A_2*A_f + A_2*G_f)   [b0_output_path_dominates] enforced at 4.47214x
+    constraint: C_m*G_1 >= 20*(C_m*G_f + 7.96178343949045e-10*G_2*G_f)   [a1_miller_zero_dominates] enforced at 4.47214x
+    constraint: C_m*G_2/(7.96178343949045e-10*C_m*G_2 + 1.0e-11*C_m + 7.96178343949044e-21*G_2) >= 2*(G_1/C_m)   [p2_above_crossover] enforced at 2x
+  8/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.000135921
+    G_f   = 1e-05
+    A_1   = 62.471
+    A_2   = 57.4828
+    A_f   = 65.3147
+    C_m   = 1.58766e-12
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 71.1043
+    GBW_Hz    = 1.00245e+06
+    PM_deg    = 59.2271
+    Power_uW  = 14.0329
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 70.2313
+    GBW_Hz    = 894799
+    PM_deg    = 66.828
+    Power_uW  = 14.0329
+  approximate/exact GBW ratio = 1.12   PM error = -7.60 deg
+    [OK  ] a0_A1G2_dominates: The A_1*G_2 path dominates the numerator constant term; the direct G_f path is negligible.
+           slack ratio = 42.46
+    [FAIL] b0_output_path_dominates: The A_f*G_2 output path dominates the denominator constant term; load conductance and feedback conductance terms are negligible.
+           slack ratio = 0.4671   <- violated by 2x
+    [FAIL] a1_miller_zero_dominates: The C_m*G_1 numerator s-term dominates the G_f and C_prs1*G_f corrections, giving a RHP Miller zero.
+           slack ratio = 0.04681   <- violated by 21x
+    [OK  ] b1_miller_term_dominates: The Miller C_m*G_2 term dominates b_1; all other first-order denominator contributions are negligible.
+           slack ratio = 1.714
+    [OK  ] poles_well_separated: The estimated non-dominant pole is much higher than the estimated dominant pole, so coefficient-ratio pole estimates are meaningful.
+           slack ratio = 718.2
+    [OK  ] dominant_pole_below_crossover: The unity-gain frequency estimate is far above the dominant pole, so the dominant pole contributes approximately -90 degrees.
+           slack ratio = 359.1
+    [OK  ] p2_above_crossover: The non-dominant pole is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+           slack ratio = 1
+    [OK  ] rhp_zero_above_crossover: The RHP zero is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+           slack ratio = 6.796
+
+  specs (exact): MET
+  -> recorded as the best spec-meeting design so far (2 predicate(s) still violated)
+
+[6] Diagnosis
+  cause: 2 predicate(s) violated, all already
+  promoted, but enforced below the margin they ask for.
+  tightening [b0_output_path_dominates] to 9.45742x (asks 20x) and re-solving.
+  tightening [a1_miller_zero_dominates] to 9.45742x (asks 20x) and re-solving.
+
+==============================================================================
+Stopped: iteration cap (5) reached, not converged
+==============================================================================
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a constraint separating
+|p_2| from GBW.
+Measured behaviourally: a predicate separates them when every design it
+admits keeps w_p2 >= w_GBW. See acceptance.py for why containment is graded
+on the dominant-pole model quantities rather than the exact ones.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.00201 at worst
+  (exact |p_2|/f_unity there: 0.03419)
+  predicates retained: 8
+    [a0_A1G2_dominates] The A_1*G_2 path dominates the numerator constant term; the direct G_f path is negligible.  (admits w_p2/w_GBW down to 0.00201; exact 0.0397)
+    [b0_output_path_dominates] The A_f*G_2 output path dominates the denominator constant term; load conductance and feedback conductance terms are negligible.  (admits w_p2/w_GBW down to 0.00313; exact 0.0509)
+    [a1_miller_zero_dominates] The C_m*G_1 numerator s-term dominates the G_f and C_prs1*G_f corrections, giving a RHP Miller zero.  (admits w_p2/w_GBW down to 0.06; exact 0.071)
+    [b1_miller_term_dominates] The Miller C_m*G_2 term dominates b_1; all other first-order denominator contributions are negligible.  (admits w_p2/w_GBW down to 0.511; exact 0.808)
+    [poles_well_separated] The estimated non-dominant pole is much higher than the estimated dominant pole, so coefficient-ratio pole estimates are meaningful.  (admits w_p2/w_GBW down to 0.0063; exact 0.0342)
+    [dominant_pole_below_crossover] The unity-gain frequency estimate is far above the dominant pole, so the dominant pole contributes approximately -90 degrees.  (admits w_p2/w_GBW down to 0.00201; exact 0.0342)
+    [p2_above_crossover] The non-dominant pole is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.  <- SEPARATES |p_2| from GBW
+    [rhp_zero_above_crossover] The RHP zero is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.  (admits w_p2/w_GBW down to 0.00201; exact 0.0397)
+
+  RESULT: PASS
+  discovered on proposal #1 (iteration 1) -> credit: prompt
+  NOTE: the separating constraint was present before the loop gave any
+  feedback, so this run does not show the loop discovering it.
+
+==============================================================================
+Best design found
+==============================================================================
+  from iteration 5  (2 predicate(s) still violated there)
+    G_1   = 1e-05
+    G_2   = 0.000135921
+    G_f   = 1e-05
+    A_1   = 62.471
+    A_2   = 57.4828
+    A_f   = 65.3147
+    C_m   = 1.58766e-12
+  exact metrics:
+    Gain_dB   = 70.2313
+    GBW_Hz    = 894799
+    PM_deg    = 66.828
+    Power_uW  = 14.0329
+
+  The run ended 'iteration_cap', but this design meets every
+  spec against the exact transfer function and is kept regardless.
+
+==============================================================================
+Ledger
+==============================================================================
+  [a0_A1G2_dominates] The A_1*G_2 path dominates the numerator constant term; the direct G_f path is negligible.
+      A_1*G_2 >= 20*(G_f)
+      proposed@1  never violated
+  [b0_output_path_dominates] The A_f*G_2 output path dominates the denominator constant term; load conductance and feedback conductance terms are negligible.
+      A_f*G_2 >= 20*(A_2*(1.0e-7*A_f + G_f))
+      proposed@1  violated@[1, 2, 3, 4, 5]  PROMOTED@2
+  [a1_miller_zero_dominates] The C_m*G_1 numerator s-term dominates the G_f and C_prs1*G_f corrections, giving a RHP Miller zero.
+      C_m*G_1 >= 20*(G_f*(C_m + 7.96178343949045e-10*G_2))
+      proposed@1  violated@[1, 2, 3, 4, 5]  PROMOTED@1
+  [b1_miller_term_dominates] The Miller C_m*G_2 term dominates b_1; all other first-order denominator contributions are negligible.
+      A_1*A_2*A_f*C_m*G_2 >= 20*(1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + A_1*A_2*C_m*G_f + 7.96178343949045e-10*A_1*A_2*G_2*G_f + A_1*A_f*C_m*G_2 + 7.96178343949045e-10*A_1*A_f*G_2**2 + A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)
+      proposed@1  never violated
+  [poles_well_separated] The estimated non-dominant pole is much higher than the estimated dominant pole, so coefficient-ratio pole estimates are meaningful.
+      C_m*G_2/(7.96178343949045e-10*C_m*G_2 + 1.0e-11*C_m + 7.96178343949044e-21*G_2) >= 10*(G_1/(A_1*A_2*C_m))
+      proposed@1  never violated
+  [dominant_pole_below_crossover] The unity-gain frequency estimate is far above the dominant pole, so the dominant pole contributes approximately -90 degrees.
+      G_1/C_m >= 10*(G_1/(A_1*A_2*C_m))
+      proposed@1  never violated
+  [p2_above_crossover] The non-dominant pole is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+      C_m*G_2/(7.96178343949045e-10*C_m*G_2 + 1.0e-11*C_m + 7.96178343949044e-21*G_2) >= 2*(G_1/C_m)
+      proposed@1  violated@[1, 2, 3, 4]  PROMOTED@3
+  [rhp_zero_above_crossover] The RHP zero is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+      G_2/C_m >= 2*(G_1/C_m)
+      proposed@1  never violated
+
+Events:
+  - promoted [a1_miller_zero_dominates] as a constraint at margin 1x (asks 20x) -- The C_m*G_1 numerator s-term dominates the G_f and C_prs1*G_f corrections, giving a RHP Miller zero.
+  - iter 1: promoted [a1_miller_zero_dominates] after it failed at the solution
+  - promoted [b0_output_path_dominates] as a constraint at margin 1x (asks 20x) -- The A_f*G_2 output path dominates the denominator constant term; load conductance and feedback conductance terms are negligible.
+  - iter 2: promoted [b0_output_path_dominates] after it failed at the solution
+  - promoted [p2_above_crossover] as a constraint at margin 1x (asks 2x) -- The non-dominant pole is above the unity-gain estimate, so crossover is not strongly shifted while its phase lag is retained.
+  - iter 3: promoted [p2_above_crossover] after it failed at the solution
+  - iter 4: [b0_output_path_dominates] still violated while enforced at 1x; tightening to 4.47214x (asks 20x)
+  - iter 4: [a1_miller_zero_dominates] still violated while enforced at 1x; tightening to 4.47214x (asks 20x)
+  - iter 4: [p2_above_crossover] still violated while enforced at 1x; tightening to 2x (asks 2x)
+  - iter 5: [b0_output_path_dominates] still violated while enforced at 4.47214x; tightening to 9.45742x (asks 20x)
+  - iter 5: [a1_miller_zero_dominates] still violated while enforced at 4.47214x; tightening to 9.45742x (asks 20x)

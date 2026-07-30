@@ -86,6 +86,37 @@ def test_reproposing_a_claim_does_not_ratchet_its_margin():
     assert any("declined to change" in e for e in led.events)
 
 
+def test_promotion_starts_relaxed_and_escalates_only_on_persistence():
+    """Promoting at the model's full margin closes the feasible region too fast.
+
+    Two of four live runs died `infeasible` that way, one at iteration 2, before
+    it had any chance to reason. Enforcement now starts at the bare inequality
+    and tightens only when the violation survives a re-solve.
+    """
+    led = Ledger()
+    p = led.add(Predicate("P", "p2 clear of GBW", G_1, C_m, 16.0), 1)
+
+    led.promote(p, 1)
+    assert p.enforced_margin == 1.0, "promotion must start at the bare inequality"
+
+    steps = []
+    while led.escalate(p, 2):
+        steps.append(p.enforced_margin)
+    assert steps, "a partially enforced predicate must be escalatable"
+    assert steps == sorted(steps), "escalation must be monotone"
+    assert p.enforced_margin == 16.0, "it must reach the margin the model asked for"
+    assert not led.escalate(p, 3), "fully enforced means no further escalation"
+
+
+def test_escalation_never_exceeds_the_requested_margin():
+    led = Ledger()
+    p = led.add(Predicate("P", "x", G_1, C_m, 1.5), 1)
+    led.promote(p, 1)
+    while led.escalate(p, 2):
+        pass
+    assert p.enforced_margin == 1.5
+
+
 def test_a_spec_meeting_design_survives_the_loop_wandering():
     """A design that satisfies the exact TF is a result whatever follows.
 

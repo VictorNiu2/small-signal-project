@@ -180,11 +180,13 @@ def _one_start(metrics, promoted, spec, consts, seed):
     m.Equation(pm <= spec.pm_deg_max)
     m.Equation(power <= spec.power_uw_max)
 
-    # Promoted predicates, in scale-free ratio form.
+    # Promoted predicates, in scale-free ratio form, at the margin currently
+    # ENFORCED rather than the one the model asked for. See Predicate.
     for p in promoted:
         lhs = _to_gekko(p.lhs, m, gvars, consts)
         rhs = _to_gekko(p.rhs, m, gvars, consts)
-        m.Equation(lhs >= p.margin * rhs)
+        margin = p.enforced_margin if p.enforced_margin is not None else p.margin
+        m.Equation(lhs >= margin * rhs)
 
     fom = m.Intermediate(
         (gbw / 1e6) * (spec.c_l * 1e12) / (power / 1000.0)

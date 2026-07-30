@@ -38,6 +38,17 @@ class Predicate:
     violated_at: list = field(default_factory=list)   # iterations where it failed
     promoted: bool = False     # has it been added as a solver constraint?
     promoted_at: Optional[int] = None
+    enforced_margin: Optional[float] = None
+    """Margin actually imposed on the solver, which may be below `margin`.
+
+    Promoting a predicate at the full margin the model asked for closes the
+    feasible region faster than necessary -- two of four live runs died
+    `infeasible` that way, one at iteration 2, before it had any chance to
+    reason. So enforcement starts at 1.0 (the bare inequality, no safety factor)
+    and escalates toward `margin` only when the violation persists after a
+    re-solve. Checking still uses the full `margin`, so a genuinely violated
+    predicate keeps reporting violated and keeps driving escalation.
+    """
     margin_attempts: list = field(default_factory=list)
     """Margins later proposals asked for and did not get; see Ledger.add."""
     as_written: str = ""
@@ -197,8 +208,30 @@ class Ledger:
 
     def promote(self, p: Predicate, iteration: int):
         p.promoted, p.promoted_at = True, iteration
-        self.log(f"promoted [{p.id}] to a hard constraint -- {p.text}")
+        p.enforced_margin = min(1.0, p.margin)
+        self.log(f"promoted [{p.id}] as a constraint at margin "
+                 f"{p.enforced_margin:g}x (asks {p.margin:g}x) -- {p.text}")
         return p
+
+    def escalate(self, p: Predicate, iteration: int) -> bool:
+        """Tighten an already-promoted constraint one step toward its margin.
+
+        Returns False when it is already fully enforced, which is the signal
+        that enforcement cannot fix this predicate and the approximation set
+        itself is at fault.
+        """
+        if not p.promoted or p.enforced_margin is None:
+            return False
+        if p.enforced_margin >= p.margin:
+            return False
+        nxt = min(p.margin, max(p.enforced_margin * 2.0,
+                                p.enforced_margin * (p.margin / p.enforced_margin) ** 0.5))
+        if nxt <= p.enforced_margin:
+            return False
+        self.log(f"iter {iteration}: [{p.id}] still violated while enforced at "
+                 f"{p.enforced_margin:g}x; tightening to {nxt:g}x (asks {p.margin:g}x)")
+        p.enforced_margin = nxt
+        return True
 
     @property
     def promoted(self):

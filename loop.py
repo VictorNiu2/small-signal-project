@@ -324,8 +324,9 @@ def run_loop(
         L(f"\n[4] GEKKO multi-start solve ({n_starts} starts), "
           f"{len(ledger.promoted)} promoted constraint(s)")
         for p in ledger.promoted:
+            em = p.enforced_margin if p.enforced_margin is not None else p.margin
             L(f"    constraint: {p.as_written or f'{p.lhs} >= {p.margin:g}*({p.rhs})'}"
-              f"   [{p.id}]")
+              f"   [{p.id}] enforced at {em:g}x")
         sr = solve(proposal.metrics, ledger.promoted, spec, consts,
                    n_starts=n_starts, seed=seed + 100 * iteration)
         L(f"  {sr.n_success}/{sr.n_starts} starts converged; status = {sr.status}")
@@ -431,7 +432,18 @@ def run_loop(
                     f"iter {iteration}: promoted [{nxt.id}] after it failed at the solution"
                 )
                 continue
-            L("  every violated predicate is already a hard constraint, yet it still")
+            # Enforcement starts relaxed, so before blaming the approximation
+            # set, try tightening what is already enforced.
+            escalated = [p for p in violated if ledger.escalate(p, iteration)]
+            if escalated:
+                L(f"  cause: {len(violated)} predicate(s) violated, all already")
+                L("  promoted, but enforced below the margin they ask for.")
+                for p in escalated:
+                    L(f"  tightening [{p.id}] to {p.enforced_margin:g}x "
+                      f"(asks {p.margin:g}x) and re-solving.")
+                continue
+
+            L("  every violated predicate is already fully enforced, yet it still")
             L("  fails at the solution -- the approximation set itself is wrong.")
         elif sr.likely_local_minimum:
             # Failure cause 1: multimodal landscape.
@@ -513,12 +525,25 @@ def run_loop(
     # loop had something to say. Arriving on proposal #1 credits the prompt.
     attribution = "none"
     if passed and discovery:
-        attribution = "prompt" if discovery["before_any_feedback"] else "loop_feedback"
+        variant = getattr(proposer, "variant", None)
+        if not discovery["before_any_feedback"]:
+            attribution = "loop_feedback"
+        elif variant in ("hinted", "whiteop"):
+            attribution = "prompt"
+        else:
+            # Neutral arm, first proposal: nothing in the prompt pointed at this
+            # condition and the loop had said nothing yet, so the model supplied
+            # it from its own knowledge. Distinct from a prompt handing it over,
+            # and equally distinct from the loop discovering it.
+            attribution = "model_prior"
         L(f"  discovered on proposal #{discovery['proposal_index']} "
           f"(iteration {discovery['iteration']}) -> credit: {attribution}")
-        if attribution == "prompt":
+        if attribution != "loop_feedback":
             L("  NOTE: the separating constraint was present before the loop gave any")
-            L("  feedback, so this run does not show the loop discovering it.")
+            L("  feedback, so this run does not show the LOOP discovering it.")
+            if attribution == "model_prior":
+                L("  The neutral prompt gave no hint either, so this is the model's")
+                L("  own prior knowledge of Miller compensation.")
     result.acceptance = {
         "passed": passed,
         "separating_predicates": [p.id for p in found],

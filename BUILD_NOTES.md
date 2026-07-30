@@ -14,7 +14,55 @@ python check_mzc.py && python demo_mzc.py                       # the two named 
 
 ---
 
-## Multi-seed result: discovery is not reliable
+## The headline result: the model already knows it; the loop rarely adds anything
+
+Ten live runs on the **neutral** prompt with gpt-5.5 (no hint about poles versus
+the unity-gain frequency). Counting *where* the separating constraint came from:
+
+| | runs | |
+|---|---|---|
+| separating constraint found | **6 / 10** | |
+| ...on proposal #1, no loop feedback | **5** | the model's own prior knowledge |
+| ...after loop feedback | **1** | the loop actually contributing |
+| not found at all | 4 | |
+| converged (specs met *and* all predicates hold) | **0** | |
+| produced a spec-meeting design | 4 | kept only via best-design retention |
+
+**This is the result that matters, and it is not the flattering one.** A capable
+model mostly supplies the |p_2|-vs-GBW condition unprompted, because Miller
+compensation is textbook. The loop's feedback drove the discovery in 1 run out
+of 10. The acceptance test as written ("the loop independently discovers a
+constraint separating |p_2| from GBW") is largely being satisfied by the model's
+training, not by the architecture.
+
+`credit` in `acceptance.json` now distinguishes three cases rather than two:
+
+- `loop_feedback` — arrived after the loop had something to say. The claim.
+- `model_prior` — neutral prompt, first proposal. Nothing hinted, nothing fed
+  back; the model just knew. Previously mislabelled `prompt`, which read as
+  though the prompt had leaked the answer.
+- `prompt` — hinted/whiteop arms, first proposal. The prompt handed it over.
+
+Run-to-run variance is very high: 0 of 3 in one batch, 5 of 6 in the next, same
+prompt and model. Any rate quoted from fewer than ~20 runs per arm is noise.
+
+### What that implies for the research question
+
+Testing whether the loop can *rediscover* a textbook condition is close to
+untestable with a frontier model, because the model already has it. Sharper
+alternatives, none attempted:
+
+- Use a topology whose validity conditions are not textbook (NMCNR, DFCFC),
+  where prior knowledge helps less.
+- Measure something the model cannot supply from memory: whether the loop
+  catches a condition that is *wrong at this design point* regardless of where
+  it came from. The engine can check that; training data cannot.
+- Compare against an ablated loop with step 3 disabled — if outcomes are the
+  same, the verification step is not earning its place.
+
+The third is the cheapest and most direct test of the thesis.
+
+## Earlier multi-seed result: discovery is not reliable
 
 Four live runs on the neutral prompt with gpt-5.5 (`runs/guard_neutral_s1`,
 `runs/clean_n_s{1,2,3}`). **`--seed` does not control the LLM** — the model runs
