@@ -96,6 +96,12 @@ def main() -> int:
                 "params": result.params,
                 "exact_metrics": result.exact,
                 "approx_metrics": result.approx,
+                "best_design": {
+                    "params": result.best_params,
+                    "exact_metrics": result.best_exact,
+                    "iteration": result.best_iteration,
+                    "predicates_violated_there": result.best_violations,
+                },
             },
             indent=2,
         ),

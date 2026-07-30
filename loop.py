@@ -97,6 +97,19 @@ class LoopResult:
     params: Optional[Dict[str, float]] = None
     exact: Dict[str, float] = field(default_factory=dict)
     approx: Dict[str, float] = field(default_factory=dict)
+    best_params: Optional[Dict[str, float]] = None
+    """Best spec-meeting design seen at ANY iteration.
+
+    The loop keeps going while a predicate is violated, even once the specs are
+    met, because a violated predicate means the model that produced the design
+    is not trustworthy. But it used to throw the design away when it then
+    wandered into a re-proposal -- one run met every spec at iteration 4 and
+    reported nothing. A design that satisfies the exact transfer function is a
+    result whatever happens afterwards.
+    """
+    best_exact: Dict[str, float] = field(default_factory=dict)
+    best_iteration: Optional[int] = None
+    best_violations: Optional[int] = None
     ledger: Optional[Ledger] = None
     log: List[str] = field(default_factory=list)
     proposals: List[Proposal] = field(default_factory=list)
@@ -385,6 +398,20 @@ def run_loop(
 
         violated = [p for p, h, _ in rows if not h]
 
+        # Remember any spec-meeting design, whatever the loop does next.
+        # Prefer fewer outstanding predicate violations, then lower power.
+        if ok:
+            cand = (len(violated), ex["Power_uW"])
+            prev = ((result.best_violations, result.best_exact.get("Power_uW", math.inf))
+                    if result.best_params is not None else None)
+            if prev is None or cand < prev:
+                result.best_params = dict(params)
+                result.best_exact = dict(ex)
+                result.best_iteration = iteration
+                result.best_violations = len(violated)
+                L(f"  -> recorded as the best spec-meeting design so far "
+                  f"({len(violated)} predicate(s) still violated)")
+
         if ok and not violated:
             L("\n  All predicates hold and the exact transfer function meets spec.")
             result.outcome = "converged"
@@ -502,6 +529,22 @@ def run_loop(
         "discovery": discovery,
         "credit": attribution,
     }
+
+    L.rule("Best design found")
+    if result.best_params is None:
+        L("  none: no iteration produced a design meeting spec on the exact")
+        L("  transfer function.")
+    else:
+        L(f"  from iteration {result.best_iteration}"
+          f"  ({result.best_violations} predicate(s) still violated there)")
+        for k in DESIGN_VARS:
+            L(f"    {k:5s} = {result.best_params[k]:.6g}")
+        L("  exact metrics:")
+        for k, v in result.best_exact.items():
+            L(f"    {k:9s} = {v:.6g}")
+        if result.outcome != "converged":
+            L(f"\n  The run ended '{result.outcome}', but this design meets every")
+            L("  spec against the exact transfer function and is kept regardless.")
 
     L.rule("Ledger")
     L(ledger.summary())

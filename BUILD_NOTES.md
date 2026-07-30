@@ -14,6 +14,48 @@ python check_mzc.py && python demo_mzc.py                       # the two named 
 
 ---
 
+## Multi-seed result: discovery is not reliable
+
+Four live runs on the neutral prompt with gpt-5.5 (`runs/guard_neutral_s1`,
+`runs/clean_n_s{1,2,3}`). **`--seed` does not control the LLM** — the model runs
+at temperature 1, which it requires — so these are four independent samples.
+
+| run | outcome | separating predicate found | spec-meeting design |
+|---|---|---|---|
+| guard s1 | iteration cap | **yes** (`p2_not_below_gbw`, iter 3) | iter 4: PM 60.33° |
+| clean s1 | infeasible | no | iter 3: PM 48.65° |
+| clean s2 | infeasible | no | none |
+| clean s3 | iteration cap | no | none |
+
+**Discovery: 1 of 4.** The run that found the constraint does not reproduce. On
+the evidence available, the loop *can* drive a capable model to the right
+condition, but does not do so dependably. One success is an anecdote, and this
+is the measurement that says so.
+
+Two spec-meeting designs were produced (2 of 4), both surviving only because of
+best-design retention below.
+
+### The dominant failure mode has moved
+
+Two of four now end `infeasible` **with promoted constraints active** — the
+genuine over-constraint path. Lazily promoting one predicate at a time still
+accumulates until the feasible region closes, which is the risk the paper flags
+and which one-at-a-time promotion only slows rather than prevents. Candidate
+responses, none implemented: retire a promoted constraint when it and a newer
+one are jointly infeasible, or promote with a relaxed margin first and tighten
+only if the violation persists.
+
+### Best-design retention
+
+The loop keeps iterating while a predicate is violated even once the specs are
+met, because a violated predicate means the model that produced the design is
+not trustworthy. It used to discard the design when it then wandered — one run
+met every spec at iteration 4 and reported nothing. `LoopResult` now carries
+`best_params` / `best_exact` / `best_iteration`, reported and written to
+`acceptance.json` whatever the outcome. That is what preserved clean-s1's
+72.60 dB / 2.39 MHz / PM 48.65° / 16.79 µW design from a run that ended
+`infeasible`.
+
 ## Third live run: the loop met spec, and found the constraint
 
 `runs/guard_neutral_s1`, `examples/run_log_live_gpt55_with_guards.txt`

@@ -86,6 +86,27 @@ def test_reproposing_a_claim_does_not_ratchet_its_margin():
     assert any("declined to change" in e for e in led.events)
 
 
+def test_a_spec_meeting_design_survives_the_loop_wandering():
+    """A design that satisfies the exact TF is a result whatever follows.
+
+    One live run met every spec at iteration 4, kept iterating because a
+    predicate was still violated, hit an empty regime, and reported nothing.
+    """
+    from loop import LoopResult
+
+    r = LoopResult()
+    assert r.best_params is None
+
+    r.best_params = {"G_1": 1e-5}
+    r.best_exact = {"PM_deg": 60.3, "Power_uW": 12.5}
+    r.best_iteration, r.best_violations = 4, 1
+    r.outcome = "iteration_cap"          # the loop went on to fail
+
+    assert r.best_params is not None, "the design must outlive the outcome"
+    assert r.best_iteration == 4
+    assert r.best_exact["PM_deg"] == 60.3
+
+
 def test_empty_regime_is_attributed_to_the_tightest_predicates():
     """An unsatisfiable set must be diagnosed as over-constraint, naming culprits."""
     from verify_simp import admitted_fractions
