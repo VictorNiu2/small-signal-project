@@ -22,7 +22,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import sympy as sp
 
-from predicate import Predicate
+from predicate import SOLVER_TOL, Predicate
 
 __all__ = ["VerificationResult", "verify_simplification", "sample_claimed_regime"]
 
@@ -34,6 +34,40 @@ def _lambdify(expr: sp.Expr, names: Sequence[str]):
     return sp.lambdify((_S, *syms), expr, modules="numpy")
 
 
+def _predicate_mask(
+    predicates: Sequence[Predicate],
+    names: Sequence[str],
+    cols: Sequence[np.ndarray],
+    tol: float,
+) -> np.ndarray:
+    """Vectorised "does every predicate hold" mask over a batch of design points.
+
+    Predicates now carry the engine's substituted algebra, which is far bigger
+    than the hand-written expressions they replaced. Evaluating those per point
+    through ``sp.N(expr.subs(...))`` is slow enough to look like a hang, so each
+    side is lambdified once and applied to the whole batch.
+    """
+    n = len(cols[0])
+    keep = np.ones(n, dtype=bool)
+    syms = [sp.Symbol(k) for k in names]
+    known = set(names)
+
+    for p in predicates:
+        free = {x.name for x in (p.lhs.free_symbols | p.rhs.free_symbols)}
+        if not free <= known:
+            continue                      # not evaluable here; not evidence
+        fl = sp.lambdify(syms, p.lhs, modules="numpy")
+        fr = sp.lambdify(syms, p.rhs, modules="numpy")
+        with np.errstate(all="ignore"):
+            lhs = np.broadcast_to(np.asarray(fl(*cols), dtype=float), (n,))
+            rhs = np.broadcast_to(np.asarray(fr(*cols), dtype=float), (n,))
+            ok = np.abs(lhs) >= (1.0 - tol) * p.margin * np.abs(rhs)
+            ok |= rhs == 0.0              # matches Predicate.check's rhs==0 case
+            ok &= np.isfinite(lhs) & np.isfinite(rhs)
+        keep &= ok
+    return keep
+
+
 def sample_claimed_regime(
     bounds: Dict[str, Tuple[float, float]],
     predicates: Sequence[Predicate],
@@ -41,6 +75,7 @@ def sample_claimed_regime(
     n: int = 200,
     seed: int = 0,
     max_tries: int = 400,
+    tol: float = SOLVER_TOL,
 ) -> List[Dict[str, float]]:
     """Draw points log-uniformly from *bounds* that satisfy every predicate.
 
@@ -48,23 +83,27 @@ def sample_claimed_regime(
     nearly every draw in the top decade and never probe the corner where an
     approximation fails.
     """
-    rng = np.random.default_rng(seed)
     keys = sorted(bounds)
     lo = np.array([math.log10(bounds[k][0]) for k in keys])
     hi = np.array([math.log10(bounds[k][1]) for k in keys])
+    names = keys + sorted(constants)
 
     out: List[Dict[str, float]] = []
-    tries = 0
-    while len(out) < n and tries < max_tries * n:
-        tries += 1
-        draw = dict(zip(keys, 10 ** rng.uniform(lo, hi)))
-        point = {**constants, **draw}
-        vals = {sp.Symbol(k): v for k, v in point.items()}
-        if all(
-            (not p.evaluable(point)) or p.check(vals)[0]
-            for p in predicates
-        ):
-            out.append(point)
+    budget = max(max_tries * n, n)
+    drawn = 0
+    rng = np.random.default_rng(seed)
+
+    while len(out) < n and drawn < budget:
+        batch = min(max(4 * n, 2000), budget - drawn)
+        drawn += batch
+        draws = 10 ** rng.uniform(lo, hi, size=(batch, len(keys)))
+        cols = [draws[:, i] for i in range(len(keys))]
+        cols += [np.full(batch, constants[k]) for k in sorted(constants)]
+        keep = _predicate_mask(predicates, names, cols, tol)
+        for i in np.flatnonzero(keep):
+            out.append({**constants, **dict(zip(keys, draws[i]))})
+            if len(out) >= n:
+                break
     return out
 
 

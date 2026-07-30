@@ -152,16 +152,28 @@ class Separation:
         self.min_exact_free = float(np.nanmin(self.exact_ratio[ev])) if ev.any() else float("nan")
 
     def _holds(self, p: Predicate) -> np.ndarray:
-        out = np.zeros(self.draws.shape[0], dtype=bool)
-        for i in range(self.draws.shape[0]):
-            point = {**self.consts, **dict(zip(self.keys, self.draws[i]))}
-            if not p.evaluable(point):
-                return np.zeros(self.draws.shape[0], dtype=bool)
-            try:
-                holds, _ = p.check({sp.Symbol(k): v for k, v in point.items()})
-            except Exception:
-                holds = False
-            out[i] = holds
+        """Vectorised: predicates now carry substituted engine algebra, and
+        per-point SymPy evaluation of those is prohibitively slow."""
+        n = self.draws.shape[0]
+        names = list(self.keys) + sorted(self.consts)
+        free = {x.name for x in (p.lhs.free_symbols | p.rhs.free_symbols)}
+        if not free <= set(names):
+            return np.zeros(n, dtype=bool)
+
+        syms = [sp.Symbol(k) for k in names]
+        cols = [self.draws[:, i] for i in range(len(self.keys))]
+        cols += [np.full(n, self.consts[k]) for k in sorted(self.consts)]
+        try:
+            fl = sp.lambdify(syms, p.lhs, modules="numpy")
+            fr = sp.lambdify(syms, p.rhs, modules="numpy")
+            with np.errstate(all="ignore"):
+                lhs = np.broadcast_to(np.asarray(fl(*cols), dtype=float), (n,))
+                rhs = np.broadcast_to(np.asarray(fr(*cols), dtype=float), (n,))
+                out = np.abs(lhs) >= p.margin * np.abs(rhs)
+                out |= rhs == 0.0
+                out &= np.isfinite(lhs) & np.isfinite(rhs)
+        except Exception:
+            return np.zeros(n, dtype=bool)
         return out
 
     def grade(self, p: Predicate, threshold: float = 1.0) -> SeparationReport:

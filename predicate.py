@@ -38,6 +38,12 @@ class Predicate:
     violated_at: list = field(default_factory=list)   # iterations where it failed
     promoted: bool = False     # has it been added as a solver constraint?
     promoted_at: Optional[int] = None
+    as_written: str = ""
+    """The predicate as the LLM expressed it, over the engine's quantity names.
+
+    `lhs`/`rhs` hold the substituted engine algebra, which is correct but
+    unreadable; this keeps the legible form for logs and the ledger.
+    """
 
     def check(self, values: dict, tol: float = SOLVER_TOL):
         """Returns (holds, slack_ratio). slack < 1 means violated.
@@ -65,6 +71,8 @@ class Predicate:
             return (sp.srepr(self.lhs), sp.srepr(self.rhs))
 
     def __str__(self):
+        if self.as_written:
+            return f"[{self.id}] {self.text}  ({self.as_written})"
         m = f"{self.margin:g}*" if self.margin != 1 else ""
         return f"[{self.id}] {self.text}  ({self.lhs} >= {m}{self.rhs})"
 

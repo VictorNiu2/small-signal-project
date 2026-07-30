@@ -31,6 +31,7 @@ from paths import netlist as netlist_path
 from predicate import Ledger, Predicate
 from program import BOUNDS, Spec, SolveResult, solve
 from proposer import CONSTANTS, DESIGN_VARS, NeedsLLM, Proposal, ProposalError, Proposer
+from quantities import derive_quantities
 from verify_simp import VerificationResult, verify_simplification
 
 __all__ = ["LoopResult", "run_loop", "exact_metrics"]
@@ -164,6 +165,15 @@ def run_loop(
     L("  against the LLM's approximate formulas.")
 
     consts = dict(CONSTANTS)
+
+    # Named quantities the LLM writes its predicates over, so their algebra is
+    # the engine's rather than the model's transcription of it.
+    quantities = derive_quantities(
+        num, den, s_raw,
+        extra={"C_prs1": sp.Symbol("G_2") / consts["omega_t"]},
+    )
+    L(f"  engine quantity catalog for predicates: {', '.join(sorted(quantities))}")
+
     proposal: Optional[Proposal] = None
     feedback = ""
     iteration = 0
@@ -180,7 +190,8 @@ def run_loop(
             L(f"\n[2] Requesting approximation set from proposer ({proposer.name})")
             try:
                 proposal = proposer.propose(
-                    num, den, s_raw, spec.as_dict(), ledger, iteration, feedback
+                    num, den, s_raw, spec.as_dict(), ledger, iteration, feedback,
+                    quantities=quantities,
                 )
             except NeedsLLM as exc:
                 L(f"\n  STALLED: {exc}")
@@ -200,7 +211,9 @@ def run_loop(
             L(f"  proposed {len(proposal.predicates)} predicate(s):")
             for p in proposal.predicates:
                 L(f"    - [{p.id}] {p.text}")
-                L(f"        {p.lhs} >= {p.margin:g}*({p.rhs})")
+                # The as-written form over engine quantity names; the substituted
+                # algebra is correct but unreadable.
+                L(f"        {p.as_written or f'{p.lhs} >= {p.margin:g}*({p.rhs})'}")
             if log_dir:
                 Path(log_dir).mkdir(parents=True, exist_ok=True)
                 (Path(log_dir) / f"iter{iteration:02d}_proposal_raw.json").write_text(
@@ -270,7 +283,8 @@ def run_loop(
         L(f"\n[4] GEKKO multi-start solve ({n_starts} starts), "
           f"{len(ledger.promoted)} promoted constraint(s)")
         for p in ledger.promoted:
-            L(f"    constraint: {p.lhs} >= {p.margin:g}*({p.rhs})   [{p.id}]")
+            L(f"    constraint: {p.as_written or f'{p.lhs} >= {p.margin:g}*({p.rhs})'}"
+              f"   [{p.id}]")
         sr = solve(proposal.metrics, ledger.promoted, spec, consts,
                    n_starts=n_starts, seed=seed + 100 * iteration)
         L(f"  {sr.n_success}/{sr.n_starts} starts converged; status = {sr.status}")

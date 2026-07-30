@@ -14,7 +14,65 @@ python check_mzc.py && python demo_mzc.py                       # the two named 
 
 ---
 
-## Acceptance test: RUN, and NOT PASSED — with a specific, useful reason
+## Predicate-fidelity fix: targeted bug gone, net outcome worse
+
+`quantities.py` now derives named quantities (`a_k`, `b_k`, `w_pk`, `w_zk`,
+`w_GBW`, `DC_gain`, `discriminant`, `C_prs1`) and the LLM writes predicates over
+those names; the engine substitutes its own algebra. Mechanically it works —
+predicates came back as `b_1**2`, `4*b_0*b_2`, `w_p2`, `w_GBW`, and the
+scale-error class is gone by construction.
+
+**It made runs worse, and the second live run's `PASS` is spurious.** Do not read
+that verdict as a result.
+
+What happened (gpt-5.5, neutral, seed 1, `runs/fix_neutral_s1`): every one of the
+5 iterations reported *"no sampled point satisfied all predicates; the claimed
+regime may be empty"*, with verification error `nan`. Step 3 never verified
+anything, the solver was never reached, no design was produced. 32 predicates
+retained, 5 of them unjudgeable.
+
+Root cause is an interaction, not a bug in either part:
+
+1. Given *exact* named quantities, the model stops writing physical conditions
+   and starts writing **residual-domination** conditions — "the retained `b_1`
+   term exceeds the exact `b_1` residual by 30x". These are individually
+   reasonable and jointly crushing.
+2. `Ledger.add` keeps the stronger margin when a claim is re-proposed. The model
+   escalated on each re-prompt and the margin ratcheted **900x -> 1225x**.
+   Monotonic accumulation is doing exactly what it was designed to do, and the
+   claimed regime collapses to empty.
+
+Empty regime means step 3 cannot verify, which forces a re-prompt, which invites
+another escalation. The loop cannot recover from this on its own.
+
+Why the `PASS` is hollow: the credited predicate is `b1_coeff_residual_30x`, a
+coefficient-domination condition that only *incidentally* forces
+`w_p2/w_GBW >= 1`. It admits ~1.7% of sampled designs — just over the
+`n_held >= 20` floor in `acceptance.py`, which is too permissive at 1200 samples.
+Separation is not measurable on 20 points.
+
+**The pre-fix run was better**: it produced designs and reached PM 44.6 deg
+against a 45 deg floor. This one produced nothing.
+
+### Open design questions this raises
+
+- Margin ratcheting needs a brake. Options: cap the margin, require the model to
+  justify a tightening, or drop monotonicity for margins while keeping it for
+  claims. The last is probably right — accumulating *claims* is what prevents
+  oscillation; accumulating *margins* is not.
+- An empty claimed regime should be diagnosed as over-constraint and fed back as
+  such, rather than presented as "your simplification is wrong".
+- `acceptance.py` should require a meaningful admitted fraction, not 20 points.
+  Tightening it makes passing harder, which is the safe direction to err.
+- Exposing exact quantities may need limiting to *structural* ones (poles, GBW,
+  coefficients) while withholding "exact residual" framings that invite
+  domination conditions.
+
+None of these are implemented. The change is committed because the fidelity
+argument stands and the vectorisation is a clear win, but it is **not yet a net
+improvement** and should not be treated as one.
+
+## First acceptance run: NOT PASSED — with a specific, useful reason
 
 First live run: `gpt-5.5`, `--prompt neutral`, seed 1
 (`examples/run_log_live_gpt55_neutral_seed1.txt`).

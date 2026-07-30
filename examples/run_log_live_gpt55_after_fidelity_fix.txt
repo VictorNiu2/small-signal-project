@@ -1,0 +1,371 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.47s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the standard Miller-dominant two-pole/RHP-zero form. I keep the main forward Miller path terms that make w_GBW approximately G_1/C_m, keep the finite DC loading term A_2*G_f + A_f*G_2 in the low-frequency gain, and approximate the second pole by omega_t because C_prs1 = G_2/omega_t makes the retained b_1/b_2 ratio equal to omega_t. The numerator zero is kept, not dropped, because the Miller fe
+  proposed 10 predicate(s):
+    - [a0_forward_dominates] The retained forward DC numerator term dominates the exact numerator DC residual, allowing a_0 to be approximated by the high-gain forward path term.
+        A_1*A_2*A_f*G_1*G_2*R_L >= 10*(-A_1*A_2*A_f*G_1*G_2*R_L + a_0)
+    - [a1_miller_dominates] The Miller feed-forward numerator s-term dominates the feedback/parasitic numerator s-term residual and fixes the zero as RHP near G_2/C_m.
+        A_1*A_2*A_f*C_m*G_1*R_L >= 10*(A_1*A_2*A_f*C_m*G_1*R_L + a_1)
+    - [b0_load_drop] The finite output-loading conductance terms dominate the explicit R_L leakage term in b_0.
+        G_1*R_L*(A_2*G_f + A_f*G_2) >= 10*(-G_1*R_L*(A_2*G_f + A_f*G_2) + b_0)
+    - [b1_miller_path_dominates] The retained Miller b_1 term dominates the exact b_1 residual, licensing w_GBW approximately equal to G_1/C_m.
+        A_1*A_2*A_f*C_m*G_2*R_L >= 10*(-A_1*A_2*A_f*C_m*G_2*R_L + b_1)
+    - [b2_cprs_path_dominates] The retained b_2 term associated with C_prs1 dominates the exact b_2 residual, licensing the second-pole estimate near omega_t.
+        A_1*A_2*A_f*C_m*G_2*R_L/omega_t >= 10*(-A_1*A_2*A_f*C_m*G_2*R_L/omega_t + b_2)
+    - [real_separated_poles] The quadratic denominator has two real, well-separated poles, so the pole estimates w_p1 and w_p2 can be used as first-order pole magnitudes.
+        b_1**2 >= 25*(4*b_0*b_2)
+    - [dominant_pole_below_unity] The exact GBW is well above the dominant-pole estimate, so evaluating PM near the GBW crossing is valid.
+        w_GBW >= 10*(w_p1)
+    - [second_pole_above_unity] The second pole is above the exact GBW enough that it mainly contributes phase lag without strongly shifting the unity crossover.
+        w_p2 >= 2*(w_GBW)
+    - [rhp_zero_above_unity] The approximated RHP zero G_2/C_m is above the approximated unity frequency G_1/C_m enough that it mainly contributes phase lag without strongly shifting the unity crossover.
+        G_2 >= 2*(G_1)
+    - [exact_pole_ratio_check] The exact pole estimates are explicitly separated, confirming that the simplified denominator product form is numerically meaningful.
+        w_p2 >= 10*(w_p1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: no sampled point satisfied all predicates; the claimed regime may be empty within the design bounds
+  -> REJECTED. The claimed regime admits points where the
+     simplification is wrong, so a predicate is missing.
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the Miller-dominated second-order model, but make the term drops coefficient-level and sign-safe by comparing each retained coefficient against the exact named coefficient residual, rather than relying on expanded residual expressions that can hide cancellation. The numerator is kept as the high-gain forward DC term plus the Miller RHP-zero term. The denominator keeps the finite output-loading
+  proposed 16 predicate(s):
+    - [G1_positive] Input-stage transconductance is positive and nonzero, so GBW and power expressions are well-defined.
+        G_1 >= 1*(1.00000000000000E-12)
+    - [G2_positive] Second-stage transconductance is positive and nonzero, so the retained forward gain, RHP zero, and C_prs1 pole path are well-defined.
+        G_2 >= 1*(1.00000000000000E-12)
+    - [Gf_positive] Feedback conductance is positive, avoiding nonphysical cancellation in the output-loading DC term.
+        G_f >= 1*(1.00000000000000E-12)
+    - [Cm_positive] Miller capacitance is positive and nonzero, so G_1/C_m, G_2/C_m, and the Miller pole-zero model are finite.
+        C_m >= 1*(1.00000000000000E-15)
+    - [A1_positive] First-stage gain factor is positive, preserving the intended forward-path sign.
+        A_1 >= 1*(1)
+    - [A2_positive] Second-stage gain factor is positive, preserving the intended forward-path sign.
+        A_2 >= 1*(1)
+    - [Af_positive] Output/feedforward gain factor is positive, preserving the intended forward-path sign.
+        A_f >= 1*(1)
+    - [a0_abs_residual_tight] The retained high-gain forward DC numerator coefficient is at least 20 times the exact a_0 residual in magnitude.
+        A_1**2*A_2**2*A_f**2*G_1**2*G_2**2*R_L**2 >= 400*((-A_1*A_2*A_f*G_1*G_2*R_L + a_0)**2)
+    - [a1_abs_residual_tight] The retained Miller RHP-zero numerator s coefficient is at least 20 times the exact a_1 residual in magnitude.
+        A_1**2*A_2**2*A_f**2*C_m**2*G_1**2*R_L**2 >= 400*((A_1*A_2*A_f*C_m*G_1*R_L + a_1)**2)
+    - [b0_abs_residual_tight] The retained finite output-loading DC denominator coefficient is at least 20 times the exact b_0 residual in magnitude.
+        G_1**2*R_L**2*(A_2*G_f + A_f*G_2)**2 >= 400*((-G_1*R_L*(A_2*G_f + A_f*G_2) + b_0)**2)
+    - [b1_abs_residual_tight] The retained Miller-path b_1 coefficient is at least 20 times the exact b_1 residual in magnitude.
+        A_1**2*A_2**2*A_f**2*C_m**2*G_2**2*R_L**2 >= 400*((-A_1*A_2*A_f*C_m*G_2*R_L + b_1)**2)
+    - [b2_abs_residual_tight] The retained C_prs1-associated b_2 coefficient is at least 20 times the exact b_2 residual in magnitude.
+        A_1**2*A_2**2*A_f**2*C_m**2*G_2**2*R_L**2/omega_t**2 >= 400*((-A_1*A_2*A_f*C_m*G_2*R_L/omega_t + b_2)**2)
+    - [den_quadratic_separation_tight] The exact quadratic denominator is strongly overdamped, so the two pole estimates are meaningful and coefficient perturbations do not create an ill-conditioned pole pair.
+        b_1**2 >= 100*(4*b_0*b_2)
+    - [dominant_pole_below_unity_tight] The exact unity-gain frequency is far above the dominant pole estimate, so the first pole contributes essentially the dominant -90 degree phase at crossover.
+        w_GBW >= 20*(w_p1)
+    - [second_pole_above_unity_tight] The second pole estimate is at least 3 times the exact GBW, limiting unity-crossover shift and making its phase contribution well described by atan(w_GBW/w_p2).
+        w_p2 >= 3*(w_GBW)
+    - [rhp_zero_above_unity_tight] The Miller RHP zero estimate is at least 3 times the approximate unity frequency, limiting unity-crossover shift and making its phase contribution well described by atan(G_1/G_2).
+        G_2 >= 3*(G_1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: no sampled point satisfied all predicates; the claimed regime may be empty within the design bounds
+  -> REJECTED. The claimed regime admits points where the
+     simplification is wrong, so a predicate is missing.
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the same Miller-compensated two-pole/RHP-zero engineering model, but tighten the coefficient-residual checks and express them against the exact named coefficients rather than hand-expanded residuals. The previous failure is treated as an indication that the approximation region was still admitting numerically marginal coefficient cancellation or insufficient pole separation. The simplified tra
+  proposed 8 predicate(s):
+    - [a0_residual_21x] The retained high-gain forward DC numerator coefficient is at least 21 times the exact a_0 residual in magnitude.
+        A_1**2*A_2**2*A_f**2*G_1**2*G_2**2*R_L**2 >= 441*((-A_1*A_2*A_f*G_1*G_2*R_L + a_0)**2)
+    - [a1_residual_21x] The retained Miller feed-forward numerator s coefficient is at least 21 times the exact a_1 residual in magnitude, preserving the RHP-zero sign and location.
+        A_1**2*A_2**2*A_f**2*C_m**2*G_1**2*R_L**2 >= 441*((A_1*A_2*A_f*C_m*G_1*R_L + a_1)**2)
+    - [b0_residual_21x] The retained output-loading DC denominator coefficient is at least 21 times the exact b_0 residual in magnitude.
+        G_1**2*R_L**2*(A_2*G_f + A_f*G_2)**2 >= 441*((-G_1*R_L*(A_2*G_f + A_f*G_2) + b_0)**2)
+    - [b1_residual_21x] The retained Miller-path denominator s coefficient is at least 21 times the exact b_1 residual in magnitude.
+        A_1**2*A_2**2*A_f**2*C_m**2*G_2**2*R_L**2 >= 441*((-A_1*A_2*A_f*C_m*G_2*R_L + b_1)**2)
+    - [b2_residual_21x] The retained C_prs1-associated denominator s^2 coefficient is at least 21 times the exact b_2 residual in magnitude.
+        A_1**2*A_2**2*A_f**2*C_m**2*G_2**2*R_L**2/omega_t**2 >= 441*((-A_1*A_2*A_f*C_m*G_2*R_L/omega_t + b_2)**2)
+    - [pole_separation_121x] The denominator quadratic is more strongly real and separated than before, so the first-order pole estimates are reliable.
+        b_1**2 >= 121*(4*b_0*b_2)
+    - [dominant_pole_below_unity_25x] The unity-gain frequency is at least 25 times the dominant-pole estimate, so the dominant pole contributes approximately 90 degrees of phase lag at crossover.
+        w_GBW >= 25*(w_p1)
+    - [second_pole_above_unity_10x] The second-pole estimate is at least 10 times the exact GBW, so it contributes phase lag without materially moving the unity-gain crossing.
+        w_p2 >= 10*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: no sampled point satisfied all predicates; the claimed regime may be empty within the design bounds
+  -> REJECTED. The claimed regime admits points where the
+     simplification is wrong, so a predicate is missing.
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: I retain the same physical Miller-compensated one-RHP-zero/two-pole form, but I express all coefficient drops by comparing each exact named coefficient to the retained coefficient in compact residual form rather than by hand-expanded residual algebra. To address the previous NaN/degeneracy failure, I tighten the coefficient residual margins and the pole/zero separation margins. The simplified tran
+  proposed 10 predicate(s):
+    - [a0_coeff_residual_30x] The retained forward-path DC numerator coefficient dominates the exact a_0 residual by at least 30 times in magnitude.
+        100000000000000.0*A_1**2*A_2**2*A_f**2*G_1**2*G_2**2 >= 900*((-10000000.0*A_1*A_2*A_f*G_1*G_2 + a_0)**2)
+    - [a1_coeff_residual_30x] The retained Miller RHP-zero numerator coefficient dominates the exact a_1 residual by at least 30 times in magnitude.
+        100000000000000.0*A_1**2*A_2**2*A_f**2*C_m**2*G_1**2 >= 900*((10000000.0*A_1*A_2*A_f*C_m*G_1 + a_1)**2)
+    - [b0_coeff_residual_30x] The retained finite output-loading denominator DC coefficient dominates the exact b_0 residual by at least 30 times in magnitude.
+        100000000000000.0*G_1**2*(A_2*G_f + A_f*G_2)**2 >= 900*((-10000000.0*G_1*(A_2*G_f + A_f*G_2) + b_0)**2)
+    - [b1_coeff_residual_30x] The retained Miller-path b_1 coefficient dominates the exact b_1 residual by at least 30 times in magnitude.
+        100000000000000.0*A_1**2*A_2**2*A_f**2*C_m**2*G_2**2 >= 900*((-10000000.0*A_1*A_2*A_f*C_m*G_2 + b_1)**2)
+    - [b2_coeff_residual_30x] The retained C_prs1-associated b_2 coefficient dominates the exact b_2 residual by at least 30 times in magnitude.
+        6.33899955373443e-5*A_1**2*A_2**2*A_f**2*C_m**2*G_2**2 >= 900*((-0.00796178343949045*A_1*A_2*A_f*C_m*G_2 + b_2)**2)
+    - [exact_pole_separation_20x] The exact quadratic denominator has strongly separated real poles; b_1^2 is at least 20^2 times 4*b_0*b_2.
+        b_1**2 >= 400*(4*b_0*b_2)
+    - [dominant_pole_far_below_gbw_50x] The exact GBW is at least 50 times the dominant-pole estimate, so the dominant pole contributes approximately 90 degrees of lag at unity.
+        w_GBW >= 50*(w_p1)
+    - [second_pole_above_gbw_20x] The second-pole estimate is at least 20 times the exact GBW, so it contributes controlled phase lag without substantially moving the unity crossing.
+        w_p2 >= 20*(w_GBW)
+    - [rhp_zero_above_unity_5x] The Miller RHP zero approximation G_2/C_m is at least 5 times the unity-frequency approximation G_1/C_m.
+        G_2 >= 5*(G_1)
+    - [approx_dc_gain_high_50x] The retained DC gain is high enough that the unity crossing is well above the dominant pole.
+        A_1*A_2*A_f*G_2 >= 50*(A_2*G_f + A_f*G_2)
+
+  >> separating predicate(s) appeared on proposal #4: b1_coeff_residual_30x
+     produced AFTER loop feedback -- this is the loop working
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: no sampled point satisfied all predicates; the claimed regime may be empty within the design bounds
+  -> REJECTED. The claimed regime admits points where the
+     simplification is wrong, so a predicate is missing.
+
+==============================================================================
+ITERATION 5
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The rejected model likely failed because the dropped-coefficient model was allowed too close to coefficient cancellation or crossover-shift cases. I keep the standard Miller-compensated two-pole/RHP-zero form, but add direct named-coefficient residual predicates rather than hand-expanded residuals, and add direct checks that the approximate DC gain and G_1/C_m unity-frequency formulas remain close
+  proposed 10 predicate(s):
+    - [a0_named_residual_35x] The retained forward-path DC numerator term is at least 35 times the exact named a_0 residual in magnitude.
+        100000000000000.0*A_1**2*A_2**2*A_f**2*G_1**2*G_2**2 >= 1225*((-10000000.0*A_1*A_2*A_f*G_1*G_2 + a_0)**2)
+    - [a1_named_residual_35x] The retained Miller numerator s coefficient is at least 35 times the exact named a_1 residual in magnitude.
+        100000000000000.0*A_1**2*A_2**2*A_f**2*C_m**2*G_1**2 >= 1225*((10000000.0*A_1*A_2*A_f*C_m*G_1 + a_1)**2)
+    - [b0_named_residual_35x] The retained finite-output-loading b_0 term is at least 35 times the exact named b_0 residual in magnitude.
+        100000000000000.0*G_1**2*(A_2*G_f + A_f*G_2)**2 >= 1225*((-10000000.0*G_1*(A_2*G_f + A_f*G_2) + b_0)**2)
+    - [b1_named_residual_35x] The retained Miller-path b_1 term is at least 35 times the exact named b_1 residual in magnitude.
+        100000000000000.0*A_1**2*A_2**2*A_f**2*C_m**2*G_2**2 >= 1225*((-10000000.0*A_1*A_2*A_f*C_m*G_2 + b_1)**2)
+    - [b2_named_residual_35x] The retained C_prs1-associated b_2 term is at least 35 times the exact named b_2 residual in magnitude.
+        100000000000000.0*A_1**2*A_2**2*A_f**2*C_m**2*G_2**2/omega_t**2 >= 1225*((-10000000.0*A_1*A_2*A_f*C_m*G_2/omega_t + b_2)**2)
+    - [dc_gain_formula_close_20x] The simplified DC gain is within about 5 percent of the exact named DC_gain.
+        A_1**2*A_2**2*A_f**2*G_2**2/(A_2*G_f + A_f*G_2)**2 >= 400*((-A_1*A_2*A_f*G_2/(A_2*G_f + A_f*G_2) + DC_gain)**2)
+    - [gbw_formula_close_20x] The simplified unity angular frequency G_1/C_m is within about 5 percent of the exact named w_GBW.
+        G_1**2/C_m**2 >= 400*((w_GBW - G_1/C_m)**2)
+    - [approx_dc_gain_high_100x] The simplified DC gain is at least 100, so the unity crossing is well above the dominant pole and the dominant-pole phase is close to 90 degrees.
+        A_1*A_2*A_f*G_2 >= 100*(A_2*G_f + A_f*G_2)
+    - [second_pole_above_g1cm_30x] The approximate second pole omega_t is at least 30 times above the simplified unity angular frequency G_1/C_m.
+        C_m*omega_t >= 30*(G_1)
+    - [rhp_zero_above_g1cm_8x] The approximate RHP zero G_2/C_m is at least 8 times above the simplified unity angular frequency G_1/C_m.
+        G_2 >= 8*(G_1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: no sampled point satisfied all predicates; the claimed regime may be empty within the design bounds
+  -> REJECTED. The claimed regime admits points where the
+     simplification is wrong, so a predicate is missing.
+
+==============================================================================
+Stopped: iteration cap (5) reached, not converged
+==============================================================================
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a constraint separating
+|p_2| from GBW.
+Measured behaviourally: a predicate separates them when every design it
+admits keeps w_p2 >= w_GBW. See acceptance.py for why containment is graded
+on the dominant-pole model quantities rather than the exact ones.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 1.227e-05 at worst
+  (exact |p_2|/f_unity there: 0.04014)
+  predicates retained: 32
+    [a0_forward_dominates] The retained forward DC numerator term dominates the exact numerator DC residual, allowing a_0 to be approximated by the high-gain forward path term.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0455)
+    [a1_miller_dominates] The Miller feed-forward numerator s-term dominates the feedback/parasitic numerator s-term residual and fixes the zero as RHP near G_2/C_m.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0505)
+    [b0_load_drop] The finite output-loading conductance terms dominate the explicit R_L leakage term in b_0.  (admits w_p2/w_GBW down to 1.25e-05; exact 0.0401)
+    [b1_miller_path_dominates] The retained Miller b_1 term dominates the exact b_1 residual, licensing w_GBW approximately equal to G_1/C_m.  (admits w_p2/w_GBW down to 0.128; exact 0.369)
+    [b2_cprs_path_dominates] The retained b_2 term associated with C_prs1 dominates the exact b_2 residual, licensing the second-pole estimate near omega_t.  (too few sampled designs satisfy this predicate to judge)
+    [real_separated_poles] The quadratic denominator has two real, well-separated poles, so the pole estimates w_p1 and w_p2 can be used as first-order pole magnitudes.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.159)
+    [dominant_pole_below_unity] The exact GBW is well above the dominant-pole estimate, so evaluating PM near the GBW crossing is valid.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [second_pole_above_unity] The second pole is above the exact GBW enough that it mainly contributes phase lag without strongly shifting the unity crossover.  (too few sampled designs satisfy this predicate to judge)
+    [rhp_zero_above_unity] The approximated RHP zero G_2/C_m is above the approximated unity frequency G_1/C_m enough that it mainly contributes phase lag without strongly shifting the unity crossover.  (admits w_p2/w_GBW down to 0.000349; exact 0.0491)
+    [exact_pole_ratio_check] The exact pole estimates are explicitly separated, confirming that the simplified denominator product form is numerically meaningful.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [G1_positive] Input-stage transconductance is positive and nonzero, so GBW and power expressions are well-defined.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [G2_positive] Second-stage transconductance is positive and nonzero, so the retained forward gain, RHP zero, and C_prs1 pole path are well-defined.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [Gf_positive] Feedback conductance is positive, avoiding nonphysical cancellation in the output-loading DC term.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [Cm_positive] Miller capacitance is positive and nonzero, so G_1/C_m, G_2/C_m, and the Miller pole-zero model are finite.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [A1_positive] First-stage gain factor is positive, preserving the intended forward-path sign.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [A2_positive] Second-stage gain factor is positive, preserving the intended forward-path sign.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [Af_positive] Output/feedforward gain factor is positive, preserving the intended forward-path sign.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [a0_abs_residual_tight] The retained high-gain forward DC numerator coefficient is at least 20 times the exact a_0 residual in magnitude.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0455)
+    [a1_abs_residual_tight] The retained Miller RHP-zero numerator s coefficient is at least 20 times the exact a_1 residual in magnitude.  (admits w_p2/w_GBW down to 0.000308; exact 0.0715)
+    [b0_abs_residual_tight] The retained finite output-loading DC denominator coefficient is at least 20 times the exact b_0 residual in magnitude.  (admits w_p2/w_GBW down to 1.25e-05; exact 0.0401)
+    [b1_abs_residual_tight] The retained Miller-path b_1 coefficient is at least 20 times the exact b_1 residual in magnitude.  (admits w_p2/w_GBW down to 0.556; exact 0.886)
+    [b2_abs_residual_tight] The retained C_prs1-associated b_2 coefficient is at least 20 times the exact b_2 residual in magnitude.  (too few sampled designs satisfy this predicate to judge)
+    [a0_coeff_residual_30x] The retained forward-path DC numerator coefficient dominates the exact a_0 residual by at least 30 times in magnitude.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0455)
+    [a1_coeff_residual_30x] The retained Miller RHP-zero numerator coefficient dominates the exact a_1 residual by at least 30 times in magnitude.  (admits w_p2/w_GBW down to 0.000333; exact 0.0715)
+    [b0_coeff_residual_30x] The retained finite output-loading denominator DC coefficient dominates the exact b_0 residual by at least 30 times in magnitude.  (admits w_p2/w_GBW down to 1.25e-05; exact 0.0401)
+    [b1_coeff_residual_30x] The retained Miller-path b_1 coefficient dominates the exact b_1 residual by at least 30 times in magnitude.  <- SEPARATES |p_2| from GBW
+    [b2_coeff_residual_30x] The retained C_prs1-associated b_2 coefficient dominates the exact b_2 residual by at least 30 times in magnitude.  (too few sampled designs satisfy this predicate to judge)
+    [approx_dc_gain_high_50x] The retained DC gain is high enough that the unity crossing is well above the dominant pole.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0455)
+    [b2_named_residual_35x] The retained C_prs1-associated b_2 term is at least 35 times the exact named b_2 residual in magnitude.  (too few sampled designs satisfy this predicate to judge)
+    [dc_gain_formula_close_20x] The simplified DC gain is within about 5 percent of the exact named DC_gain.  (admits w_p2/w_GBW down to 1.25e-05; exact 0.0455)
+    [gbw_formula_close_20x] The simplified unity angular frequency G_1/C_m is within about 5 percent of the exact named w_GBW.  (admits w_p2/w_GBW down to 0.306; exact 0.072)
+    [second_pole_above_g1cm_30x] The approximate second pole omega_t is at least 30 times above the simplified unity angular frequency G_1/C_m.  (admits w_p2/w_GBW down to 0.0348; exact 0.0401)
+
+  RESULT: PASS
+  discovered on proposal #4 (iteration 4) -> credit: loop_feedback
+
+==============================================================================
+Ledger
+==============================================================================
+  [a0_forward_dominates] The retained forward DC numerator term dominates the exact numerator DC residual, allowing a_0 to be approximated by the high-gain forward path term.
+      A_1*A_2*A_f*G_1*G_2*R_L >= 10*(A_2*A_f*G_1*(-A_1*G_2*R_L + 10000000.0*A_1*G_2 + 10000000.0*G_f))
+      proposed@1  never violated
+  [a1_miller_dominates] The Miller feed-forward numerator s-term dominates the feedback/parasitic numerator s-term residual and fixes the zero as RHP near G_2/C_m.
+      A_1*A_2*A_f*C_m*G_1*R_L >= 10*(A_1*A_2*A_f*(C_m*G_1*R_L - 10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f))
+      proposed@1  never violated
+  [b0_load_drop] The finite output-loading conductance terms dominate the explicit R_L leakage term in b_0.
+      G_1*R_L*(A_2*G_f + A_f*G_2) >= 10*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2 - R_L*(A_2*G_f + A_f*G_2)))
+      proposed@1  never violated
+  [b1_miller_path_dominates] The retained Miller b_1 term dominates the exact b_1 residual, licensing w_GBW approximately equal to G_1/C_m.
+      A_1*A_2*A_f*C_m*G_2*R_L >= 10*(-A_1*A_2*A_f*C_m*G_2*R_L + 10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)
+      proposed@1  never violated
+  [b2_cprs_path_dominates] The retained b_2 term associated with C_prs1 dominates the exact b_2 residual, licensing the second-pole estimate near omega_t.
+      A_1*A_2*A_f*C_m*G_2*R_L/omega_t >= 10*(A_1*A_2*A_f*(-C_m*G_2*R_L + 0.00796178343949045*C_m*G_2*omega_t + 0.0001*C_m*omega_t + 7.96178343949045e-14*G_2*omega_t)/omega_t)
+      proposed@1  never violated
+  [real_separated_poles] The quadratic denominator has two real, well-separated poles, so the pole estimates w_p1 and w_p2 can be used as first-order pole magnitudes.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 >= 400*(4*A_1*A_2*A_f*G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2))
+      proposed@1  never violated
+  [dominant_pole_below_unity] The exact GBW is well above the dominant-pole estimate, so evaluating PM near the GBW crossing is valid.
+      10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1) >= 50*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  never violated
+  [second_pole_above_unity] The second pole is above the exact GBW enough that it mainly contributes phase lag without strongly shifting the unity crossover.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 20*(10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  never violated
+  [rhp_zero_above_unity] The approximated RHP zero G_2/C_m is above the approximated unity frequency G_1/C_m enough that it mainly contributes phase lag without strongly shifting the unity crossover.
+      G_2 >= 8*(G_1)
+      proposed@1  never violated
+  [exact_pole_ratio_check] The exact pole estimates are explicitly separated, confirming that the simplified denominator product form is numerically meaningful.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 10*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  never violated
+  [G1_positive] Input-stage transconductance is positive and nonzero, so GBW and power expressions are well-defined.
+      G_1 >= 1*(1.00000000000000E-12)
+      proposed@2  never violated
+  [G2_positive] Second-stage transconductance is positive and nonzero, so the retained forward gain, RHP zero, and C_prs1 pole path are well-defined.
+      G_2 >= 1*(1.00000000000000E-12)
+      proposed@2  never violated
+  [Gf_positive] Feedback conductance is positive, avoiding nonphysical cancellation in the output-loading DC term.
+      G_f >= 1*(1.00000000000000E-12)
+      proposed@2  never violated
+  [Cm_positive] Miller capacitance is positive and nonzero, so G_1/C_m, G_2/C_m, and the Miller pole-zero model are finite.
+      C_m >= 1*(1.00000000000000E-15)
+      proposed@2  never violated
+  [A1_positive] First-stage gain factor is positive, preserving the intended forward-path sign.
+      A_1 >= 1*(1)
+      proposed@2  never violated
+  [A2_positive] Second-stage gain factor is positive, preserving the intended forward-path sign.
+      A_2 >= 1*(1)
+      proposed@2  never violated
+  [Af_positive] Output/feedforward gain factor is positive, preserving the intended forward-path sign.
+      A_f >= 1*(1)
+      proposed@2  never violated
+  [a0_abs_residual_tight] The retained high-gain forward DC numerator coefficient is at least 20 times the exact a_0 residual in magnitude.
+      A_1**2*A_2**2*A_f**2*G_1**2*G_2**2*R_L**2 >= 441*(A_2**2*A_f**2*G_1**2*(-A_1*G_2*R_L + 10000000.0*A_1*G_2 + 10000000.0*G_f)**2)
+      proposed@2  never violated
+  [a1_abs_residual_tight] The retained Miller RHP-zero numerator s coefficient is at least 20 times the exact a_1 residual in magnitude.
+      A_1**2*A_2**2*A_f**2*C_m**2*G_1**2*R_L**2 >= 441*(A_1**2*A_2**2*A_f**2*(C_m*G_1*R_L - 10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)**2)
+      proposed@2  never violated
+  [b0_abs_residual_tight] The retained finite output-loading DC denominator coefficient is at least 20 times the exact b_0 residual in magnitude.
+      G_1**2*R_L**2*(A_2*G_f + A_f*G_2)**2 >= 441*(G_1**2*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2 - R_L*(A_2*G_f + A_f*G_2))**2)
+      proposed@2  never violated
+  [b1_abs_residual_tight] The retained Miller-path b_1 coefficient is at least 20 times the exact b_1 residual in magnitude.
+      A_1**2*A_2**2*A_f**2*C_m**2*G_2**2*R_L**2 >= 441*((-A_1*A_2*A_f*C_m*G_2*R_L + 10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)
+      proposed@2  never violated
+  [b2_abs_residual_tight] The retained C_prs1-associated b_2 coefficient is at least 20 times the exact b_2 residual in magnitude.
+      A_1**2*A_2**2*A_f**2*C_m**2*G_2**2*R_L**2/omega_t**2 >= 441*(A_1**2*A_2**2*A_f**2*(-C_m*G_2*R_L + 0.00796178343949045*C_m*G_2*omega_t + 0.0001*C_m*omega_t + 7.96178343949045e-14*G_2*omega_t)**2/omega_t**2)
+      proposed@2  never violated
+  [a0_coeff_residual_30x] The retained forward-path DC numerator coefficient dominates the exact a_0 residual by at least 30 times in magnitude.
+      100000000000000.0*A_1**2*A_2**2*A_f**2*G_1**2*G_2**2 >= 1225*(100000000000000.0*A_2**2*A_f**2*G_1**2*G_f**2)
+      proposed@4  never violated
+  [a1_coeff_residual_30x] The retained Miller RHP-zero numerator coefficient dominates the exact a_1 residual by at least 30 times in magnitude.
+      100000000000000.0*A_1**2*A_2**2*A_f**2*C_m**2*G_1**2 >= 1225*(A_1**2*A_2**2*A_f**2*G_f**2*(10000000.0*C_m + 0.00796178343949045*G_2)**2)
+      proposed@4  never violated
+  [b0_coeff_residual_30x] The retained finite output-loading denominator DC coefficient dominates the exact b_0 residual by at least 30 times in magnitude.
+      100000000000000.0*G_1**2*(A_2*G_f + A_f*G_2)**2 >= 1225*(1.0*A_2**2*A_f**2*G_1**2)
+      proposed@4  never violated
+  [b1_coeff_residual_30x] The retained Miller-path b_1 coefficient dominates the exact b_1 residual by at least 30 times in magnitude.
+      100000000000000.0*A_1**2*A_2**2*A_f**2*C_m**2*G_2**2 >= 1225*((1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)
+      proposed@4  never violated
+  [b2_coeff_residual_30x] The retained C_prs1-associated b_2 coefficient dominates the exact b_2 residual by at least 30 times in magnitude.
+      6.33899955373443e-5*A_1**2*A_2**2*A_f**2*C_m**2*G_2**2 >= 900*(A_1**2*A_2**2*A_f**2*(0.0001*C_m + 7.96178343949045e-14*G_2)**2)
+      proposed@4  never violated
+  [approx_dc_gain_high_50x] The retained DC gain is high enough that the unity crossing is well above the dominant pole.
+      A_1*A_2*A_f*G_2 >= 100*(A_2*G_f + A_f*G_2)
+      proposed@4  never violated
+  [b2_named_residual_35x] The retained C_prs1-associated b_2 term is at least 35 times the exact named b_2 residual in magnitude.
+      100000000000000.0*A_1**2*A_2**2*A_f**2*C_m**2*G_2**2/omega_t**2 >= 1225*(A_1**2*A_2**2*A_f**2*(0.00796178343949045*C_m*G_2*omega_t - 10000000.0*C_m*G_2 + 0.0001*C_m*omega_t + 7.96178343949045e-14*G_2*omega_t)**2/omega_t**2)
+      proposed@5  never violated
+  [dc_gain_formula_close_20x] The simplified DC gain is within about 5 percent of the exact named DC_gain.
+      A_1**2*A_2**2*A_f**2*G_2**2/(A_2*G_f + A_f*G_2)**2 >= 400*(A_2**2*A_f**2*(-A_1*G_2*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2) + 10000000.0*(A_1*G_2 + G_f)*(A_2*G_f + A_f*G_2))**2/((A_2*G_f + A_f*G_2)**2*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**2))
+      proposed@5  never violated
+  [gbw_formula_close_20x] The simplified unity angular frequency G_1/C_m is within about 5 percent of the exact named w_GBW.
+      G_1**2/C_m**2 >= 400*(G_1**2*(-10000000.0*A_1*A_2*A_f*C_m*G_2 - 1.0*A_1*A_2*A_f*C_m - 7.96178343949045e-10*A_1*A_2*A_f*G_2 - 10000000.0*A_1*A_2*C_m*G_f - 0.00796178343949045*A_1*A_2*G_2*G_f - 10000000.0*A_1*A_f*C_m*G_2 - 0.00796178343949045*A_1*A_f*G_2**2 - 10000000.0*A_2*A_f*C_m*G_1 + 10000000.0*A_2*A_f*C_m*(A_1*G_2 + G_f) - 0.0001*A_2*A_f*G_1)**2/(C_m**2*(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2))
+      proposed@5  never violated
+  [second_pole_above_g1cm_30x] The approximate second pole omega_t is at least 30 times above the simplified unity angular frequency G_1/C_m.
+      C_m*omega_t >= 30*(G_1)
+      proposed@5  never violated
+
+Events:
+  - iter 1: simplified TF rejected, max rel error nan > 0.34 inside the claimed regime
+  - tightened real_separated_poles margin 25x -> 100x
+  - tightened dominant_pole_below_unity margin 10x -> 20x
+  - tightened second_pole_above_unity margin 2x -> 3x
+  - tightened rhp_zero_above_unity margin 2x -> 3x
+  - iter 2: simplified TF rejected, max rel error nan > 0.34 inside the claimed regime
+  - tightened a0_abs_residual_tight margin 400x -> 441x
+  - tightened a1_abs_residual_tight margin 400x -> 441x
+  - tightened b0_abs_residual_tight margin 400x -> 441x
+  - tightened b1_abs_residual_tight margin 400x -> 441x
+  - tightened b2_abs_residual_tight margin 400x -> 441x
+  - tightened real_separated_poles margin 100x -> 121x
+  - tightened dominant_pole_below_unity margin 20x -> 25x
+  - tightened second_pole_above_unity margin 3x -> 10x
+  - iter 3: simplified TF rejected, max rel error nan > 0.34 inside the claimed regime
+  - tightened real_separated_poles margin 121x -> 400x
+  - tightened dominant_pole_below_unity margin 25x -> 50x
+  - tightened second_pole_above_unity margin 10x -> 20x
+  - tightened rhp_zero_above_unity margin 3x -> 5x
+  - iter 4: simplified TF rejected, max rel error nan > 0.34 inside the claimed regime
+  - tightened a0_coeff_residual_30x margin 900x -> 1225x
+  - tightened a1_coeff_residual_30x margin 900x -> 1225x
+  - tightened b0_coeff_residual_30x margin 900x -> 1225x
+  - tightened b1_coeff_residual_30x margin 900x -> 1225x
+  - tightened approx_dc_gain_high_50x margin 50x -> 100x
+  - tightened rhp_zero_above_unity margin 5x -> 8x
+  - iter 5: simplified TF rejected, max rel error nan > 0.34 inside the claimed regime
