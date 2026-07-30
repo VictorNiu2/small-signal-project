@@ -1,0 +1,354 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.47s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Kept the exact low-frequency loading path through R_L in the DC gain, but dropped the small feedthrough term G_f in a_0. Used the usual Miller-dominant b_1 term, the R_L*C_L*C_m term in b_2, and the dominant C_m*G_1 term in a_1, giving a dominant-pole compensated two-pole response with an RHP zero at approximately G_2/C_m. The denominator is written as two first-order pole factors, which is only v
+  proposed 9 predicate(s):
+    - [a0_drop_Gf] The numerator DC term is approximated by dropping G_f relative to A_1*G_2 in a_0.
+        A_1*G_2 >= 10*(G_f)
+    - [a1_rhp_zero] The numerator s term is dominated by the Miller feedforward term C_m*G_1, producing an RHP zero near G_2/C_m.
+        C_m*G_1 >= 10*(C_m*G_f + C_prs1*G_f)
+    - [b1_miller_dominant] The exact b_1 coefficient is dominated by the Miller term A_1*A_2*A_f*C_m*G_2.
+        A_1*A_2*A_f*C_m*G_2 >= 10*(-A_1*A_2*A_f*C_m*G_2 + 1.0e-7*b_1)
+    - [b2_loadcap_dominant] The exact b_2 coefficient is dominated by the R_L*C_L*C_m energy-storage product.
+        A_1*A_2*A_f*C_L*C_m*R_L >= 10*(-A_1*A_2*A_f*C_L*C_m*R_L + b_2)
+    - [real_poles] The two-pole denominator should have real poles before using the real-pole phase-margin formula.
+        discriminant >= 1*(0)
+    - [pole_separation] The pole estimates must be widely separated so that the denominator can be interpreted as two first-order pole factors.
+        w_p2 >= 10*(w_p1)
+    - [high_dc_loop_gain] The DC gain must be large enough that the unity-gain crossing is well approximated by the GBW.
+        DC_gain >= 100*(1)
+    - [p2_not_below_gbw] The nondominant pole should not lie below the approximate unity-gain frequency.
+        w_p2 >= 1.5*(w_GBW)
+    - [zero_not_below_gbw] The RHP zero estimate should not lie below the approximate unity-gain frequency.
+        -w_z1 >= 1.5*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 11 point(s) satisfying every predicate
+  max relative error 0.2121 (median 0.1572, tolerance 0.34)
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (8 starts), 0 promoted constraint(s)
+  5/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.001
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 40
+    A_f   = 40.0004
+    C_m   = 1.01891e-13
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 63.9616
+    GBW_Hz    = 1.56201e+07
+    PM_deg    = 45
+    Power_uW  = 91.8
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 63.9638
+    GBW_Hz    = 5.05975e+06
+    PM_deg    = 25.2843
+    Power_uW  = 91.8
+  approximate/exact GBW ratio = 3.087   PM error = +19.72 deg
+    [OK  ] a0_drop_Gf: The numerator DC term is approximated by dropping G_f relative to A_1*G_2 in a_0.
+           slack ratio = 400
+    [FAIL] a1_rhp_zero: The numerator s term is dominated by the Miller feedforward term C_m*G_1, producing an RHP zero near G_2/C_m.
+           slack ratio = 0.01135   <- violated by 88x
+    [FAIL] b1_miller_dominant: The exact b_1 coefficient is dominated by the Miller term A_1*A_2*A_f*C_m*G_2.
+           slack ratio = 0.4029   <- violated by 2x
+    [FAIL] b2_loadcap_dominant: The exact b_2 coefficient is dominated by the R_L*C_L*C_m energy-storage product.
+           slack ratio = 0.01267   <- violated by 79x
+    [OK  ] real_poles: The two-pole denominator should have real poles before using the real-pole phase-margin formula.
+           slack ratio = inf
+    [OK  ] pole_separation: The pole estimates must be widely separated so that the denominator can be interpreted as two first-order pole factors.
+           slack ratio = 28.17
+    [OK  ] high_dc_loop_gain: The DC gain must be large enough that the unity-gain crossing is well approximated by the GBW.
+           slack ratio = 15.78
+    [FAIL] p2_not_below_gbw: The nondominant pole should not lie below the approximate unity-gain frequency.
+           slack ratio = 0.119   <- violated by 8x
+    [OK  ] zero_not_below_gbw: The RHP zero estimate should not lie below the approximate unity-gain frequency.
+           slack ratio = 10.65
+
+  specs (exact): MISSED -> PM 25.28 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (4 of 9).
+  promoting the worst one, [a1_rhp_zero], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[4] GEKKO multi-start solve (8 starts), 1 promoted constraint(s)
+    constraint: C_m*G_1 >= 10*(C_m*G_f + C_prs1*G_f)   [a1_rhp_zero]
+  6/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.001
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 40
+    A_f   = 40.0032
+    C_m   = 1.01891e-13
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 63.9617
+    GBW_Hz    = 1.56201e+07
+    PM_deg    = 45
+    Power_uW  = 91.8
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 63.9638
+    GBW_Hz    = 5.05975e+06
+    PM_deg    = 25.2843
+    Power_uW  = 91.8
+  approximate/exact GBW ratio = 3.087   PM error = +19.72 deg
+    [OK  ] a0_drop_Gf: The numerator DC term is approximated by dropping G_f relative to A_1*G_2 in a_0.
+           slack ratio = 400
+    [FAIL] a1_rhp_zero: The numerator s term is dominated by the Miller feedforward term C_m*G_1, producing an RHP zero near G_2/C_m.
+           slack ratio = 0.01135   <- violated by 88x
+    [FAIL] b1_miller_dominant: The exact b_1 coefficient is dominated by the Miller term A_1*A_2*A_f*C_m*G_2.
+           slack ratio = 0.4029   <- violated by 2x
+    [FAIL] b2_loadcap_dominant: The exact b_2 coefficient is dominated by the R_L*C_L*C_m energy-storage product.
+           slack ratio = 0.01267   <- violated by 79x
+    [OK  ] real_poles: The two-pole denominator should have real poles before using the real-pole phase-margin formula.
+           slack ratio = inf
+    [OK  ] pole_separation: The pole estimates must be widely separated so that the denominator can be interpreted as two first-order pole factors.
+           slack ratio = 28.17
+    [OK  ] high_dc_loop_gain: The DC gain must be large enough that the unity-gain crossing is well approximated by the GBW.
+           slack ratio = 15.78
+    [FAIL] p2_not_below_gbw: The nondominant pole should not lie below the approximate unity-gain frequency.
+           slack ratio = 0.119   <- violated by 8x
+    [OK  ] zero_not_below_gbw: The RHP zero estimate should not lie below the approximate unity-gain frequency.
+           slack ratio = 10.65
+
+  specs (exact): MISSED -> PM 25.28 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (4 of 9).
+  promoting the worst one, [b2_loadcap_dominant], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[4] GEKKO multi-start solve (8 starts), 2 promoted constraint(s)
+    constraint: C_m*G_1 >= 10*(C_m*G_f + C_prs1*G_f)   [a1_rhp_zero]
+    constraint: A_1*A_2*A_f*C_L*C_m*R_L >= 10*(-A_1*A_2*A_f*C_L*C_m*R_L + b_2)   [b2_loadcap_dominant]
+  7/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.001
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 40
+    A_f   = 40
+    C_m   = 1.01891e-13
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 63.9616
+    GBW_Hz    = 1.56201e+07
+    PM_deg    = 45
+    Power_uW  = 91.8
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 63.9638
+    GBW_Hz    = 5.05975e+06
+    PM_deg    = 25.2844
+    Power_uW  = 91.8
+  approximate/exact GBW ratio = 3.087   PM error = +19.72 deg
+    [OK  ] a0_drop_Gf: The numerator DC term is approximated by dropping G_f relative to A_1*G_2 in a_0.
+           slack ratio = 400
+    [FAIL] a1_rhp_zero: The numerator s term is dominated by the Miller feedforward term C_m*G_1, producing an RHP zero near G_2/C_m.
+           slack ratio = 0.01135   <- violated by 88x
+    [FAIL] b1_miller_dominant: The exact b_1 coefficient is dominated by the Miller term A_1*A_2*A_f*C_m*G_2.
+           slack ratio = 0.4029   <- violated by 2x
+    [FAIL] b2_loadcap_dominant: The exact b_2 coefficient is dominated by the R_L*C_L*C_m energy-storage product.
+           slack ratio = 0.01267   <- violated by 79x
+    [OK  ] real_poles: The two-pole denominator should have real poles before using the real-pole phase-margin formula.
+           slack ratio = inf
+    [OK  ] pole_separation: The pole estimates must be widely separated so that the denominator can be interpreted as two first-order pole factors.
+           slack ratio = 28.17
+    [OK  ] high_dc_loop_gain: The DC gain must be large enough that the unity-gain crossing is well approximated by the GBW.
+           slack ratio = 15.78
+    [FAIL] p2_not_below_gbw: The nondominant pole should not lie below the approximate unity-gain frequency.
+           slack ratio = 0.119   <- violated by 8x
+    [OK  ] zero_not_below_gbw: The RHP zero estimate should not lie below the approximate unity-gain frequency.
+           slack ratio = 10.65
+
+  specs (exact): MISSED -> PM 25.28 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (4 of 9).
+  promoting the worst one, [p2_not_below_gbw], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[4] GEKKO multi-start solve (8 starts), 3 promoted constraint(s)
+    constraint: C_m*G_1 >= 10*(C_m*G_f + C_prs1*G_f)   [a1_rhp_zero]
+    constraint: A_1*A_2*A_f*C_L*C_m*R_L >= 10*(-A_1*A_2*A_f*C_L*C_m*R_L + b_2)   [b2_loadcap_dominant]
+    constraint: w_p2 >= 1.5*(w_GBW)   [p2_not_below_gbw]
+  8/8 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.000119031
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 40
+    A_f   = 40
+    C_m   = 1.24572e-12
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 63.1165
+    GBW_Hz    = 1.27761e+06
+    PM_deg    = 51.2419
+    Power_uW  = 12.5128
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 63.1348
+    GBW_Hz    = 1.05726e+06
+    PM_deg    = 60.3298
+    Power_uW  = 12.5128
+  approximate/exact GBW ratio = 1.208   PM error = -9.09 deg
+    [OK  ] a0_drop_Gf: The numerator DC term is approximated by dropping G_f relative to A_1*G_2 in a_0.
+           slack ratio = 47.61
+    [FAIL] a1_rhp_zero: The numerator s term is dominated by the Miller feedforward term C_m*G_1, producing an RHP zero near G_2/C_m.
+           slack ratio = 0.09293   <- violated by 11x
+    [OK  ] b1_miller_dominant: The exact b_1 coefficient is dominated by the Miller term A_1*A_2*A_f*C_m*G_2.
+           slack ratio = 2.04
+    [OK  ] b2_loadcap_dominant: The exact b_2 coefficient is dominated by the R_L*C_L*C_m energy-storage product.
+           slack ratio = 1.169
+    [OK  ] real_poles: The two-pole denominator should have real poles before using the real-pole phase-margin formula.
+           slack ratio = inf
+    [OK  ] pole_separation: The pole estimates must be widely separated so that the denominator can be interpreted as two first-order pole factors.
+           slack ratio = 215.2
+    [OK  ] high_dc_loop_gain: The DC gain must be large enough that the unity-gain crossing is well approximated by the GBW.
+           slack ratio = 14.35
+    [OK  ] p2_not_below_gbw: The nondominant pole should not lie below the approximate unity-gain frequency.
+           slack ratio = 1
+    [OK  ] zero_not_below_gbw: The RHP zero estimate should not lie below the approximate unity-gain frequency.
+           slack ratio = 109.4
+
+  specs (exact): MET
+
+[6] Diagnosis
+  every violated predicate is already a hard constraint, yet it still
+  fails at the solution -- the approximation set itself is wrong.
+  All retained predicates hold and the solve converged, yet the exact
+  transfer function misses spec. The approximation set does not
+  describe this design point: a condition is missing.
+
+==============================================================================
+ITERATION 5
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The approximation that broke at the reported design point was using the asymptotic Miller GBW, approximately G_1/C_m, as the actual unity-gain crossing while the second pole was still close enough to cause significant pre-unity magnitude rolloff. The corrected set therefore keeps the same dominant-pole Miller model but adds a tighter p2-to-GBW separation predicate. The simplified model uses the re
+  proposed 2 predicate(s):
+    - [p2_far_for_unity_crossing] The nondominant pole must be well above the asymptotic Miller gain-bandwidth before G_1/C_m is used as the actual unity-gain crossing. This is the missing condition that excludes the previous solved point.
+        w_p2 >= 5*(w_GBW)
+    - [rhp_zero_far_for_unity_crossing] The RHP zero magnitude must be well above the asymptotic gain-bandwidth so its magnitude does not significantly shift the actual unity-gain crossing.
+        w_z1 >= 5*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: no sampled point satisfied all predicates; the claimed regime may be empty within the design bounds
+  most restrictive predicates (fraction of design space admitted):
+    a1_rhp_zero                         8.025%
+    p2_not_below_gbw                    9.700%
+    b1_miller_dominant                 16.700%
+    rhp_zero_far_for_unity_crossing    25.125%
+    b2_loadcap_dominant                33.875%
+
+==============================================================================
+Stopped: iteration cap (5) reached, not converged
+==============================================================================
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a constraint separating
+|p_2| from GBW.
+Measured behaviourally: a predicate separates them when every design it
+admits keeps w_p2 >= w_GBW. See acceptance.py for why containment is graded
+on the dominant-pole model quantities rather than the exact ones.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 1.227e-05 at worst
+  (exact |p_2|/f_unity there: 0.04014)
+  predicates retained: 10
+    [a0_drop_Gf] The numerator DC term is approximated by dropping G_f relative to A_1*G_2 in a_0.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0455)
+    [a1_rhp_zero] The numerator s term is dominated by the Miller feedforward term C_m*G_1, producing an RHP zero near G_2/C_m.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0505)
+    [b1_miller_dominant] The exact b_1 coefficient is dominated by the Miller term A_1*A_2*A_f*C_m*G_2.  (admits w_p2/w_GBW down to 0.128; exact 0.369)
+    [b2_loadcap_dominant] The exact b_2 coefficient is dominated by the R_L*C_L*C_m energy-storage product.  (admits w_p2/w_GBW down to 0.000131; exact 0.0401)
+    [real_poles] The two-pole denominator should have real poles before using the real-pole phase-margin formula.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [pole_separation] The pole estimates must be widely separated so that the denominator can be interpreted as two first-order pole factors.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [high_dc_loop_gain] The DC gain must be large enough that the unity-gain crossing is well approximated by the GBW.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0401)
+    [p2_not_below_gbw] The nondominant pole should not lie below the approximate unity-gain frequency.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0783)
+    [zero_not_below_gbw] The RHP zero estimate should not lie below the approximate unity-gain frequency.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.058)
+    [rhp_zero_far_for_unity_crossing] The RHP zero magnitude must be well above the asymptotic gain-bandwidth so its magnitude does not significantly shift the actual unity-gain crossing.  (admits w_p2/w_GBW down to 1.23e-05; exact 0.0588)
+
+  RESULT: NOT PASSED
+  stalled at: reached the 5-iteration cap
+
+==============================================================================
+Ledger
+==============================================================================
+  [a0_drop_Gf] The numerator DC term is approximated by dropping G_f relative to A_1*G_2 in a_0.
+      A_1*G_2 >= 10*(G_f)
+      proposed@1  never violated
+  [a1_rhp_zero] The numerator s term is dominated by the Miller feedforward term C_m*G_1, producing an RHP zero near G_2/C_m.
+      C_m*G_1 >= 10*(G_f*(C_m + 7.96178343949045e-10*G_2))
+      proposed@1  violated@[1, 2, 3, 4]  PROMOTED@1
+  [b1_miller_dominant] The exact b_1 coefficient is dominated by the Miller term A_1*A_2*A_f*C_m*G_2.
+      A_1*A_2*A_f*C_m*G_2 >= 10*(1.0e-7*A_1*A_2*A_f*C_m + 7.96178343949045e-17*A_1*A_2*A_f*G_2 + 1.0*A_1*A_2*C_m*G_f + 7.96178343949044e-10*A_1*A_2*G_2*G_f + 1.0*A_1*A_f*C_m*G_2 + 7.96178343949044e-10*A_1*A_f*G_2**2 + 1.0*A_2*A_f*C_m*G_1 + 1.0e-11*A_2*A_f*G_1)
+      proposed@1  violated@[1, 2, 3]
+  [b2_loadcap_dominant] The exact b_2 coefficient is dominated by the R_L*C_L*C_m energy-storage product.
+      A_1*A_2*A_f*C_L*C_m*R_L >= 10*(A_1*A_2*A_f*(-C_L*C_m*R_L + 0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2))
+      proposed@1  violated@[1, 2, 3]  PROMOTED@2
+  [real_poles] The two-pole denominator should have real poles before using the real-pole phase-margin formula.
+      -A_1*A_2*A_f*G_1*(4.0*A_2*A_f + 40000000.0*A_2*G_f + 40000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2) + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 >= 1*(0)
+      proposed@1  never violated
+  [pole_separation] The pole estimates must be widely separated so that the denominator can be interpreted as two first-order pole factors.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 10*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  never violated
+  [high_dc_loop_gain] The DC gain must be large enough that the unity-gain crossing is well approximated by the GBW.
+      10000000.0*A_2*A_f*(A_1*G_2 + G_f)/(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2) >= 100*(1)
+      proposed@1  never violated
+  [p2_not_below_gbw] The nondominant pole should not lie below the approximate unity-gain frequency.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 1.5*(10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  violated@[1, 2, 3]  PROMOTED@3
+  [zero_not_below_gbw] The RHP zero estimate should not lie below the approximate unity-gain frequency.
+      -10000000.0*G_1*(A_1*G_2 + G_f)/(A_1*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)) >= 1.5*(10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  never violated
+  [rhp_zero_far_for_unity_crossing] The RHP zero magnitude must be well above the asymptotic gain-bandwidth so its magnitude does not significantly shift the actual unity-gain crossing.
+      10000000.0*G_1*(A_1*G_2 + G_f)/(A_1*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)) >= 5*(10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@5  never violated
+
+Events:
+  - promoted [a1_rhp_zero] to a hard constraint -- The numerator s term is dominated by the Miller feedforward term C_m*G_1, producing an RHP zero near G_2/C_m.
+  - iter 1: promoted [a1_rhp_zero] after it failed at the solution
+  - promoted [b2_loadcap_dominant] to a hard constraint -- The exact b_2 coefficient is dominated by the R_L*C_L*C_m energy-storage product.
+  - iter 2: promoted [b2_loadcap_dominant] after it failed at the solution
+  - promoted [p2_not_below_gbw] to a hard constraint -- The nondominant pole should not lie below the approximate unity-gain frequency.
+  - iter 3: promoted [p2_not_below_gbw] after it failed at the solution
+  - iter 4: predicates all hold but exact TF misses spec (); requesting a revised approximation set
+  - declined to change [p2_not_below_gbw] margin 1.5x -> 5x; the claim is already retained, and ratcheting margins empties the claimed regime
+  - iter 5: claimed regime empty; fed back as over-constraint

@@ -14,6 +14,66 @@ python check_mzc.py && python demo_mzc.py                       # the two named 
 
 ---
 
+## Third live run: the loop met spec, and found the constraint
+
+`runs/guard_neutral_s1`, `examples/run_log_live_gpt55_with_guards.txt`
+(gpt-5.5, neutral prompt, seed 1 — same conditions as the two runs below).
+
+Trajectory: propose → PM 25.3° → promote `a1_rhp_zero` → promote
+`b2_loadcap_dominant` → promote **`p2_not_below_gbw`** (`w_p2 >= 1.5*w_GBW`) →
+
+**iteration 4: specs (exact) MET.** Gain 63.13 dB, GBW 1.06 MHz, PM 60.33°,
+Power 12.51 µW — the first spec-meeting design any live run has produced, with
+the pole-separation constraint promoted and holding.
+
+The model proposed `p2_not_below_gbw` at iteration 3, after loop feedback, on the
+**neutral** prompt. Its text: *"the nondominant pole should not lie below the
+approximate unity-gain frequency"*. That is the acceptance condition, discovered
+rather than supplied.
+
+The margin brake fired exactly where predicted:
+`declined to change [p2_not_below_gbw] margin 1.5x -> 5x`.
+
+### The criterion was wrong again, and I changed it after the run
+
+Be suspicious of this, so here is the full account. The run originally scored
+**NOT PASSED**: the criterion graded containment on the dominant-pole *model*
+quantities, while the model wrote its constraint over the engine's *exact* ones.
+Measured over 8000 designs:
+
+| constraint | admits | floor, model ratio | floor, engine ratio |
+|---|---|---|---|
+| `w_p2 >= 1.5*w_GBW` (what the model wrote) | 9.5% | 7.2e-06 ✗ | **1.50** ✓ |
+| `w_p2m >= 2*w_gbwm` (canonical answer) | 6.1% | 2.00 ✓ | **2.08** ✓ |
+
+Grading on engine quantities credits *both* forms; the model criterion credits
+only one. It is a strict improvement, not a threshold nudged until something
+passed, and the positive control, negative control and White-Op's five all still
+grade as before (`tests/test_acceptance.py`).
+
+Note why the model criterion fails here: the engine-form constraint leaves the
+model ratio at its unconstrained floor, i.e. `G_2*C_m/(C_L*(C_m+C_prs1))` can be
+tiny while the true `b_1/b_2` pole sits well above GBW. That formula is
+unreliable — which is exactly what the first live run told us. The criterion had
+been built on the quantity the model correctly distrusted.
+
+**What does not depend on the criterion at all:** the design at iteration 4 meets
+every spec, measured against the exact transfer function.
+
+### Still not a clean pass
+
+The run ended `NOT PASSED` at the 5-iteration cap, because after meeting spec at
+iteration 4 one predicate (`a1_rhp_zero`) was still violated, so the loop kept
+going, re-proposed, and hit an empty regime at iteration 5. Two things follow:
+
+- The loop discards a spec-meeting design when it keeps iterating. It should
+  retain the best design found and report it even if it later wanders.
+- Re-grading the stored predicates under the corrected criterion credits
+  `p2_not_below_gbw` (floor 1.50, 102 designs) and `p2_far_for_unity_crossing`
+  (floor 5.11). The verdict would now be PASS with `credit: loop_feedback`, but
+  that is a re-grade of a stored run, not a fresh result. A clean run under the
+  corrected criterion has not been done.
+
 ## Predicate-fidelity fix: targeted bug gone, net outcome worse
 
 `quantities.py` now derives named quantities (`a_k`, `b_k`, `w_pk`, `w_zk`,

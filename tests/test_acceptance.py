@@ -29,8 +29,11 @@ G_1, G_2, G_f, A_1, C_m, C_L, omega_t = sp.symbols(
 
 @pytest.fixture(scope="module")
 def sep():
+    # 900 rather than 500: the criterion requires a predicate to admit a real
+    # fraction of the space before its separation is judged, and the canonical
+    # constraint admits ~6%, which is too few points to clear the floor at 500.
     num, den, s, _ = raw_tf(netlist("MZC"))
-    return Separation(num, den, s, BOUNDS, CONSTANTS, n=500, seed=3)
+    return Separation(num, den, s, BOUNDS, CONSTANTS, n=900, seed=3)
 
 
 def test_design_space_reaches_the_bad_corner(sep):

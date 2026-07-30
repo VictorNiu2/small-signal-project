@@ -38,6 +38,8 @@ class Predicate:
     violated_at: list = field(default_factory=list)   # iterations where it failed
     promoted: bool = False     # has it been added as a solver constraint?
     promoted_at: Optional[int] = None
+    margin_attempts: list = field(default_factory=list)
+    """Margins later proposals asked for and did not get; see Ledger.add."""
     as_written: str = ""
     """The predicate as the LLM expressed it, over the engine's quantity names.
 
@@ -111,10 +113,23 @@ class Ledger:
 
         same_claim = next((q for q in self.preds.values() if q.key() == p.key()), None)
         if same_claim is not None:
-            if p.margin > same_claim.margin:
-                self.log(f"tightened {same_claim.id} margin "
-                         f"{same_claim.margin:g}x -> {p.margin:g}x")
-                same_claim.margin = p.margin
+            # Monotonic in CLAIMS, deliberately not in MARGINS.
+            #
+            # Accumulating claims is what stops the loop oscillating between
+            # approximation sets. Accumulating margins does something different
+            # and harmful: a model that re-proposes the same condition with a
+            # bigger number on each re-prompt ratchets it without bound. One live
+            # run went 900x -> 1225x that way and drove the claimed regime empty,
+            # after which nothing could be verified or solved. So the claim is
+            # retained at the margin it was first accepted with, and the attempt
+            # is recorded rather than applied.
+            if p.margin != same_claim.margin:
+                same_claim.margin_attempts.append(p.margin)
+                self.log(
+                    f"declined to change [{same_claim.id}] margin "
+                    f"{same_claim.margin:g}x -> {p.margin:g}x; the claim is already "
+                    "retained, and ratcheting margins empties the claimed regime"
+                )
             return same_claim
 
         opposed = self._opposes(p)

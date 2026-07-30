@@ -68,6 +68,36 @@ def _predicate_mask(
     return keep
 
 
+def admitted_fractions(
+    bounds: Dict[str, Tuple[float, float]],
+    predicates: Sequence[Predicate],
+    constants: Dict[str, float],
+    n: int = 4000,
+    seed: int = 0,
+    tol: float = SOLVER_TOL,
+) -> List[Tuple[str, float]]:
+    """Fraction of the design space each predicate admits, on its own.
+
+    When the joint regime is empty this says which predicates are responsible,
+    so the model can be told "these are too tight" instead of the useless and
+    misleading "your simplification is wrong".
+    """
+    rng = np.random.default_rng(seed)
+    keys = sorted(bounds)
+    lo = np.array([math.log10(bounds[k][0]) for k in keys])
+    hi = np.array([math.log10(bounds[k][1]) for k in keys])
+    draws = 10 ** rng.uniform(lo, hi, size=(n, len(keys)))
+    names = keys + sorted(constants)
+    cols = [draws[:, i] for i in range(len(keys))]
+    cols += [np.full(n, constants[k]) for k in sorted(constants)]
+
+    out: List[Tuple[str, float]] = []
+    for p in predicates:
+        keep = _predicate_mask([p], names, cols, tol)
+        out.append((p.id, float(keep.mean())))
+    return sorted(out, key=lambda t: t[1])
+
+
 def sample_claimed_regime(
     bounds: Dict[str, Tuple[float, float]],
     predicates: Sequence[Predicate],

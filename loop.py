@@ -32,7 +32,7 @@ from predicate import Ledger, Predicate
 from program import BOUNDS, Spec, SolveResult, solve
 from proposer import CONSTANTS, DESIGN_VARS, NeedsLLM, Proposal, ProposalError, Proposer
 from quantities import derive_quantities
-from verify_simp import VerificationResult, verify_simplification
+from verify_simp import VerificationResult, admitted_fractions, verify_simplification
 
 __all__ = ["LoopResult", "run_loop", "exact_metrics"]
 
@@ -258,7 +258,35 @@ def run_loop(
                 tolerance=verify_tolerance, n=verify_points, seed=seed + iteration,
             )
             if vr.n_points == 0:
+                # Over-constraint, not a wrong simplification. Say which
+                # predicates are responsible rather than blaming the algebra.
                 L(f"  could not verify: {vr.note}")
+                fracs = admitted_fractions(BOUNDS, list(ledger.preds.values()),
+                                           consts, n=4000, seed=seed + iteration)
+                L("  most restrictive predicates (fraction of design space admitted):")
+                for pid, f in fracs[:5]:
+                    L(f"    {pid:<32} {f*100:8.3f}%")
+                tight = [pid for pid, f in fracs if f < 0.02]
+                feedback = (
+                    "Your predicates are jointly UNSATISFIABLE: no design in the "
+                    "allowed bounds satisfies all of them at once, so your "
+                    "simplification cannot be checked and cannot be used.\n\n"
+                    "This is an over-constraint problem, not an algebra problem. "
+                    "Fraction of the design space each predicate admits on its own:\n"
+                    + "\n".join(f"    {pid}: {f*100:.3f}%" for pid, f in fracs[:8])
+                    + "\n\nDrop or loosen the tightest ones"
+                    + (f" (notably {', '.join(tight[:4])})" if tight else "")
+                    + ". Prefer a few physical conditions -- how poles, zeros and "
+                      "the unity-gain frequency sit relative to each other -- over "
+                      "many coefficient-residual domination conditions, which "
+                      "compound into an empty region. Margins are kept at the "
+                      "value a claim is first accepted with, so re-proposing the "
+                      "same condition with a larger margin will not change anything."
+                )
+                ledger.log(f"iter {iteration}: claimed regime empty; "
+                           "fed back as over-constraint")
+                proposal = None
+                continue
             else:
                 L(f"  sampled {vr.n_points} point(s) satisfying every predicate")
                 L(f"  max relative error {vr.max_rel_error:.4g} "

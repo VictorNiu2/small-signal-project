@@ -43,6 +43,7 @@ import numpy as np
 import sympy as sp
 
 from predicate import Predicate
+from quantities import derive_quantities
 
 __all__ = ["SeparationReport", "separates_p2_from_gbw", "assess"]
 
@@ -137,14 +138,45 @@ class Separation:
         with np.errstate(all="ignore"):
             self.exact_ratio = p2 / ugf
 
-        # Dominant-pole model quantities, used for grading containment.
+        # Containment is graded on the ENGINE's own quantities: the
+        # non-dominant pole b_1/b_2 against the gain-bandwidth product a_0/b_1.
+        # Both are exact algebraic properties of the derived transfer function.
+        #
+        # This is the third reference tried, and the reasoning for each move is
+        # worth keeping. Grading on numerically-found exact roots and unity
+        # crossing was ill-posed: the canonical constraint |p_2| >= 2*w_GBW left
+        # a floor of 0.17, because in the regime where the dominant-pole model
+        # collapses the exact crossing stops tracking anything a constraint can
+        # talk about. Grading on the dominant-pole MODEL quantities fixed that
+        # but produced a false negative: a live model wrote the same condition
+        # over exact quantities -- the better way to write it -- and scored zero,
+        # because G_2*C_m/(C_L*(C_m+C_prs1)) can sit at its unconstrained floor
+        # while the true b_1/b_2 pole is well above GBW. Grading on the engine
+        # quantities credits both forms; measured floors, 8000 designs:
+        #
+        #   engine form  w_p2 >= 1.5*w_GBW : model floor 7.2e-06, engine floor 1.50
+        #   model form   w_p2m >= 2*w_gbwm : model floor 2.00,     engine floor 2.08
+        #
+        # The controls in tests/test_acceptance.py pin that this did not simply
+        # make everything pass.
         col = {k: self.draws[:, i] for i, k in enumerate(self.keys)}
         C_L, omega_t = self.consts["C_L"], self.consts["omega_t"]
+        names = list(self.keys) + sorted(self.consts)
+        syms = [sp.Symbol(k) for k in names]
+        ncols = [self.draws[:, i] for i in range(len(self.keys))]
+        ncols += [np.full(n_draws := self.draws.shape[0], self.consts[k])
+                  for k in sorted(self.consts)]
+        q = derive_quantities(num, den, svar,
+                              extra={"C_prs1": sp.Symbol("G_2") / omega_t})
         with np.errstate(all="ignore"):
+            ev = lambda e: np.broadcast_to(
+                np.asarray(sp.lambdify(syms, e, modules="numpy")(*ncols),
+                           dtype=float), (n_draws,))
+            self.ratio = ev(q["w_p2"]) / ev(q["w_GBW"])
+            # The dominant-pole model ratio, kept only as reported evidence.
             c_prs1 = col["G_2"] / omega_t
-            w_p2 = col["G_2"] * col["C_m"] / (C_L * (col["C_m"] + c_prs1))
-            w_gbw = col["G_1"] / col["C_m"]
-            self.ratio = w_p2 / w_gbw
+            self.model_ratio = (col["G_2"] * col["C_m"]
+                                / (C_L * (col["C_m"] + c_prs1))) / (col["G_1"] / col["C_m"])
 
         self.valid = np.isfinite(self.ratio)
         self.min_free = float(np.nanmin(self.ratio[self.valid])) if self.valid.any() else float("nan")
@@ -185,11 +217,20 @@ class Separation:
             )
         held = self._holds(p) & self.valid
         n_held = int(held.sum())
-        if n_held < 20:
+        # A floor measured on a handful of points is not a measurement. The
+        # earlier bar of 20 credited a predicate admitting 1.7% of the space,
+        # where the "separation" was an artefact of scarcity rather than a
+        # property of the constraint. Requiring a real admitted fraction makes
+        # passing harder, which is the safe direction to err.
+        # Mostly a fraction, with a small absolute floor so the rule still means
+        # something at low sample counts. The spurious pass admitted 1.7%.
+        n_min = max(30, int(0.02 * len(self.ratio)))
+        if n_held < n_min:
             return SeparationReport(
                 p.id, False, n_held, float("nan"), self.min_free,
                 min_exact_free=self.min_exact_free,
-                note="too few sampled designs satisfy this predicate to judge",
+                note=f"admits only {n_held} of {len(self.ratio)} sampled designs "
+                     f"(needs {n_min}); too scarce to judge separation",
             )
         min_held = float(np.nanmin(self.ratio[held]))
         ev = held & np.isfinite(self.exact_ratio)

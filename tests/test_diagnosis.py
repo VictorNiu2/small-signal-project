@@ -28,7 +28,7 @@ from program import BOUNDS, Spec, SolveResult, solve  # noqa: E402
 from proposer import CONSTANTS, ReplayProposer  # noqa: E402
 from verify_simp import sample_claimed_regime, verify_simplification  # noqa: E402
 
-G_1, G_f, C_m, C_L = sp.symbols("G_1 G_f C_m C_L")
+G_1, G_f, C_m, C_L, A_1 = sp.symbols("G_1 G_f C_m C_L A_1")
 
 PATCHED = ROOT / "replay" / "whiteop_mzc_patched.json"
 
@@ -69,12 +69,37 @@ def test_reproposing_the_same_claim_is_idempotent():
     assert len(led.preds) == 1
 
 
-def test_reproposing_with_a_stronger_margin_tightens_it():
+def test_reproposing_a_claim_does_not_ratchet_its_margin():
+    """Monotonic in claims, deliberately not in margins.
+
+    A model that re-proposes the same condition with a bigger number on each
+    re-prompt would otherwise ratchet it without bound; one live run went
+    900x -> 1225x that way and drove the claimed regime empty, after which
+    nothing could be verified or solved.
+    """
     led = Ledger()
     led.add(Predicate("A1", "A_1 >> 1", G_1, sp.Integer(1), 10.0), 1)
     led.add(Predicate("A1", "A_1 >> 1, tighter", G_1, sp.Integer(1), 50.0), 2)
     assert len(led.preds) == 1
-    assert led["A1"].margin == 50.0
+    assert led["A1"].margin == 10.0, "margin must stay at the accepted value"
+    assert led["A1"].margin_attempts == [50.0], "the attempt must still be recorded"
+    assert any("declined to change" in e for e in led.events)
+
+
+def test_empty_regime_is_attributed_to_the_tightest_predicates():
+    """An unsatisfiable set must be diagnosed as over-constraint, naming culprits."""
+    from verify_simp import admitted_fractions
+
+    loose = Predicate("loose", "A_1 >> 1", A_1, sp.Integer(1), 1.0)
+    tight = Predicate("tight", "C_m >= 100*C_L", C_m, 100 * C_L, 1.0)
+    fracs = dict(admitted_fractions(BOUNDS, [loose, tight], dict(CONSTANTS),
+                                    n=1500, seed=0))
+    assert fracs["tight"] == 0.0
+    assert fracs["loose"] > 0.5
+    # Sorted tightest-first, so the feedback names the real culprit.
+    order = [pid for pid, _ in admitted_fractions(
+        BOUNDS, [loose, tight], dict(CONSTANTS), n=1500, seed=0)]
+    assert order[0] == "tight"
 
 
 # --- empty claimed regime ---------------------------------------------------
