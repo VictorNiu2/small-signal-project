@@ -14,7 +14,81 @@ python check_mzc.py && python demo_mzc.py                       # the two named 
 
 ---
 
-## THE RESULT: without the engine check, 48% of accepted designs are wrong
+## THE RESULT, with its control
+
+`python whiteop_mode.py` (scores stored run logs) and
+`python control_textbook.py` (runs the same optimizer against hand-written
+models). Neither needs new API calls beyond what is already stored.
+
+### 1. Without the engine check, most accepted designs are wrong
+
+Specs are judged against the engine-derived exact transfer function. Asking what
+would have happened *without* that check — scoring each solved design by the
+LLM's own metric formulas, as White-Op does:
+
+| | points | false-success | PM error, median |
+|---|---|---|---|
+| **live gpt-5.5 runs** | 34 | **76%** (26/34) | 19.7° |
+| replay-fixture runs | 20 | 0% (0/20) | 2.9° |
+| combined | 54 | 48% | 11.2° |
+
+**Report the live number, 76%.** The combined 48% is diluted by replay runs
+dominated by the hand-*patched* fixture, whose validity guard is enforced — a
+best-case set, not a neutral one.
+
+**Zero errors in the safe direction, anywhere.** The approximations are never
+pessimistic. The optimizer maximises FoM *subject to the approximate model*, so
+it actively seeks where that model is most wrong. One design claims
+`PM = 45.0°`, exactly the spec floor, against an actual 23.7°.
+
+### 2. The control: this is not about LLMs
+
+The mechanism above has nothing to do with who wrote the model, so the same
+optimizer was run against two models no LLM touched:
+
+| model | validity guard | false-success | PM error, median |
+|---|---|---|---|
+| textbook two-stage Miller | enforced | **100%** (14/14) | 24.0° |
+| careful hand derivation (keeps `C_prs1`, feedforward zero) | enforced | **0%** (0/14) | 2.9° |
+
+So the finding is **not** "LLM-derived algebra is untrustworthy". A textbook
+hand-derived model fails *every single time* — worse than the LLM — while a
+careful hand derivation with its guard enforced never fails.
+
+What separates them is **fidelity of the approximation, and whether its validity
+condition is expressed in a quantity that is actually right**. The textbook
+model's guard is written over `w_p2 = G_2/C_L`, which ignores `C_prs1`; enforcing
+a condition on the wrong quantity buys nothing, which is the same failure the
+first live run diagnosed in its own words. The careful model's guard is written
+over a pole estimate that holds, and it works.
+
+The live LLM runs at 76% sit between the two controls, which is what one would
+expect: the models were often reasonable, the guards frequently absent or
+enforced on a quantity that did not bear the weight.
+
+**The defensible claim is therefore broader than the original thesis and
+supports it more strongly:** any closed-form model — human or machine — gets
+exploited by an optimizer unless its validity conditions are both correct and
+enforced. An engine that can check the design against the exact transfer
+function is what makes that failure detectable at all. That claim does not
+depend on the model's prior knowledge, the acceptance criterion, the prompt arm,
+or on LLMs being sloppy, and a more capable model does not erode it.
+
+### Unexplained, and not relied upon
+
+With the guard *not* enforced, both hand-written models produced no design that
+the model itself accepted across 14 starts. That is likely numerical — the PM
+expression takes `atan` of very large ratios as `C_m` shrinks — but it was not
+investigated, so no conclusion is drawn from the no-guard rows. The comparison
+above rests only on the guard-enforced rows.
+
+### Caveats
+
+- 34 live points come from 12 runs, so points within a run are correlated; this
+  is not 34 independent trials.
+- The control uses 14 solver seeds per configuration on one topology.
+
+## Superseded framing: without the engine check, 48% of accepted designs are wrong
 
 `python whiteop_mode.py` — no API calls; every run log already records both sets
 of metrics at every solved point.

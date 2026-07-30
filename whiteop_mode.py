@@ -78,36 +78,73 @@ def meets(m: Dict[str, float], spec: Spec = SPEC) -> bool:
             and m["Power_uW"] <= spec.power_uw_max)
 
 
+def _is_live(run_dir: Path) -> Optional[bool]:
+    """True if the run used a real LLM, False for a replay fixture."""
+    j = run_dir / "acceptance.json"
+    if not j.is_file():
+        return None
+    import json
+    try:
+        return str(json.loads(j.read_text())["proposer"]).startswith("openai")
+    except Exception:
+        return None
+
+
+def report(rows, label: str) -> None:
+    print(f"=== {label}: {len(rows)} solved design point(s) ===")
+    if not rows:
+        print("  (none)\n")
+        return
+
+    shipped = [(r, a, e) for r, a, e in rows if meets(a)]
+    false_ok = [(r, a, e) for r, a, e in shipped if not meets(e)]
+    caught = [(r, a, e) for r, a, e in rows if not meets(a) and meets(e)]
+
+    print(f"  LLM's own formulas call GOOD  : {len(shipped)}")
+    print(f"    exact TF agrees             : {len(shipped) - len(false_ok)}")
+    print(f"    exact TF disagrees          : {len(false_ok)}")
+    print(f"  approximate bad, exact good   : {len(caught)}")
+    if shipped:
+        print(f"  FALSE-SUCCESS RATE            : "
+              f"{100.0*len(false_ok)/len(shipped):.0f}%  "
+              f"({len(false_ok)}/{len(shipped)})")
+    errs = sorted(abs(a["PM_deg"] - e["PM_deg"]) for _, a, e in rows)
+    q = lambda v, f: v[min(len(v) - 1, int(f * len(v)))]
+    print(f"  PM error (deg): median {q(errs,0.5):.2f}  max {errs[-1]:.2f}\n")
+
+
 def main() -> int:
     logs = sorted((HERE / "runs").glob("*/run_log.txt"))
     if not logs:
         print("no run logs under runs/")
         return 1
 
-    rows = []
+    rows, live_rows, replay_rows = [], [], []
+    n_live = n_replay = 0
     for p in logs:
-        for ap, ex in pairs_from_log(p):
-            rows.append((p.parent.name, ap, ex))
+        live = _is_live(p.parent)
+        got = [(p.parent.name, a, e) for a, e in pairs_from_log(p)]
+        rows += got
+        if live is True:
+            live_rows += got
+            n_live += 1
+        elif live is False:
+            replay_rows += got
+            n_replay += 1
 
-    print(f"{len(rows)} solved design point(s) across {len(logs)} run(s)\n")
+    print(f"{len(rows)} solved design point(s) across {len(logs)} run(s)")
+    print(f"  live LLM runs: {n_live}   replay-fixture runs: {n_replay}\n")
+
+    # The headline number should stand on live runs alone.
+    report(live_rows, "LIVE LLM RUNS ONLY")
+    report(replay_rows, "replay-fixture runs")
+    report(rows, "all runs combined")
+
     if not rows:
         return 1
 
     shipped = [(r, a, e) for r, a, e in rows if meets(a)]     # LLM says good
     false_ok = [(r, a, e) for r, a, e in shipped if not meets(e)]
-    caught = [(r, a, e) for r, a, e in rows if not meets(a) and meets(e)]
-
-    print(f"  the LLM's own formulas call GOOD : {len(shipped)}")
-    print(f"    ...and the exact TF agrees      : {len(shipped) - len(false_ok)}")
-    print(f"    ...and the exact TF disagrees   : {len(false_ok)}   <- would have shipped")
-    print(f"  approximate says bad, exact says good: {len(caught)}\n")
-
-    if shipped:
-        rate = 100.0 * len(false_ok) / len(shipped)
-        print(f"  FALSE-SUCCESS RATE in White-Op mode: {rate:.0f}% "
-              f"({len(false_ok)} of {len(shipped)})")
-        print("  These are designs that would have been reported as meeting spec")
-        print("  had the loop trusted the LLM's formulas instead of the engine.\n")
 
     if false_ok:
         worst = max(false_ok, key=lambda t: abs(t[1]["PM_deg"] - t[2]["PM_deg"]))

@@ -4,11 +4,19 @@
 > [BUILD_NOTES.md](BUILD_NOTES.md) for how to run it, the acceptance-test verdict,
 > and findings. Entry point: `python run_loop.py`.
 >
-> **Headline result:** across 65 solved design points, **48% of the designs the
-> LLM's own metric formulas call good actually miss spec** on the engine-derived
-> exact transfer function — with **zero** errors in the safe direction. The
-> optimizer systematically finds where the approximation is optimistic.
-> `python whiteop_mode.py` reproduces this from the stored run logs.
+> **Headline result.** Scored by the LLM's own metric formulas instead of the
+> engine, **76% of accepted designs actually miss spec** (26/34 live points) —
+> with **zero** errors in the safe direction, because the optimizer seeks out
+> where the approximation is optimistic.
+>
+> The control shows this is *not* about LLMs: the same optimizer against a
+> **textbook hand-derived** two-stage Miller model fails **100%** of the time,
+> while a **careful hand derivation with an enforced, correct validity guard**
+> fails **0%**. Any closed-form model gets exploited unless its validity
+> conditions are both right and enforced — which is what the engine exists to
+> detect.
+>
+> `python whiteop_mode.py` and `python control_textbook.py` reproduce both.
 
 
 Prototype for the thesis in `whiteop_prototype_brief.md`: the **symbolic engine owns
