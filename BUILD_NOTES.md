@@ -14,7 +14,64 @@ python check_mzc.py && python demo_mzc.py                       # the two named 
 
 ---
 
-## The headline result: the model already knows it; the loop rarely adds anything
+## THE RESULT: without the engine check, 48% of accepted designs are wrong
+
+`python whiteop_mode.py` — no API calls; every run log already records both sets
+of metrics at every solved point.
+
+The loop judges specs against the engine-derived exact transfer function. That,
+not step 3, is what stops a bad design being reported as good — step 3 only
+saves the optimizer from wasting time on an invalid model. So the experiment
+that tests the division-of-labour claim is to ask what would have happened
+*without* that check: at each design the optimizer produced, compare the verdict
+from the LLM's own metric formulas ("White-Op mode") against the exact one.
+
+Over **65 solved design points across 30 runs** (live gpt-5.5 runs and
+replay-fixture runs together):
+
+| | |
+|---|---|
+| the LLM's own formulas call the design GOOD | 54 |
+| …and the exact transfer function agrees | 28 |
+| …and the exact transfer function disagrees | **26** |
+| approximate says bad, exact says good | **0** |
+
+**False-success rate in White-Op mode: 48% (26 of 54).** Those are designs that
+would have been reported as meeting spec had the loop trusted the LLM's formulas
+instead of the engine.
+
+Two things make this more than a curiosity:
+
+**The error is entirely one-directional.** Zero false negatives. The
+approximations are never pessimistic, always optimistic. That is not chance — the
+optimizer maximises FoM *subject to the approximate model*, so it actively seeks
+the region where that model is most wrong. The worst case has
+`PM_deg claimed 45.0` — exactly the spec floor — against an actual 23.7°. The
+optimizer parks on the constraint boundary, which is precisely where the
+approximation is least trustworthy.
+
+**The magnitudes are large.** Across all 65 points: PM error median 11.2°, p90
+21.3°, max 21.3°. GBW relative error median 1.88 (i.e. 188%), p90 316x, max 337x.
+
+For scale, White-Op's published MZC iteration 1 claimed PM 64.42° and GBW
+377.6 MHz where the exact values are 6.14° and 8.51 MHz. Their failure is not an
+outlier or an unlucky run. It is the *typical* outcome of trusting an
+LLM-derived metric formula at an optimizer's chosen design point, and it happens
+in roughly half of all such points here.
+
+This is the division-of-labour thesis, measured. It does not depend on the
+model's prior knowledge, on the acceptance criterion, or on which prompt arm was
+used — and unlike the discovery metric below, a more capable model would not
+erode it, because the failure is created by the optimizer exploiting the
+approximation, not by the model forgetting anything.
+
+### Caveat
+
+The 30 runs mix live gpt-5.5 runs with replay-fixture runs (the fixtures being
+White-Op's own released approximation sets). The finding holds across both, but
+the sample is not 30 independent live trials.
+
+## Secondary: the model already knows the constraint; the loop rarely adds anything
 
 Ten live runs on the **neutral** prompt with gpt-5.5 (no hint about poles versus
 the unity-gain frequency). Counting *where* the separating constraint came from:

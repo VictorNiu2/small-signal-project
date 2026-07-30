@@ -3,6 +3,12 @@
 > **The approximation-tracking design loop is built** — see
 > [BUILD_NOTES.md](BUILD_NOTES.md) for how to run it, the acceptance-test verdict,
 > and findings. Entry point: `python run_loop.py`.
+>
+> **Headline result:** across 65 solved design points, **48% of the designs the
+> LLM's own metric formulas call good actually miss spec** on the engine-derived
+> exact transfer function — with **zero** errors in the safe direction. The
+> optimizer systematically finds where the approximation is optimistic.
+> `python whiteop_mode.py` reproduces this from the stored run logs.
 
 
 Prototype for the thesis in `whiteop_prototype_brief.md`: the **symbolic engine owns
