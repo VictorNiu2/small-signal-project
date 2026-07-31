@@ -37,6 +37,7 @@ from predicate import Predicate  # noqa: E402
 from program import Spec, solve  # noqa: E402
 from proposer import CONSTANTS  # noqa: E402
 from quantities import derive_quantities  # noqa: E402
+from control_topologies import model_accepts  # noqa: E402
 
 S = sp.Symbol("s")
 G_1, G_2, G_f, A_1, A_2, A_f, C_m = sp.symbols("G_1 G_2 G_f A_1 A_2 A_f C_m")
@@ -119,11 +120,9 @@ def run(name: str, metrics, w_p2, guard: bool, exact, spec: Spec, n: int = 14):
         if not sr.converged:
             continue
         ex = exact_metrics(exact, sr.params)
-        approx_ok = (sr.metrics["Gain_dB"] >= spec.gain_db_min
-                     and sr.metrics["GBW_Hz"] >= spec.gbw_hz_min
-                     and spec.pm_deg_min <= sr.metrics["PM_deg"] <= spec.pm_deg_max
-                     and sr.metrics["Power_uW"] <= spec.power_uw_max)
-        if not approx_ok:
+        # Tolerant: the optimizer lands on the constraint boundary, so a strict
+        # comparison rejects the model's own optimum. See control_topologies.
+        if not model_accepts(sr.metrics, spec):
             continue
         shipped += 1
         pm_errs.append(abs(sr.metrics["PM_deg"] - ex["PM_deg"]))

@@ -39,6 +39,33 @@ BOUNDS: Dict[str, Tuple[float, float]] = {
 
 _ORDER = ["G_1", "G_2", "G_f", "A_1", "A_2", "A_f", "C_m"]
 
+# Variable kinds are read off the name, which is the convention every
+# tcasi2000 netlist follows: G_* transconductances, A_* stage gains, C_m*
+# compensation capacitors. This is what lets the same solver drive a 3-stage
+# topology without a second hardcoded variable list.
+_KINDS = {
+    "G": dict(lo=10.0, hi=1000.0, si=1e-6),      # microsiemens
+    "A": dict(lo=40.0, hi=80.0, si=1.0),         # unitless
+    "C": dict(lo=0.01, hi=10.0, si=1e-12),       # picofarads
+    "R": dict(lo=0.1, hi=1000.0, si=1e3),        # kilohms (nulling resistors)
+}
+
+
+def kind_of(name: str) -> str:
+    k = name[0].upper()
+    if k not in _KINDS:
+        raise ValueError(f"no bound convention for design variable {name!r}")
+    return k
+
+
+def bounds_for(variables: Sequence[str]) -> Dict[str, Tuple[float, float]]:
+    """SI bounds for an arbitrary design-variable set, by naming convention."""
+    out = {}
+    for n in variables:
+        k = _KINDS[kind_of(n)]
+        out[n] = (k["lo"] * k["si"], k["hi"] * k["si"])
+    return out
+
 
 @dataclass
 class Spec:
@@ -89,7 +116,7 @@ class SolveResult:
 def _to_gekko(expr: sp.Expr, m, gvars: Dict[str, object], consts: Dict[str, float]):
     """Turn a SymPy expression into a GEKKO expression over the model's variables."""
     e = expr.subs({sp.Symbol(k): v for k, v in consts.items()})
-    names = [n for n in _ORDER if sp.Symbol(n) in e.free_symbols]
+    names = [n for n in gvars if sp.Symbol(n) in e.free_symbols]
     if not names:
         return float(sp.N(e))
     fn = sp.lambdify(
@@ -141,9 +168,10 @@ def _val(x) -> float:
     return float(arr[-1])
 
 
-def _one_start(metrics, promoted, spec, consts, seed):
+def _one_start(metrics, promoted, spec, consts, seed, variables=None):
     from gekko import GEKKO
 
+    variables = list(variables or _ORDER)
     rng = np.random.default_rng(seed)
     m = GEKKO(remote=False)
     m.options.SOLVER = 3          # IPOPT
@@ -152,22 +180,17 @@ def _one_start(metrics, promoted, spec, consts, seed):
     def _log_uniform(lo, hi):
         return float(np.exp(rng.uniform(math.log(lo), math.log(hi))))
 
-    # Scaled decision variables, exactly as in White-Op's program.
-    G1_uS = m.Var(_log_uniform(10, 1000), lb=10, ub=1000, name="G1_uS")
-    G2_uS = m.Var(_log_uniform(10, 1000), lb=10, ub=1000, name="G2_uS")
-    Gf_uS = m.Var(_log_uniform(10, 1000), lb=10, ub=1000, name="Gf_uS")
-    A1 = m.Var(float(rng.uniform(40, 80)), lb=40, ub=80, name="A1")
-    A2 = m.Var(float(rng.uniform(40, 80)), lb=40, ub=80, name="A2")
-    Af = m.Var(float(rng.uniform(40, 80)), lb=40, ub=80, name="Af")
-    Cm_pF = m.Var(_log_uniform(0.01, 10), lb=0.01, ub=10, name="Cm_pF")
-
-    gvars = {
-        "G_1": m.Intermediate(G1_uS * 1e-6),
-        "G_2": m.Intermediate(G2_uS * 1e-6),
-        "G_f": m.Intermediate(Gf_uS * 1e-6),
-        "A_1": A1, "A_2": A2, "A_f": Af,
-        "C_m": m.Intermediate(Cm_pF * 1e-12),
-    }
+    # Scaled decision variables, following White-Op's uS / pF scaling so IPOPT
+    # sees numbers near unity rather than 1e-32. Built from the variable list so
+    # the same solver drives a 2-stage or a 3-stage topology.
+    raw, gvars = {}, {}
+    for name in variables:
+        k = _KINDS[kind_of(name)]
+        init = (float(rng.uniform(k["lo"], k["hi"])) if kind_of(name) == "A"
+                else _log_uniform(k["lo"], k["hi"]))
+        v = m.Var(init, lb=k["lo"], ub=k["hi"], name=name.replace("_", ""))
+        raw[name] = v
+        gvars[name] = v if k["si"] == 1.0 else m.Intermediate(v * k["si"])
 
     gain = m.Intermediate(_to_gekko(metrics["Gain_dB"], m, gvars, consts))
     gbw = m.Intermediate(_to_gekko(metrics["GBW_Hz"], m, gvars, consts))
@@ -203,15 +226,7 @@ def _one_start(metrics, promoted, spec, consts, seed):
     except Exception as exc:
         raise SolverFailure(str(exc).strip()[:200]) from exc
 
-    params = {
-        "G_1": _val(G1_uS) * 1e-6,
-        "G_2": _val(G2_uS) * 1e-6,
-        "G_f": _val(Gf_uS) * 1e-6,
-        "A_1": _val(A1),
-        "A_2": _val(A2),
-        "A_f": _val(Af),
-        "C_m": _val(Cm_pF) * 1e-12,
-    }
+    params = {n: _val(raw[n]) * _KINDS[kind_of(n)]["si"] for n in variables}
     vals = {
         "Gain_dB": _val(gain),
         "GBW_Hz": _val(gbw),
@@ -228,6 +243,7 @@ def solve(
     constants: Dict[str, float],
     n_starts: int = 12,
     seed: int = 0,
+    variables: Optional[Sequence[str]] = None,
 ) -> SolveResult:
     """Multi-start solve. Returns the best feasible design found."""
     best = None
@@ -236,7 +252,8 @@ def solve(
 
     for k in range(n_starts):
         try:
-            params, vals, fom = _one_start(metrics, promoted, spec, constants, seed + k)
+            params, vals, fom = _one_start(metrics, promoted, spec, constants,
+                                           seed + k, variables)
         except SolverFailure as exc:
             messages.append(f"start {k}: solver found no solution: {exc}")
             continue

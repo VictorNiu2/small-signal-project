@@ -30,23 +30,35 @@ design claims `PM = 45.0°` — exactly the spec floor — against an actual 23.
 
 The same optimizer, against two models no LLM touched:
 
-| model | validity guard | false-success | PM error |
+MZC, three models against the guard being enforced or not
+(`python control_textbook.py`), false-success with median PM error:
+
+| model | no guard | guard enforced |
+|---|---|---|
+| textbook two-stage Miller (`w_p2 = G_2/C_L`) | **100%** (21.3°) | **100%** (24.0°) |
+| careful hand derivation | **100%** (14.6°) | **0%** (2.9°) |
+| engine pole-ratio, exact coefficients | **100%** (39.3°) | **0%** (2.0°) |
+
+Across three topologies with the guard enforced
+(`python control_topologies.py`):
+
+| topology | non-dominant poles | accurate model | parasitic-blind |
 |---|---|---|---|
-| textbook two-stage Miller (`w_p2 = G_2/C_L`) | enforced | **100%** (14/14) | 24.0° |
-| careful hand derivation | enforced | **0%** (0/14) | 2.9° |
-| engine pole-ratio, exact coefficients | enforced | **0%** (0/14) | 2.0° |
+| MZC | real | 17% (2.1°) | **100%** (45.8°) |
+| NMC | **complex pair** | **100%** (125.6°) | **100%** (130.6°) |
+| NMCF | **complex pair** | 0% (26.1°) | **100%** (124.0°) |
 
-A textbook hand derivation fails *every time* — worse than the LLM. All three had
-a guard enforced at the same margin, so enforcement alone is not what separates
-them:
+> **Unenforced, every closed-form model fails 100% of the time — however it was
+> derived, including from exact coefficients. Enforcement fixes that only when
+> the guard is written over a quantity that is itself accurate.**
 
-> **The validity condition must be expressed in a quantity that is itself
-> accurate. Enforcing a guard written over a bad pole estimate is worse than
-> useless — the optimizer is steered by a constraint pointing the wrong way. An
-> engine that checks designs against the exact transfer function is what makes
-> that detectable.**
+And exact algebra is not enough on its own: the NMC "accurate" model is built
+from exact coefficients, yet fails every time by 125°, because `p_k = b_(k-1)/b_k`
+assumes widely separated *real* poles and NMC's are a complex pair. Perfect
+algebra plus an unchecked approximation still yields a wrong design; only the
+exact-transfer-function check catches it.
 
-De-correlated to one independent observation per run, the live rate is 78%
+De-correlated to one independent observation per run, the live LLM rate is 78%
 (7/9), 95% interval 45–94% — unambiguous as an effect, imprecise as a number.
 
 This does not depend on the model's prior knowledge, the prompt, or on LLMs

@@ -68,18 +68,63 @@ it actively seeks where that model is most wrong. One design claims
 The mechanism above has nothing to do with who wrote the model, so the same
 optimizer was run against two models no LLM touched:
 
-| model | validity guard | false-success | PM error, median |
-|---|---|---|---|
-| textbook two-stage Miller (`w_p2 = G_2/C_L`) | enforced | **100%** (14/14) | 24.0° |
-| careful hand derivation (keeps `C_prs1`, feedforward zero) | enforced | **0%** (0/14) | 2.9° |
-| engine pole-ratio, exact coefficients (best case) | enforced | **0%** (0/14) | 2.0° |
+**MZC, three models × guard on/off** (`control_textbook.py`), false-success with
+median PM error:
+
+| model | no guard | guard enforced |
+|---|---|---|
+| textbook two-stage Miller (`w_p2 = G_2/C_L`) | **100%** (21.3°) | **100%** (24.0°) |
+| careful hand derivation | **100%** (14.6°) | **0%** (2.9°) |
+| engine pole-ratio, exact coefficients | **100%** (39.3°) | **0%** (2.0°) |
 
 The third model is built by the engine, not by hand: take the *exact*
 coefficients and apply the one approximation every textbook makes — widely
 separated poles, `p_k = b_(k-1)/b_k`. Nothing in it can be a transcription
-mistake, and it is strictly more accurate than anything written from memory. It
-is included because a hand-written control carries the risk of measuring the
-author's error rather than the phenomenon.
+mistake of mine, which matters because a hand-written control risks measuring
+the author's error rather than the phenomenon.
+
+Two things fall straight out of that table:
+
+1. **Unenforced, every closed-form model fails 100% of the time** — however it
+   was derived, including from exact coefficients. The optimizer will find the
+   corner of any approximation it is not stopped from reaching.
+2. **Enforcement fixes it only when the guard is written over an accurate
+   quantity.** The textbook model's guard uses `w_p2 = G_2/C_L`, ignoring
+   `C_prs1`; enforcing it changes nothing (100% either way) because the
+   optimizer is steered by a constraint pointing the wrong way.
+
+### Generality: three topologies (`control_topologies.py`)
+
+Both models here are engine-built, so no hand derivation is involved:
+*accurate* is the pole-ratio approximation on the exact coefficients;
+*parasitic-blind* is the same approximation on coefficients derived from the
+netlist with the `Cprs_*` elements deleted — mechanically what the textbook
+model did by hand. Guard enforced in both, scored against the full exact TF:
+
+| topology | order | non-dominant poles | accurate | parasitic-blind |
+|---|---|---|---|---|
+| MZC | 2 | real | 17% (2.1°) | **100%** (45.8°) |
+| NMC | 3 | **complex pair** | **100%** (125.6°) | **100%** (130.6°) |
+| NMCF | 3 | **complex pair** | 0% (26.1°) | **100%** (124.0°) |
+
+**Parasitic-blind fails 100% on all three.** The finding is not
+topology-specific.
+
+**And exact algebra does not save you.** The NMC *accurate* model is built from
+exact coefficients — no derivation error is possible in it — and still fails
+every time, by 125°. The reason is that `p_k = b_(k-1)/b_k` assumes widely
+separated *real* poles, and NMC's non-dominant poles are a complex conjugate
+pair (verified: MZC has 0 complex roots, NMC and NMCF have 2 each). The
+approximation is invalid there and nothing in the model says so. This is
+precisely the case White-Op's own step-5 prompt warns about — *"complex
+conjugate pole pairs are common and should be expressed in appropriate form. Do
+not assume poles are always real"* — and it is the strongest form of the claim:
+perfect algebra plus an unchecked approximation still produces a design that is
+wrong by 125°, and only a check against the exact transfer function catches it.
+
+NMCF's 0% is **not** evidence its model is trustworthy: the median PM error is
+still 26°. It errs in a direction that happens to leave the design inside spec.
+Low false-success and a faithful model are different properties.
 
 So the finding is **not** "LLM-derived algebra is untrustworthy". A textbook
 hand-derived model fails *every single time* — worse than the LLM — while both a
@@ -112,14 +157,20 @@ function is what makes that failure detectable at all. That claim does not
 depend on the model's prior knowledge, the acceptance criterion, the prompt arm,
 or on LLMs being sloppy, and a more capable model does not erode it.
 
-### Unexplained, and not relied upon
+### Resolved: the "unexplained" no-guard rows were my bug
 
-With the guard *not* enforced, **all three** models produced no design the model
-itself accepted across 14 starts. The consistency across three unrelated models
-suggests something systematic rather than random — most likely numerical, since
-the PM expression takes `atan` of very large ratios as `C_m` shrinks — but it was
-not investigated. No conclusion is drawn from the no-guard rows; the comparison
-rests only on the guard-enforced ones.
+Earlier drafts recorded that the no-guard configurations produced *no design the
+model itself accepted*, and guessed at a numerical cause. That was wrong, and the
+guess was lazy. The cause is a strict comparison: the optimizer drives to the
+boundary of whatever constrains it, so a spec-limited design comes back at
+`PM = 45` minus a rounding error, and `45.0 <= 44.9999…` is false. The model's
+own optimum was being rejected as not meeting the model's own spec.
+
+Exactly the same class of bug as the one fixed for predicates (`SOLVER_TOL`); I
+simply never applied it here. With a tolerance, those rows populate — and they
+turn out to carry the single most important result in the table, that *every*
+model fails 100% unenforced. Guessing "probably numerical" and moving on nearly
+cost the main finding.
 
 ### Independence check
 

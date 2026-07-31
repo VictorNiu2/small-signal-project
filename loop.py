@@ -69,8 +69,10 @@ def exact_metrics(exact: sp.Expr, params: Dict[str, float],
         gbw = 10 ** (x0 + t * (x1 - x0))
         pm = 180.0 + math.degrees(phase[i - 1] + t * (phase[i] - phase[i - 1]))
 
+    # Power sums every transconductance in the topology, not MZC's three.
+    g_sum = sum(v for k, v in params.items() if k.startswith("G"))
     return {"Gain_dB": gain_db, "GBW_Hz": gbw, "PM_deg": pm,
-            "Power_uW": 0.09 * (params["G_1"] + params["G_2"] + params["G_f"]) * 1e6}
+            "Power_uW": 0.09 * g_sum * 1e6}
 
 
 def specs_met(m: Dict[str, float], spec: Spec) -> Tuple[bool, List[str]]:
