@@ -191,6 +191,26 @@ was not inflating it. But n = 9 makes the interval wide: the effect is
 unambiguous — the lower bound is still 45% — while the precision is poor. Quote
 it as "most", not as a number.
 
+### Constraint conditioning — documented but never implemented
+
+`program.py`'s docstring claimed promoted predicates entered in "scale-free
+ratio form" `lhs/rhs >= margin`. They do not; the code has always used
+`lhs >= margin*rhs`. Algebraically equivalent for positive `rhs`, numerically
+not — the product form hands IPOPT both sides at native magnitude, and a
+condition like `(G_2*C_m)**2 >= 4*g_o1*g_o2*C_L*(C_m+C_prs1)` sits near 1e-32
+on both sides.
+
+The documentation is now corrected to describe what the code does. The results
+are unaffected in the sense that solves converged and enforced guards worked
+(0% against 100%), but **some runs reported as `infeasible` and attributed to
+over-constraint may partly be conditioning** — a constraint at 1e-32 is exactly
+what makes IPOPT report no solution. Switching to the ratio form and re-running
+would separate the two explanations. Not done.
+
+Worth noting how this was found: it only surfaced because a question about the
+enforcement mechanism prompted reading the code rather than the docstring. A
+comment asserting a numerical property is not evidence the property exists.
+
 ### Remaining caveats
 
 - The live LLM rate rests on 9 independent runs (95% interval 45–94%). The

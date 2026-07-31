@@ -6,9 +6,22 @@ pattern. Changed: the metric formulas and the extra constraints are no longer
 hardcoded -- they come from the LLM's proposal and from whichever predicates the
 loop has promoted so far.
 
-Predicates enter as `lhs/rhs >= margin` rather than `lhs - margin*rhs >= 0`.
-The ratio form is scale-free, which matters when a condition like
-`(G_2*C_m)**2 >= 4*g_o1*g_o2*C_L*(C_m+C_prs1)` has both sides around 1e-32.
+Predicates enter as `lhs >= margin*rhs`, evaluated at the native magnitude of
+each side.
+
+KNOWN LIMITATION, not yet addressed. Earlier revisions of this docstring claimed
+a scale-free ratio form, `lhs/rhs >= margin`. That was never implemented -- see
+the `m.Equation` call below. The two are algebraically equivalent for positive
+`rhs` but not numerically: the product form hands IPOPT both sides at whatever
+magnitude they naturally have, and a condition like
+`(G_2*C_m)**2 >= 4*g_o1*g_o2*C_L*(C_m+C_prs1)` sits around 1e-32 on both sides.
+
+Results obtained so far are unaffected in the sense that solves converged and
+the enforced guards demonstrably worked (0% against 100% undetected spec
+violations). But some runs that were reported as `infeasible`, and attributed to
+over-constraint, may in part be conditioning: a constraint at 1e-32 is exactly
+what makes IPOPT report no solution. Switching to the ratio form and re-running
+would separate the two explanations.
 """
 
 from __future__ import annotations
@@ -203,8 +216,13 @@ def _one_start(metrics, promoted, spec, consts, seed, variables=None):
     m.Equation(pm <= spec.pm_deg_max)
     m.Equation(power <= spec.power_uw_max)
 
-    # Promoted predicates, in scale-free ratio form, at the margin currently
-    # ENFORCED rather than the one the model asked for. See Predicate.
+    # Promoted predicates, as hard inequalities at the margin currently ENFORCED
+    # rather than the one the model asked for (see Predicate). This removes the
+    # region where the approximation breaks from the feasible set outright --
+    # the optimizer is not warned or penalised, it simply cannot go there.
+    #
+    # Product form, at each side's native magnitude. See the module docstring
+    # for why a ratio form would condition better and why that is still open.
     for p in promoted:
         lhs = _to_gekko(p.lhs, m, gvars, consts)
         rhs = _to_gekko(p.rhs, m, gvars, consts)
