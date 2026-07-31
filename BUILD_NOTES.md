@@ -70,19 +70,35 @@ optimizer was run against two models no LLM touched:
 
 | model | validity guard | false-success | PM error, median |
 |---|---|---|---|
-| textbook two-stage Miller | enforced | **100%** (14/14) | 24.0° |
+| textbook two-stage Miller (`w_p2 = G_2/C_L`) | enforced | **100%** (14/14) | 24.0° |
 | careful hand derivation (keeps `C_prs1`, feedforward zero) | enforced | **0%** (0/14) | 2.9° |
+| engine pole-ratio, exact coefficients (best case) | enforced | **0%** (0/14) | 2.0° |
+
+The third model is built by the engine, not by hand: take the *exact*
+coefficients and apply the one approximation every textbook makes — widely
+separated poles, `p_k = b_(k-1)/b_k`. Nothing in it can be a transcription
+mistake, and it is strictly more accurate than anything written from memory. It
+is included because a hand-written control carries the risk of measuring the
+author's error rather than the phenomenon.
 
 So the finding is **not** "LLM-derived algebra is untrustworthy". A textbook
-hand-derived model fails *every single time* — worse than the LLM — while a
-careful hand derivation with its guard enforced never fails.
+hand-derived model fails *every single time* — worse than the LLM — while both a
+careful hand derivation and the engine's own best-case model never fail.
 
-What separates them is **fidelity of the approximation, and whether its validity
-condition is expressed in a quantity that is actually right**. The textbook
-model's guard is written over `w_p2 = G_2/C_L`, which ignores `C_prs1`; enforcing
-a condition on the wrong quantity buys nothing, which is the same failure the
-first live run diagnosed in its own words. The careful model's guard is written
-over a pole estimate that holds, and it works.
+With three models the separating variable is visible, and it is narrower than
+"correct and enforced":
+
+> **The validity condition must be expressed in a quantity that is itself
+> accurate. Enforcing a guard written over a bad pole estimate is worse than
+> useless.**
+
+All three models had a guard enforced at the same 2× margin. The two whose
+`w_p2` is accurate scored 0%. The one whose `w_p2 = G_2/C_L` ignores `C_prs1`
+scored 100% — worse than the LLM's 76%, because the optimizer is *steered* by a
+constraint that points the wrong way. That is the same failure the first live
+run diagnosed in its own words: *"the ideal non-dominant pole `G_2/C_L` is
+optimistic"*. The LLM runs land at 76% because their models frequently use
+exactly that optimistic estimate.
 
 The live LLM runs at 76% sit between the two controls, which is what one would
 expect: the models were often reasonable, the guards frequently absent or
@@ -98,17 +114,37 @@ or on LLMs being sloppy, and a more capable model does not erode it.
 
 ### Unexplained, and not relied upon
 
-With the guard *not* enforced, both hand-written models produced no design that
-the model itself accepted across 14 starts. That is likely numerical — the PM
-expression takes `atan` of very large ratios as `C_m` shrinks — but it was not
-investigated, so no conclusion is drawn from the no-guard rows. The comparison
-above rests only on the guard-enforced rows.
+With the guard *not* enforced, **all three** models produced no design the model
+itself accepted across 14 starts. The consistency across three unrelated models
+suggests something systematic rather than random — most likely numerical, since
+the PM expression takes `atan` of very large ratios as `C_m` shrinks — but it was
+not investigated. No conclusion is drawn from the no-guard rows; the comparison
+rests only on the guard-enforced ones.
 
-### Caveats
+### Independence check
 
-- 34 live points come from 12 runs, so points within a run are correlated; this
-  is not 34 independent trials.
-- The control uses 14 solver seeds per configuration on one topology.
+Points within a run are correlated (same approximation set, re-solved), so the
+34-point figure overstates the sample. White-Op mode stops at the first design
+its own formulas call good, so that point, once per run, is the independent
+unit:
+
+| | |
+|---|---|
+| live runs reaching a self-declared success | 9 |
+| ...of which the exact TF says MISS | **7** |
+| false-success rate | **78%** (7/9) |
+| 95% interval (Wilson) | **45% – 94%** |
+
+The point estimate is unchanged by de-correlating (78% vs 76%), so correlation
+was not inflating it. But n = 9 makes the interval wide: the effect is
+unambiguous — the lower bound is still 45% — while the precision is poor. Quote
+it as "most", not as a number.
+
+### Remaining caveats
+
+- One topology (MZC). The control is 14 solver seeds per configuration.
+- Extending the control to a 3rd-order topology needs `program.py`'s variable
+  set generalised — it currently hardcodes MZC's seven design variables.
 
 ## Superseded framing: without the engine check, 48% of accepted designs are wrong
 

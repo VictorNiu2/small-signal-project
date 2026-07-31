@@ -19,6 +19,7 @@ solved point.
 
 from __future__ import annotations
 
+import math
 import re
 import sys
 from pathlib import Path
@@ -90,6 +91,23 @@ def _is_live(run_dir: Path) -> Optional[bool]:
         return None
 
 
+def first_self_declared_success(rows):
+    """One observation per run: the design White-Op mode would actually ship.
+
+    Points within a run are correlated -- the same approximation set, re-solved --
+    so pooling all of them overstates the sample. White-Op mode stops at the
+    first design its own formulas call good, so that point, once per run, is the
+    independent unit: would this run have shipped something wrong?
+    """
+    per_run: Dict[str, Tuple[Dict[str, float], Dict[str, float]]] = {}
+    for run, ap, ex in rows:
+        if run in per_run:
+            continue
+        if meets(ap):
+            per_run[run] = (ap, ex)
+    return [(r, a, e) for r, (a, e) in per_run.items()]
+
+
 def report(rows, label: str) -> None:
     print(f"=== {label}: {len(rows)} solved design point(s) ===")
     if not rows:
@@ -136,9 +154,28 @@ def main() -> int:
     print(f"  live LLM runs: {n_live}   replay-fixture runs: {n_replay}\n")
 
     # The headline number should stand on live runs alone.
-    report(live_rows, "LIVE LLM RUNS ONLY")
+    report(live_rows, "LIVE LLM RUNS ONLY (all points, correlated within a run)")
     report(replay_rows, "replay-fixture runs")
     report(rows, "all runs combined")
+
+    # One independent observation per run.
+    per_run = first_self_declared_success(live_rows)
+    bad = [t for t in per_run if not meets(t[2])]
+    print("=== LIVE, ONE POINT PER RUN (independent) ===")
+    print(f"  runs that reached a self-declared success: {len(per_run)}")
+    if per_run:
+        print(f"  ...of which the exact TF says MISS       : {len(bad)}")
+        print(f"  FALSE-SUCCESS RATE                       : "
+              f"{100.0*len(bad)/len(per_run):.0f}%  ({len(bad)}/{len(per_run)})")
+        # Wilson 95% interval, so a small n is not read as precision.
+        n, p = len(per_run), len(bad) / len(per_run)
+        z = 1.96
+        d = 1 + z * z / n
+        c = (p + z * z / (2 * n)) / d
+        h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+        print(f"  95% interval (Wilson)                    : "
+              f"{100*max(0,c-h):.0f}% - {100*min(1,c+h):.0f}%")
+    print()
 
     if not rows:
         return 1

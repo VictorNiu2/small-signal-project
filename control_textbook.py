@@ -36,6 +36,7 @@ from paths import netlist  # noqa: E402
 from predicate import Predicate  # noqa: E402
 from program import Spec, solve  # noqa: E402
 from proposer import CONSTANTS  # noqa: E402
+from quantities import derive_quantities  # noqa: E402
 
 S = sp.Symbol("s")
 G_1, G_2, G_f, A_1, A_2, A_f, C_m = sp.symbols("G_1 G_2 G_f A_1 A_2 A_f C_m")
@@ -69,6 +70,33 @@ CAREFUL = {
     "PM_deg": 90 - sp.atan(w_gbw / B_w_p2) * DEG + sp.atan(w_gbw / B_w_z) * DEG,
     "Power_uW": POWER,
 }
+
+def pole_ratio_model(num, den, svar):
+    """Model C: the best-case closed-form model, built by the engine itself.
+
+    No hand derivation at all. Take the EXACT coefficients and apply the one
+    approximation every textbook makes -- widely separated poles, so
+    p_k = b_(k-1)/b_k -- then read the metrics off those. Nothing here can be a
+    transcription mistake of mine, and it is strictly more accurate than any
+    model written from memory, since the coefficients are exact.
+
+    If the optimizer still exploits this one, the claim is not about sloppy
+    derivation at any level. It is about the approximation itself being a
+    surface the optimizer can push against.
+    """
+    q = derive_quantities(num, den, svar,
+                          extra={"C_prs1": G_2 / omega_t})
+    w1, w2 = q["w_p1"], q["w_p2"]
+    wg, wz = q["w_GBW"], q["w_z1"]
+    # atan of a signed zero handles LHP (lead) and RHP (lag) without a branch.
+    metrics = {
+        "Gain_dB": 20 * sp.log(q["DC_gain"]) / sp.log(10),
+        "GBW_Hz": wg / (2 * sp.pi),
+        "PM_deg": 90 - sp.atan(wg / w2) * DEG + sp.atan(wg / wz) * DEG,
+        "Power_uW": POWER,
+    }
+    return metrics, w2
+
 
 MODELS = [
     ("textbook two-stage Miller", TEXTBOOK, A_w_p2),
@@ -117,8 +145,14 @@ def main() -> int:
     spec = Spec()
 
     print("Same optimizer, same specs, same scoring as whiteop_mode.py.")
-    print("For reference, live LLM runs scored 76% false-success (26/34).\n")
-    for name, metrics, w_p2 in MODELS:
+    print("For reference, live LLM runs scored 76% false-success (26/34),")
+    print("or 78% (7/9) counting one independent point per run.\n")
+
+    models = list(MODELS)
+    pr_metrics, pr_w_p2 = pole_ratio_model(num, den, s_raw)
+    models.append(("engine pole-ratio (best case)", pr_metrics, pr_w_p2))
+
+    for name, metrics, w_p2 in models:
         for guard in (False, True):
             run(name, metrics, w_p2, guard, exact, spec)
     print("\n  A high rate WITHOUT the guard and a low rate WITH it means the")

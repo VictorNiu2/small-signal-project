@@ -30,21 +30,24 @@ design claims `PM = 45.0°` — exactly the spec floor — against an actual 23.
 
 The same optimizer, against two models no LLM touched:
 
-| model | validity guard | false-success |
-|---|---|---|
-| textbook two-stage Miller | enforced | **100%** (14/14) |
-| careful hand derivation | enforced | **0%** (0/14) |
+| model | validity guard | false-success | PM error |
+|---|---|---|---|
+| textbook two-stage Miller (`w_p2 = G_2/C_L`) | enforced | **100%** (14/14) | 24.0° |
+| careful hand derivation | enforced | **0%** (0/14) | 2.9° |
+| engine pole-ratio, exact coefficients | enforced | **0%** (0/14) | 2.0° |
 
-A textbook hand derivation fails *every time* — worse than the LLM. A careful one
-never fails. What separates them is whether the validity condition is expressed
-in a quantity that is actually right: the textbook guard is written over
-`w_p2 = G_2/C_L`, which ignores `C_prs1`, and enforcing a condition on the wrong
-quantity buys nothing.
+A textbook hand derivation fails *every time* — worse than the LLM. All three had
+a guard enforced at the same margin, so enforcement alone is not what separates
+them:
 
-> **Any closed-form model — human or machine — gets exploited by an optimizer
-> unless its validity conditions are both correct and enforced. An engine that
-> checks designs against the exact transfer function is what makes that failure
-> detectable.**
+> **The validity condition must be expressed in a quantity that is itself
+> accurate. Enforcing a guard written over a bad pole estimate is worse than
+> useless — the optimizer is steered by a constraint pointing the wrong way. An
+> engine that checks designs against the exact transfer function is what makes
+> that detectable.**
+
+De-correlated to one independent observation per run, the live rate is 78%
+(7/9), 95% interval 45–94% — unambiguous as an effect, imprecise as a number.
 
 This does not depend on the model's prior knowledge, the prompt, or on LLMs
 being sloppy, and a more capable model does not erode it.
