@@ -25,6 +25,7 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import sympy as sp
+from scipy.optimize import brentq
 
 from acceptance import assess
 from derive import raw_tf
@@ -66,10 +67,24 @@ def exact_metrics(exact: sp.Expr, params: Dict[str, float],
     if below.size and below[0] > 0:
         i = below[0]
         x0, x1 = math.log10(freqs[i - 1]), math.log10(freqs[i])
-        y0, y1 = math.log10(mag[i - 1]), math.log10(mag[i])
-        t = 0.0 if y1 == y0 else -y0 / (y1 - y0)
-        gbw = 10 ** (x0 + t * (x1 - x0))
-        pm = 180.0 + math.degrees(phase[i - 1] + t * (phase[i] - phase[i - 1]))
+
+        def log_magnitude(log_frequency: float) -> float:
+            h = complex(fn(2j * np.pi * 10 ** log_frequency, *args))
+            return math.log(max(abs(h), 1e-300))
+
+        try:
+            crossing = brentq(log_magnitude, x0, x1, xtol=1e-12)
+            gbw = 10 ** crossing
+            h_cross = complex(fn(2j * np.pi * gbw, *args))
+            raw_phase = np.angle(h_cross) - np.angle(dc)
+            # Match the root's principal phase to the unwrapped branch used by
+            # the sampled response. Interpolating PM itself can be inaccurate
+            # near a sharp second-pole transition.
+            phase_cross = raw_phase + 2 * np.pi * round(
+                (phase[i - 1] - raw_phase) / (2 * np.pi))
+            pm = 180.0 + math.degrees(phase_cross)
+        except (ValueError, RuntimeError, OverflowError, ZeroDivisionError):
+            pass
 
     # Power sums every transconductance in the topology, not MZC's three.
     g_sum = sum(v for k, v in params.items() if k.startswith("G"))

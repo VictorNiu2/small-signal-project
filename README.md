@@ -158,6 +158,8 @@ write predicate algebra either — it references engine-derived named quantities
 
 The default verification draw is 200 usable random points in the claimed regime,
 plus feasible design-boundary probes.
+Predicates and metric formulas may depend only on design variables and fixed
+constants; invalid or unevaluable conditions are rejected rather than skipped.
 Formula fidelity must also be checked on at least 20 points that the submitted
 formulas themselves say meet all four specs. Formula disagreements outside that
 selectable subset are reported but do not reject the proposal. A chosen design
@@ -165,6 +167,8 @@ is checked again once its predicates hold. Selectable verification points also
 seed half the solver starts. A failed numerical solve is reported separately
 from a proved infeasible constant metric formula. The optimizer's translated
 metric values and promoted constraints are rechecked at every returned design.
+The final unity-gain crossing is refined as a root of the netlist-derived
+frequency response, and phase margin is evaluated at that crossing.
 
 The named `w_GBW = a_0/b_1` and `w_p2 = b_1/b_2` values are coefficient-ratio
 estimates. The acceptance guard tests separation of these estimates and reports
@@ -190,6 +194,8 @@ between solver failure, predicate violation, over-constraint, and harness bugs.
   across all nine `tcasi2000` netlists — exact symbolic agreement
 - tests, including positive **and** negative controls for the acceptance
   criterion so it cannot pass vacuously
+- an analytic unity-crossing check and a full saved-proposal replay that exercises
+  parsing, verification, sizing, predicate promotion, and the exact spec check
 
 Two traps are handled and pinned by tests: Lcapy's VCCS sign is inverted
 relative to SPICE, and SPICE expression precedence is strictly left-to-right
@@ -216,9 +222,10 @@ live-loop outcomes were produced before the additional metric-formula and
 sample-count checks. They are not results of the current loop. The original
 run archive is needed to audit the published live-run rate.
 
-**Current live check.** In ten new neutral-prompt `gpt-5.5` runs, a verified
+**Recorded live check, before the optimizer fix.** In ten neutral-prompt `gpt-5.5` runs, a verified
 separating guard appeared after feedback in 5/10; one run converged, without
-such a guard. No run achieved both. Per-run outcomes and settings are in
+such a guard. No run achieved both. These rates are pending a fresh run with the
+corrected phase calculation. Per-run outcomes and settings are in
 [LIVE_RUNS.md](LIVE_RUNS.md).
 
 **Open.** The original 30-run archive remains unavailable. Everything is

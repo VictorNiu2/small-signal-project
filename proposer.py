@@ -20,6 +20,7 @@ Backends
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import textwrap
@@ -86,6 +87,15 @@ def _sym(text: str, extra: Optional[Dict[str, sp.Expr]] = None) -> sp.Expr:
     if unknown:
         raise ProposalError(f"expression {text!r} uses unknown symbols {sorted(unknown)}")
     return e
+
+
+def _require_design_expression(expr: sp.Expr, label: str) -> sp.Expr:
+    """Metrics and predicates must be functions of design values, not frequency."""
+    permitted = set(DESIGN_VARS) | set(CONSTANTS)
+    unexpected = {symbol.name for symbol in expr.free_symbols} - permitted
+    if unexpected:
+        raise ProposalError(f"{label} uses non-design symbols {sorted(unexpected)}")
+    return expr
 
 
 @dataclass
@@ -290,7 +300,8 @@ def parse_proposal(raw: str, iteration: int = 0, source: str = "llm",
         if k not in data["metrics"]:
             raise ProposalError(f"missing metric formula {k!r}")
         formula = _sym(data["metrics"][k], quantities)
-        metrics[k] = formula.subs(qsub) if qsub else formula
+        metrics[k] = _require_design_expression(
+            formula.subs(qsub) if qsub else formula, f"metric {k}")
 
     preds = []
     for i, p in enumerate(data["predicates"]):
@@ -299,16 +310,28 @@ def parse_proposal(raw: str, iteration: int = 0, source: str = "llm",
                 raise ProposalError(f"predicate {i} missing {key!r}")
         lhs_w = _sym(p["lhs"], quantities)
         rhs_w = _sym(p["rhs"], quantities)
+        try:
+            margin = float(p.get("margin", 1.0))
+        except (TypeError, ValueError) as exc:
+            raise ProposalError(f"predicate {i} has a non-numeric margin") from exc
+        if not math.isfinite(margin) or margin <= 0:
+            raise ProposalError(f"predicate {i} needs a finite positive margin")
+        lhs = _require_design_expression(
+            sp.together(lhs_w.subs(qsub)) if qsub else lhs_w,
+            f"predicate {i} lhs")
+        rhs = _require_design_expression(
+            sp.together(rhs_w.subs(qsub)) if qsub else rhs_w,
+            f"predicate {i} rhs")
         preds.append(
             Predicate(
                 id=str(p["id"]),
                 text=str(p["text"]),
-                lhs=sp.together(lhs_w.subs(qsub)) if qsub else lhs_w,
-                rhs=sp.together(rhs_w.subs(qsub)) if qsub else rhs_w,
-                margin=float(p.get("margin", 1.0)),
+                lhs=lhs,
+                rhs=rhs,
+                margin=margin,
                 origin=str(p.get("origin", "")),
                 proposed_at=iteration,
-                as_written=f"{lhs_w} >= {float(p.get('margin', 1.0)):g}*({rhs_w})",
+                as_written=f"{lhs_w} >= {margin:g}*({rhs_w})",
             )
         )
     if not preds:

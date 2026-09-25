@@ -1,5 +1,13 @@
 # Approximation-tracking design loop — build notes
 
+> **Pipeline validation update (2026-09-24).** The optimizer now preserves the
+> phase quadrant for `atan2`, scales promoted inequalities, and distinguishes
+> failed numerical searches from proved constant-formula infeasibility. The
+> verifier rejects unevaluable predicates, and the final unity crossing is
+> refined numerically. The saved seed-0 proposal converges in a full offline
+> replay; see [LIVE_RUNS.md](LIVE_RUNS.md). The ten-run rates below were measured
+> before the optimizer correction and need a fresh live run.
+
 > **Review update (2026-09-24).** The verification gate now checks submitted
 > metric formulas against the simplified transfer function's response at designs
 > its own formulas call spec-feasible, requires enough usable samples, and
@@ -205,7 +213,11 @@ was not inflating it. But n = 9 makes the interval wide: the effect is
 unambiguous — the lower bound is still 45% — while the precision is poor. Quote
 it as "most", not as a number.
 
-### Constraint conditioning — documented but never implemented
+### Constraint conditioning — historical finding, fixed in the current solver
+
+The following paragraphs describe the pre-fix solver. The current solver
+normalizes each promoted inequality by a positive scale from the initial
+design point and checks it again at the returned design.
 
 `program.py`'s docstring claimed promoted predicates entered in "scale-free
 ratio form" `lhs/rhs >= margin`. They do not; the code has always used
@@ -748,10 +760,10 @@ which is worth noting given the whole point is not confusing failure causes.
   and surfaced, with the retained predicate winning.
 - **One promotion at a time** — `Ledger.next_promotion` returns the single
   smallest-slack violation.
-- **Three failure causes kept distinct** — local minimum (re-run multi-start with
-  fresh seeds before concluding), predicate violation (promote), genuine
-  infeasibility (report, never silently relax). Plus a fourth now separated out:
-  a bug in the harness.
+- **Failure causes kept distinct** — local minimum (re-run multi-start with
+  fresh seeds), predicate violation (promote), numerical solver failure (report
+  without an infeasibility claim), and a demonstrably infeasible constant metric
+  formula. Harness bugs propagate rather than becoming design conclusions.
 
   Normal runs only ever exercise the *predicate violation* branch, so the rest
   are covered directly in `tests/test_diagnosis.py`: conflict surfacing, id

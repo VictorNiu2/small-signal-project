@@ -61,7 +61,10 @@ def _predicate_mask(
     for p in predicates:
         free = {x.name for x in (p.lhs.free_symbols | p.rhs.free_symbols)}
         if not free <= known:
-            continue                      # not evaluable here; not evidence
+            # An unevaluable condition cannot define a verified regime. In
+            # particular, silently skipping an s-dependent predicate would
+            # admit designs whose claimed validity condition was never checked.
+            return np.zeros(n, dtype=bool)
         fl = sp.lambdify(syms, p.lhs, modules="numpy")
         fr = sp.lambdify(syms, p.rhs, modules="numpy")
         with np.errstate(all="ignore"):

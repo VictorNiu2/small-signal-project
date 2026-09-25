@@ -76,3 +76,5 @@ python run_loop.py --proposer replay --replay replay/live_seed0_phase_quadrant.j
 
 This replays one saved proposal as iteration 1; it does not reconstruct the
 original ten-run sequence or establish a new cohort success rate.
+The replay is also a full-pipeline regression test in
+`tests/test_pipeline_validation.py`.
