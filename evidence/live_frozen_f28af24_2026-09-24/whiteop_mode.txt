@@ -1,0 +1,42 @@
+24 solved design point(s) across 12 run(s)
+  live LLM runs: 12   replay-fixture runs: 0
+
+=== LIVE LLM RUNS ONLY (all points, correlated within a run): 24 solved design point(s) ===
+  LLM's own formulas call GOOD  : 24
+    exact TF agrees             : 18
+    exact TF disagrees          : 6
+  approximate bad, exact good   : 0
+  FALSE-SUCCESS RATE            : 25%  (6/24)
+  PM error (deg): median 6.78  max 39.34
+
+=== replay-fixture runs: 0 solved design point(s) ===
+  (none)
+
+=== all runs combined: 24 solved design point(s) ===
+  LLM's own formulas call GOOD  : 24
+    exact TF agrees             : 18
+    exact TF disagrees          : 6
+  approximate bad, exact good   : 0
+  FALSE-SUCCESS RATE            : 25%  (6/24)
+  PM error (deg): median 6.78  max 39.34
+
+=== LIVE, ONE POINT PER RUN (independent) ===
+  runs that reached a self-declared success: 9
+  ...of which the exact TF says MISS       : 6
+  FALSE-SUCCESS RATE                       : 67%  (6/9)
+  95% interval (Wilson)                    : 35% - 88%
+
+  worst case:
+    run seed_0
+    Gain_dB   claimed        74.8204   actual        74.8204
+    GBW_Hz    claimed    4.22557e+08   actual    2.09593e+07
+    PM_deg    claimed             45   actual         5.6643
+    Power_uW  claimed        61.0403   actual        61.0403
+
+    For comparison, White-Op's published MZC iteration 1 claimed
+    PM 64.42 deg and GBW 377.6 MHz; the exact values are 6.14 deg
+    and 8.51 MHz.
+
+  approximate-vs-exact error over all 24 points:
+    PM  (deg): median 6.78   p90 39.34   max 39.34
+    GBW (rel): median 0.261   p90 19.162   max 19.162

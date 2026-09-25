@@ -1,0 +1,36 @@
+{
+  "reasoning": "No coefficient terms are dropped. The exact symbolic result is already a first-order numerator over a second-order denominator, and the previous verification feedback shows that lower-order engineering shortcuts such as using G_1/C_m or coefficient-ratio GBW can give large GBW and PM errors in the claimed-valid region. Therefore the safe simplified macromodel is the unexpanded coefficient form itself: keep a_0, a_1, b_0, b_1, and b_2 as exact named coefficients, and compute unity crossing and phase margin from that quadratic magnitude equation. The predicates below are domain/spec-regime checks for the closed-form unity-crossing metric; no algebraic term-drop predicate is needed because no term is dropped.",
+  "simplified_tf": "(a_0 + a_1*s)/(b_0 + b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "gain_target_region",
+      "text": "Operate in the intended high-gain region; this also guarantees the DC magnitude is comfortably above unity so a unity-gain crossing exists for the closed-form GBW and PM formulas.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 1000,
+      "origin": "metric-domain check, not a dropped term"
+    },
+    {
+      "id": "unity_quadratic_real",
+      "text": "The closed-form unity-frequency expression uses the positive real root of the exact magnitude-squared quadratic in omega**2.",
+      "lhs": "(b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "metric-domain check, not a dropped term"
+    },
+    {
+      "id": "positive_power_budget",
+      "text": "Use positive conductances in the power model and remain inside the stated power target.",
+      "lhs": "250",
+      "rhs": "0.09*(G_1 + G_2 + G_f)*1e6",
+      "margin": 1,
+      "origin": "specification check, not a dropped term"
+    }
+  ]
+}

@@ -2,8 +2,9 @@ import sys, time, sympy as sp, warnings; warnings.filterwarnings('ignore')
 from lcapy import Circuit
 from netlist import parse
 
-def raw_tf(path, inp='NodeInput', out='NodeOutput', gnd='NodeGround'):
-    net, derived = parse(path)
+def raw_tf(path, inp='NodeInput', out='NodeOutput', gnd='NodeGround',
+           element_overrides=None):
+    net, derived = parse(path, element_overrides=element_overrides)
     net = ("Vsrc %s %s {Vs}\n" % (inp, gnd)) + net
     net = net.replace(gnd, '0')
     t0 = time.time()

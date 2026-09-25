@@ -1,0 +1,36 @@
+{
+  "reasoning": "After the infeasibility seen with the previous fully-expanded unity-crossing formulas, I am not dropping any coefficient-level terms and I am not using hand-expanded algebra. The transfer function is kept in named-coefficient canonical form. The only engineering approximation is the usual dominant-slope unity-crossing estimate: the unity frequency is taken as w_GBW = a_0/b_1, valid when, at that frequency, the denominator is dominated by its b_1*s term and the numerator is dominated by a_0. Phase margin is then evaluated from the retained second-order denominator and retained signed numerator zero at omega = w_GBW, avoiding the earlier branch-heavy radical expression. This keeps the zero sign, including possible RHP-zero phase loss, and admits feasible designs while remaining checkable.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/(1 + s/w_p1 + s**2/(w_p1*w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180*(pi + atan2(a_1*w_GBW, a_0) - atan2(b_1*w_GBW, b_0 - b_2*w_GBW**2))/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "gbw_den_b1_dominates",
+      "text": "At the unity estimate, the denominator magnitude is dominated by the b_1*s term, so the unity crossing may be approximated by a_0/(b_1*omega) = 1.",
+      "lhs": "Abs(b_1*w_GBW)",
+      "rhs": "Abs(b_0) + Abs(b_2*w_GBW**2)",
+      "margin": 5,
+      "origin": "GBW_Hz = w_GBW/(2*pi)"
+    },
+    {
+      "id": "gbw_num_a0_dominates",
+      "text": "At the unity estimate, the numerator magnitude is dominated by a_0; the zero is far enough from unity that it does not materially shift the crossing frequency.",
+      "lhs": "Abs(a_0)",
+      "rhs": "Abs(a_1*w_GBW)",
+      "margin": 5,
+      "origin": "GBW_Hz = w_GBW/(2*pi)"
+    },
+    {
+      "id": "phase_eval_at_gbw_valid",
+      "text": "The same dominant-slope conditions that make w_GBW a good unity-crossing estimate also license evaluating the exact retained phase terms at omega = w_GBW for phase margin.",
+      "lhs": "Abs(b_1*w_GBW) + Abs(a_0)",
+      "rhs": "Abs(b_0) + Abs(b_2*w_GBW**2) + Abs(a_1*w_GBW)",
+      "margin": 3,
+      "origin": "PM_deg evaluated at omega = w_GBW"
+    }
+  ]
+}

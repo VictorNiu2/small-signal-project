@@ -1,0 +1,20 @@
+{
+  "reasoning": "The previous approximation admitted designs where the coefficient-ratio GBW and pole estimates were not accurate enough near unity gain. To avoid another uncontrolled approximation, I retain the exact aggregate numerator and denominator coefficients a_0, a_1, b_0, b_1, b_2 and do not drop any coefficient-level term. The transfer function is therefore the compact second-order/first-order form of the exact symbolic result. The metrics use the closed-form unity-gain solution of this retained transfer function rather than the estimate w_GBW = a_0/b_1, so the low-GBW and marginal-PM cases reported in the feedback are handled directly.",
+  "simplified_tf": "(a_1*s + a_0)/(b_2*s**2 + b_1*s + b_0)",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain, 10)",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + 180/pi*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "unity_gain_solution_real",
+      "text": "The retained exact compact transfer function has a real positive unity-gain frequency from the closed-form magnitude equation.",
+      "lhs": "(b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "closed-form GBW_Hz and PM_deg from the retained exact quadratic magnitude equation"
+    }
+  ]
+}

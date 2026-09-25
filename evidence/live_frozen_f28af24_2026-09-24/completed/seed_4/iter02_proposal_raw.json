@@ -1,0 +1,36 @@
+{
+  "reasoning": "Use the exact coefficient-ratio quantities rather than hand-expanded coefficient terms. The numerator is kept as its exact first-order zero form, so no RHP/LHP zero approximation such as G_2/C_m is claimed. The denominator is simplified to a two-real-pole product using the coefficient-ratio pole estimates w_p1 and w_p2; this drops the small pole-interaction error that is negligible when the pole estimates are well separated and the quadratic is not a complex pair. GBW and PM are then computed from the simplified pole-zero model, including the finite zero and second pole in both magnitude and phase, so no additional condition such as unity being far below the zero or far below w_p2 is required.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 + 4*(DC_gain**2 - 1)/(w_p1**2*w_p2**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 + 4*(DC_gain**2 - 1)/(w_p1**2*w_p2**2)))/(2/(w_p1**2*w_p2**2)))/w_z1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 + 4*(DC_gain**2 - 1)/(w_p1**2*w_p2**2)))/(2/(w_p1**2*w_p2**2)))/w_p1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 + 4*(DC_gain**2 - 1)/(w_p1**2*w_p2**2)))/(2/(w_p1**2*w_p2**2)))/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "real_denominator_poles",
+      "text": "The exact second-order denominator is not a complex pole pair, so a real two-pole interpretation is valid.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 1.0,
+      "origin": "licenses replacing the exact quadratic denominator by a real two-pole model"
+    },
+    {
+      "id": "separated_pole_estimates",
+      "text": "The coefficient-ratio pole estimates are sufficiently separated that the added first-order coefficient error of the product form is small.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10.0,
+      "origin": "licenses using (1 + s/w_p1)*(1 + s/w_p2) for the denominator"
+    },
+    {
+      "id": "high_dc_gain_for_unity_crossing",
+      "text": "The loop has a well-defined high-gain unity crossing, so the positive closed-form crossing of the simplified pole-zero model is the relevant GBW point.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 10.0,
+      "origin": "licenses the GBW_Hz and PM_deg formulas evaluated at the simplified unity-gain frequency"
+    }
+  ]
+}

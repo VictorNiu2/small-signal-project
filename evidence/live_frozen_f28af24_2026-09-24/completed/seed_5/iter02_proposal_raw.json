@@ -1,0 +1,60 @@
+{
+  "reasoning": "The prior dominant-pole/Miller-term reduction was too aggressive and produced an almost empty valid region. Here no internal coefficient terms are dropped: the macromodel keeps the exact coefficient-level first-order numerator and second-order denominator, using the named exact coefficients a_0, a_1, b_0, b_1, and b_2. This avoids hand-expanding or re-factoring the symbolic result and keeps the zero and both poles in the gain-bandwidth and phase-margin formulas. The only predicates are therefore physical/well-posedness checks: stable denominator signs and existence of a real positive unity-gain crossing.",
+  "simplified_tf": "(a_0 + a_1*s)/(b_0 + b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log10(abs(DC_gain))",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "b0_positive",
+      "text": "The low-frequency denominator coefficient is positive, so the DC pole product has the stable sign.",
+      "lhs": "b_0",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "well-posed second-order denominator"
+    },
+    {
+      "id": "b1_positive",
+      "text": "The first-order denominator coefficient is positive, giving positive damping for the second-order denominator.",
+      "lhs": "b_1",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "well-posed second-order denominator"
+    },
+    {
+      "id": "b2_positive",
+      "text": "The high-frequency denominator coefficient is positive, so the second-order rolloff has the stable sign.",
+      "lhs": "b_2",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "well-posed second-order denominator"
+    },
+    {
+      "id": "unity_crossing_exists",
+      "text": "The low-frequency gain magnitude is at least unity, so a unity-gain crossing can exist.",
+      "lhs": "a_0**2",
+      "rhs": "b_0**2",
+      "margin": 1,
+      "origin": "GBW_Hz and PM_deg unity-crossing formulas"
+    },
+    {
+      "id": "unity_root_real",
+      "text": "The closed-form unity-crossing quadratic has a real solution.",
+      "lhs": "(b_1**2 - 2*b_0*b_2 - a_1**2)**2",
+      "rhs": "4*b_2**2*(b_0**2 - a_0**2)",
+      "margin": 1,
+      "origin": "GBW_Hz and PM_deg unity-crossing formulas"
+    },
+    {
+      "id": "positive_unity_frequency",
+      "text": "The selected unity-crossing root gives nonnegative omega squared.",
+      "lhs": "-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2))",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "GBW_Hz and PM_deg unity-crossing formulas"
+    }
+  ]
+}

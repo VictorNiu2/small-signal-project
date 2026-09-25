@@ -1,0 +1,52 @@
+{
+  "reasoning": "Use the exact named coefficient ratios rather than re-transcribing the expanded coefficients. The reduced model keeps the exact DC_gain and the exact normalized second-order denominator written through w_p1 and w_p2. The only transfer-function term dropped explicitly is the numerator zero term a_1*s, so the model is valid when that zero is well beyond the estimated unity-gain region. GBW is evaluated with the coefficient-ratio estimate w_GBW, not with the further G_1/C_m approximation.",
+  "simplified_tf": "DC_gain/(1 + s/w_p1 + s**2/(w_p1*w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log10(Abs(DC_gain))",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180/pi*(pi - atan2(w_GBW/w_p1, 1 - w_GBW**2/(w_p1*w_p2)))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "zero_far",
+      "text": "The numerator zero is far above the unity-gain estimate, so the a_1*s numerator term may be dropped.",
+      "lhs": "Abs(w_z1)",
+      "rhs": "w_GBW",
+      "margin": 10,
+      "origin": "drop numerator zero: DC_gain*(1 + s/w_z1) -> DC_gain"
+    },
+    {
+      "id": "num_dc_dominates",
+      "text": "At the unity-gain estimate, the numerator constant term dominates the numerator s term.",
+      "lhs": "Abs(a_0)",
+      "rhs": "Abs(a_1*w_GBW)",
+      "margin": 10,
+      "origin": "drop numerator zero: a_0 + a_1*s -> a_0"
+    },
+    {
+      "id": "unity_above_p1",
+      "text": "Unity gain occurs well above the dominant pole, licensing use of the coefficient-ratio GBW estimate.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "use GBW_Hz = w_GBW/(2*pi)"
+    },
+    {
+      "id": "gbw_crossing_consistency",
+      "text": "At w_GBW the imaginary denominator term dominates the residual real denominator term, so w_GBW is a good unity-crossing estimate.",
+      "lhs": "Abs(w_GBW/w_p1)",
+      "rhs": "Abs(1 - w_GBW**2/(w_p1*w_p2))",
+      "margin": 5,
+      "origin": "use w_GBW as the frequency for PM_deg evaluation"
+    },
+    {
+      "id": "pole_ratio_valid",
+      "text": "The denominator is sufficiently separated/overdamped for w_p1 and w_p2 to be meaningful pole-magnitude estimates.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "interpret denominator through dominant and non-dominant pole estimates"
+    }
+  ]
+}

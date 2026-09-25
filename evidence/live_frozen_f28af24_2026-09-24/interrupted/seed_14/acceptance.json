@@ -1,0 +1,41 @@
+{
+  "topology": "MZC",
+  "proposer": "openai[neutral]",
+  "prompt_variant": "neutral",
+  "seed": 14,
+  "outcome": "verification_failed",
+  "iterations": 4,
+  "acceptance": {
+    "passed": false,
+    "criterion": "sampled coefficient-ratio separation (model diagnostic)",
+    "separating_predicates": [],
+    "joint_separates": false,
+    "joint_predicate_ids": [],
+    "joint_admitted": 793,
+    "joint_min_coefficient_ratio": 0.002653023817620288,
+    "joint_exact_spec_count": 130,
+    "joint_min_physical_ratio_at_exact_spec": 0.054930239862174934,
+    "physical_min_ratios": {
+      "high_dc_gain": 0.04100536937977892,
+      "dominant_pole_separation": 0.034315986552729806,
+      "real_pole_guard": 0.034315986552729806,
+      "power_budget": 0.034315986552729806,
+      "prs_cap_visible": 0.034315986552729806
+    },
+    "outcome": "verification_failed",
+    "stalled_because": "429 from gpt-5.5: {\n    \"error\": {\n        \"message\": \"You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.\",\n        \"type\": \"insufficient_quota\",\n        \"param\": null,\n        \"code\": \"credit_balance_exhausted\"\n    }\n}\n",
+    "prompt_variant": "neutral",
+    "n_proposals": 3,
+    "discovery": null,
+    "credit": "none"
+  },
+  "params": null,
+  "exact_metrics": {},
+  "approx_metrics": {},
+  "best_design": {
+    "params": null,
+    "exact_metrics": {},
+    "iteration": null,
+    "predicates_violated_there": null
+  }
+}

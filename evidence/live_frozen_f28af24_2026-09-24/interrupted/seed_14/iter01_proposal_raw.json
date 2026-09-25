@@ -1,0 +1,60 @@
+{
+  "reasoning": "Use the exact named DC_gain for low-frequency gain, drop the numerator zero only when its contribution is small at the intended unity-gain frequency, and model the denominator as a dominant-pole plus one non-dominant-pole system. The unity-gain frequency used for hand metrics is the Miller result G_1/C_m, but only if it agrees with the exact coefficient-ratio estimate w_GBW. The PM formula evaluates the two-pole phase at that approximate unity-gain frequency and ignores the zero.",
+  "simplified_tf": "DC_gain/((1 + s/(G_1/(C_m*DC_gain)))*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log10(abs(DC_gain))",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "(180/pi)*(pi - atan(DC_gain) - atan((G_1/C_m)/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "num_zero_far",
+      "text": "The numerator s term is negligible at the intended unity-gain frequency, so the zero may be dropped.",
+      "lhs": "a_0**2",
+      "rhs": "(a_1*G_1/C_m)**2",
+      "margin": 100,
+      "origin": "drop a_1*s from the numerator"
+    },
+    {
+      "id": "gbw_matches_gmcm_low",
+      "text": "The exact coefficient-ratio GBW estimate is not more than about 11 percent below G_1/C_m.",
+      "lhs": "w_GBW",
+      "rhs": "G_1/C_m",
+      "margin": 0.9,
+      "origin": "replace w_GBW by G_1/C_m"
+    },
+    {
+      "id": "gbw_matches_gmcm_high",
+      "text": "G_1/C_m is not more than about 11 percent below the exact coefficient-ratio GBW estimate.",
+      "lhs": "G_1/C_m",
+      "rhs": "w_GBW",
+      "margin": 0.9,
+      "origin": "replace w_GBW by G_1/C_m"
+    },
+    {
+      "id": "real_separated_poles",
+      "text": "The quadratic denominator has real, well-separated poles, so w_p1 and w_p2 are valid pole-magnitude estimates.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "use dominant-pole/non-dominant-pole denominator model"
+    },
+    {
+      "id": "p2_above_unity",
+      "text": "The non-dominant pole is sufficiently above the intended unity-gain frequency that G_1/C_m remains a useful unity-crossing estimate.",
+      "lhs": "w_p2",
+      "rhs": "G_1/C_m",
+      "margin": 1.5,
+      "origin": "evaluate phase margin at G_1/C_m"
+    },
+    {
+      "id": "high_loop_gain",
+      "text": "The first pole is far below unity crossing, consistent with a dominant-pole compensated amplifier.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 100,
+      "origin": "use dominant-pole GBW relation and two-pole PM expression"
+    }
+  ]
+}

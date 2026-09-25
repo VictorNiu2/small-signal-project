@@ -1,5 +1,34 @@
 # Approximation-tracking design loop — build notes
 
+> **Current evidence (2026-09-24).** See [LIVE_COHORT.md](LIVE_COHORT.md) for
+> the frozen corrected pipeline, 12 completed live runs, independent ngspice
+> AC cross-check, and verifier stress results. Eighteen further live attempts
+> ended when the API key ran out of credits. The 76% and 7/9 numbers in the
+> chronological notes below are unauditable historical claims, and the earlier
+> 5/10 and 1/10 figures predate the optimizer correction.
+
+> **Pipeline validation update (2026-09-24).** The optimizer now preserves the
+> phase quadrant for `atan2`, scales promoted inequalities, and distinguishes
+> failed numerical searches from proved constant-formula infeasibility. The
+> verifier rejects unevaluable predicates, and the final unity crossing is
+> refined numerically. The saved seed-0 proposal converges in a full offline
+> replay; see [LIVE_RUNS.md](LIVE_RUNS.md). The ten-run rates below were measured
+> before the optimizer correction and need a fresh live run.
+
+> **Review update (2026-09-24).** The verification gate now checks submitted
+> metric formulas against the simplified transfer function's response at designs
+> its own formulas call spec-feasible, requires enough usable samples, and
+> evaluates predicate inequalities with their written signs. Formula error
+> elsewhere is diagnostic; at the optimizer's chosen design it is checked again
+> once all predicates hold. The patched replay converges at iteration 4 under
+> this gate. Historical live-loop outcomes below predate these checks. The
+> original 30-run archive is unavailable, so the live-run percentages remain a
+> historical snapshot rather than a recalculation from raw records in this
+> checkout. `reproduce.py` now exits nonzero when that archive or another
+> required input is missing. A new ten-run neutral-prompt experiment under the
+> current gate is reported in [LIVE_RUNS.md](LIVE_RUNS.md): 5/10 discovered a
+> verified separating guard after feedback, 1/10 converged, and none did both.
+
 > **How to read this.** The document is roughly chronological, so several
 > conclusions here were later revised. That trail is deliberate — the record of
 > what was proposed and why it failed is part of the deliverable — but it means
@@ -8,7 +37,8 @@
 >
 > | | section |
 > |---|---|
-> | **Current — the result** | [THE RESULT, with its control](#the-result-with-its-control) |
+> | **Current measured subset** | [LIVE_COHORT.md](LIVE_COHORT.md) |
+> | **Historical result and controls** | [THE RESULT, with its control](#the-result-with-its-control) |
 > | **Current — secondary** | [the model already knows the constraint](#secondary-the-model-already-knows-the-constraint-the-loop-rarely-adds-anything) |
 > | **Current — how it behaves** | [design rules](#design-rules-as-implemented), [bugs found](#bugs-found-and-fixed-during-the-build), [feedback localization](#does-the-feedback-localize-the-missing-condition) |
 > | **Current — verification** | [both traps held](#both-traps-held), [corrections to the brief](#findings) |
@@ -30,7 +60,7 @@ python run_loop.py                                              # auto backend
 python run_loop.py --proposer replay                            # White-Op's actual iteration-1 set
 python run_loop.py --proposer replay --replay replay/whiteop_mzc_patched.json
 python tolerance_sweep.py                                       # step-3 tolerance sensitivity
-python -m pytest -q                                             # 72 tests
+python -m pytest -q                                             # regression suite
 python check_mzc.py && python demo_mzc.py                       # the two named regressions
 ```
 
@@ -54,9 +84,9 @@ LLM's own metric formulas, as White-Op does:
 | replay-fixture runs | 20 | 0% (0/20) | 2.9° |
 | combined | 54 | 48% | 11.2° |
 
-**Report the live number, 76%.** The combined 48% is diluted by replay runs
-dominated by the hand-*patched* fixture, whose validity guard is enforced — a
-best-case set, not a neutral one.
+**Historical interpretation only.** The 76% figure cannot be recalculated
+without the original archive. The combined 48% included replay runs dominated
+by the hand-*patched* fixture, whose validity guard was enforced.
 
 **Zero errors in the safe direction, anywhere.** The approximations are never
 pessimistic. The optimizer maximises FoM *subject to the approximate model*, so
@@ -191,7 +221,11 @@ was not inflating it. But n = 9 makes the interval wide: the effect is
 unambiguous — the lower bound is still 45% — while the precision is poor. Quote
 it as "most", not as a number.
 
-### Constraint conditioning — documented but never implemented
+### Constraint conditioning — historical finding, fixed in the current solver
+
+The following paragraphs describe the pre-fix solver. The current solver
+normalizes each promoted inequality by a positive scale from the initial
+design point and checks it again at the returned design.
 
 `program.py`'s docstring claimed promoted predicates entered in "scale-free
 ratio form" `lhs/rhs >= margin`. They do not; the code has always used
@@ -220,8 +254,9 @@ comment asserting a numerical property is not evidence the property exists.
   median PM error is still 26°, it simply errs in a safe direction.
 - All of this is behavioral-level. Transistor level is untouched.
 
-Every figure above is regenerated by `python reproduce.py`, which writes a
-timestamped report under `reports/` with the commit it came from.
+Historically these figures were regenerated by `python reproduce.py`. The
+original 30-run archive is unavailable in this checkout, so that command now
+reports an incomplete reproduction until the records are recovered.
 
 ## Superseded framing: without the engine check, 48% of accepted designs are wrong
 
@@ -726,16 +761,17 @@ which is worth noting given the whole point is not confusing failure causes.
 
 ## Design rules, as implemented
 
-- **Predicates accumulate, never replaced.** `Ledger.add` is idempotent on a
-  re-proposed claim (keeping the stronger margin); an id reused for a different
-  claim, or a claim opposing a retained one, is filed as a `Conflict` and
-  surfaced, with the retained predicate winning.
+- **Verified predicates accumulate, never replaced.** A proposal rejected by
+  step 3 contributes no retained claims. `Ledger.add` is idempotent on a
+  re-proposed claim (keeping the margin first accepted); an id reused for a
+  different claim, or a claim opposing a retained one, is filed as a conflict
+  and surfaced, with the retained predicate winning.
 - **One promotion at a time** — `Ledger.next_promotion` returns the single
   smallest-slack violation.
-- **Three failure causes kept distinct** — local minimum (re-run multi-start with
-  fresh seeds before concluding), predicate violation (promote), genuine
-  infeasibility (report, never silently relax). Plus a fourth now separated out:
-  a bug in the harness.
+- **Failure causes kept distinct** — local minimum (re-run multi-start with
+  fresh seeds), predicate violation (promote), numerical solver failure (report
+  without an infeasibility claim), and a demonstrably infeasible constant metric
+  formula. Harness bugs propagate rather than becoming design conclusions.
 
   Normal runs only ever exercise the *predicate violation* branch, so the rest
   are covered directly in `tests/test_diagnosis.py`: conflict surfacing, id
@@ -870,9 +906,13 @@ proposals, or against a second topology.
 
 ## Open
 
-- **Acceptance test needs a key.** Everything else is exercised.
-- **Report discovery rate, not one run.** ~10 seeds per prompt arm; a single pass
-  is an anecdote given the judgment step is stochastic.
+- **The original 30-run archive is missing.** The historical 76% and 7/9
+  false-success figures cannot be recalculated from this checkout.
+- **Discovery and convergence remain separate.** In the completed corrected
+  subset, 5/12 retained a guard, 4/12 converged, and 1/12 did both. The other
+  18 intended runs were credit-interrupted. See [LIVE_COHORT.md](LIVE_COHORT.md).
+- **The other prompt arms have not been rerun under the current gate.** The
+  neutral arm is the only corrected live batch in this review.
 - **The separation margin is ~2.5×, not large.** If a future proposal lands
   between 0.22 and 0.54 the verdict becomes genuinely ambiguous rather than
   merely seed-sensitive. Worth revisiting if that happens, rather than widening

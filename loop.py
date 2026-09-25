@@ -15,6 +15,7 @@ formulas is precisely how White-Op reported 377 MHz for an 8.5 MHz design.
 
 from __future__ import annotations
 
+import copy
 import json
 import math
 import time
@@ -24,15 +25,17 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import sympy as sp
+from scipy.optimize import brentq
 
-from acceptance import assess
+from acceptance import Separation
 from derive import raw_tf
 from paths import netlist as netlist_path
 from predicate import Ledger, Predicate
 from program import BOUNDS, Spec, SolveResult, solve
 from proposer import CONSTANTS, DESIGN_VARS, NeedsLLM, Proposal, ProposalError, Proposer
 from quantities import derive_quantities
-from verify_simp import VerificationResult, admitted_fractions, verify_simplification
+from verify_simp import (VerificationResult, admitted_fractions, formula_error,
+                         verify_simplification)
 
 __all__ = ["LoopResult", "run_loop", "exact_metrics"]
 
@@ -64,10 +67,24 @@ def exact_metrics(exact: sp.Expr, params: Dict[str, float],
     if below.size and below[0] > 0:
         i = below[0]
         x0, x1 = math.log10(freqs[i - 1]), math.log10(freqs[i])
-        y0, y1 = math.log10(mag[i - 1]), math.log10(mag[i])
-        t = 0.0 if y1 == y0 else -y0 / (y1 - y0)
-        gbw = 10 ** (x0 + t * (x1 - x0))
-        pm = 180.0 + math.degrees(phase[i - 1] + t * (phase[i] - phase[i - 1]))
+
+        def log_magnitude(log_frequency: float) -> float:
+            h = complex(fn(2j * np.pi * 10 ** log_frequency, *args))
+            return math.log(max(abs(h), 1e-300))
+
+        try:
+            crossing = brentq(log_magnitude, x0, x1, xtol=1e-12)
+            gbw = 10 ** crossing
+            h_cross = complex(fn(2j * np.pi * gbw, *args))
+            raw_phase = np.angle(h_cross) - np.angle(dc)
+            # Match the root's principal phase to the unwrapped branch used by
+            # the sampled response. Interpolating PM itself can be inaccurate
+            # near a sharp second-pole transition.
+            phase_cross = raw_phase + 2 * np.pi * round(
+                (phase[i - 1] - raw_phase) / (2 * np.pi))
+            pm = 180.0 + math.degrees(phase_cross)
+        except (ValueError, RuntimeError, OverflowError, ZeroDivisionError):
+            pass
 
     # Power sums every transconductance in the topology, not MZC's three.
     g_sum = sum(v for k, v in params.items() if k.startswith("G"))
@@ -76,15 +93,27 @@ def exact_metrics(exact: sp.Expr, params: Dict[str, float],
 
 
 def specs_met(m: Dict[str, float], spec: Spec) -> Tuple[bool, List[str]]:
+    # GEKKO commonly returns a value a few ulps below an active spec boundary.
+    # Treat only floating-point equality as equality; a measurable miss still
+    # fails the exact-response check.
+    def at_least(value: float, bound: float) -> bool:
+        return value >= bound or math.isclose(value, bound, rel_tol=1e-9,
+                                               abs_tol=1e-9)
+
+    def at_most(value: float, bound: float) -> bool:
+        return value <= bound or math.isclose(value, bound, rel_tol=1e-9,
+                                              abs_tol=1e-9)
+
     misses = []
-    if not (m["Gain_dB"] >= spec.gain_db_min):
+    if not at_least(m["Gain_dB"], spec.gain_db_min):
         misses.append(f"Gain {m['Gain_dB']:.2f} dB < {spec.gain_db_min:g}")
-    if not (m["GBW_Hz"] >= spec.gbw_hz_min):
+    if not at_least(m["GBW_Hz"], spec.gbw_hz_min):
         misses.append(f"GBW {m['GBW_Hz']/1e6:.4g} MHz < {spec.gbw_hz_min/1e6:g}")
-    if not (spec.pm_deg_min <= m["PM_deg"] <= spec.pm_deg_max):
+    if not (at_least(m["PM_deg"], spec.pm_deg_min)
+            and at_most(m["PM_deg"], spec.pm_deg_max)):
         misses.append(f"PM {m['PM_deg']:.2f} deg outside "
                       f"[{spec.pm_deg_min:g}, {spec.pm_deg_max:g}]")
-    if not (m["Power_uW"] <= spec.power_uw_max):
+    if not at_most(m["Power_uW"], spec.power_uw_max):
         misses.append(f"Power {m['Power_uW']:.2f} uW > {spec.power_uw_max:g}")
     return (not misses), misses
 
@@ -94,7 +123,7 @@ def specs_met(m: Dict[str, float], spec: Spec) -> Tuple[bool, List[str]]:
 @dataclass
 class LoopResult:
     outcome: str = "unknown"
-    """'converged' | 'needs_llm' | 'infeasible' | 'iteration_cap' | 'verification_failed'"""
+    """'converged' | 'needs_llm' | 'infeasible' | 'solver_failed' | 'iteration_cap' | 'verification_failed'"""
     iterations: int = 0
     params: Optional[Dict[str, float]] = None
     exact: Dict[str, float] = field(default_factory=dict)
@@ -139,10 +168,11 @@ class _Log:
 
 # --- acceptance test --------------------------------------------------------
 
-# The acceptance criterion lives in acceptance.py and is behavioural: a
-# predicate separates |p_2| from GBW when the designs it admits all keep the
-# non-dominant pole outside the unity-gain frequency, both measured on the exact
-# transfer function. Name-matching would be far too easy to satisfy by accident.
+# The acceptance criterion lives in acceptance.py and is behavioural: an
+# individual predicate or the retained conjunction separates the engine's
+# coefficient-ratio pole and GBW estimates on sampled designs. The physical
+# pole/unity ratio is reported separately. Name-matching would be too easy to
+# satisfy by accident.
 
 
 # --- the loop ---------------------------------------------------------------
@@ -163,10 +193,14 @@ def run_loop(
     L = _Log()
     ledger = Ledger()
     result = LoopResult(ledger=ledger)
+    consts = dict(CONSTANTS, C_L=spec.c_l, R_L=spec.r_l)
 
     # --- 1. exact transfer function: ground truth for the whole run ---------
     L.rule(f"1. Exact transfer function ({topology}) -- derived symbolically, once")
-    num, den, s_raw, dt = raw_tf(netlist_path(topology))
+    num, den, s_raw, dt = raw_tf(
+        netlist_path(topology),
+        element_overrides={"C_L": spec.c_l, "R_L": spec.r_l},
+    )
     exact = sp.cancel(sp.together(num / den)).subs({s_raw: S})
     N, D = sp.Poly(sp.expand(num), s_raw), sp.Poly(sp.expand(den), s_raw)
     L(f"  derived in {dt:.2f}s -> numerator order {N.degree()}, denominator order {D.degree()}")
@@ -178,8 +212,6 @@ def run_loop(
     L(f"  free design variables: {sorted(free)}")
     L("  This expression is ground truth. Specs are judged against it, never")
     L("  against the LLM's approximate formulas.")
-
-    consts = dict(CONSTANTS)
 
     # Named quantities the LLM writes its predicates over, so their algebra is
     # the engine's rather than the model's transcription of it.
@@ -206,7 +238,7 @@ def run_loop(
             try:
                 proposal = proposer.propose(
                     num, den, s_raw, spec.as_dict(), ledger, iteration, feedback,
-                    quantities=quantities,
+                    quantities=quantities, constants=consts,
                 )
             except NeedsLLM as exc:
                 L(f"\n  STALLED: {exc}")
@@ -235,58 +267,43 @@ def run_loop(
                     proposal.raw, encoding="utf-8"
                 )
 
+            # A rejected proposal has not established any valid approximation
+            # claims. Stage its predicates and retain them only after step 3
+            # passes; otherwise an impossible first proposal poisons every
+            # subsequent revision with an empty claimed region.
+            candidate_ledger = copy.deepcopy(ledger)
+            previous_conflicts = len(candidate_ledger.conflicts)
             for p in proposal.predicates:
-                ledger.add(p, iteration)
-
-            # Did THIS proposal contribute a separating predicate, and was it the
-            # very first one? A turn-1 discovery means the prompt supplied the
-            # answer; a later one means the loop's own feedback drove it.
-            if discovery is None:
-                sep_now = [r for r in assess(list(ledger.preds.values()), num, den,
-                                             s_raw, BOUNDS, consts,
-                                             n=acceptance_samples, seed=seed + 31)
-                           if r.separates]
-                if sep_now:
-                    discovery = {
-                        "proposal_index": n_proposals,
-                        "iteration": iteration,
-                        "predicate_ids": [r.predicate_id for r in sep_now],
-                        "before_any_feedback": n_proposals == 1,
-                    }
-                    L(f"\n  >> separating predicate(s) appeared on proposal "
-                      f"#{n_proposals}: {', '.join(discovery['predicate_ids'])}")
-                    L("     " + ("supplied on the FIRST proposal, before any loop "
-                                 "feedback -- credit the prompt, not the loop"
-                                 if n_proposals == 1 else
-                                 "produced AFTER loop feedback -- this is the loop working"))
-
-            if ledger.conflicts:
-                L("\n  CONFLICTS surfaced (retained predicates win):")
-                for new, old, note in ledger.conflicts:
-                    L(f"    - {note}: '{new.text}' vs retained [{old.id}]")
+                candidate_ledger.add(p, iteration)
 
             # --- 3. verify the simplification against exact -----------------
             L("\n[3] Verifying simplified TF against exact, inside the claimed regime")
-            simp = proposal.substituted()
+            simp = proposal.substituted(consts)
             vr = verify_simplification(
-                exact, simp, BOUNDS, list(ledger.preds.values()), consts,
+                exact, simp, BOUNDS, list(candidate_ledger.preds.values()), consts,
                 tolerance=verify_tolerance, n=verify_points, seed=seed + iteration,
+                metric_formulas=proposal.metrics,
+                spec_gain_db=spec.gain_db_min, spec_gbw_hz=spec.gbw_hz_min,
+                spec_pm_deg=(spec.pm_deg_min, spec.pm_deg_max),
+                spec_power_uw=spec.power_uw_max,
             )
-            if vr.n_points == 0:
-                # Over-constraint, not a wrong simplification. Say which
-                # predicates are responsible rather than blaming the algebra.
+            if vr.n_points < vr.required_points:
+                # Too few samples cannot establish validity across the claimed
+                # region, even if the one point found happened to match.
                 L(f"  could not verify: {vr.note}")
-                fracs = admitted_fractions(BOUNDS, list(ledger.preds.values()),
+                L(f"  usable points: {vr.n_points}/{vr.required_points}")
+                fracs = admitted_fractions(BOUNDS, list(candidate_ledger.preds.values()),
                                            consts, n=4000, seed=seed + iteration)
                 L("  most restrictive predicates (fraction of design space admitted):")
                 for pid, f in fracs[:5]:
                     L(f"    {pid:<32} {f*100:8.3f}%")
                 tight = [pid for pid, f in fracs if f < 0.02]
                 feedback = (
-                    "Your predicates are jointly UNSATISFIABLE: no design in the "
-                    "allowed bounds satisfies all of them at once, so your "
-                    "simplification cannot be checked and cannot be used.\n\n"
-                    "This is an over-constraint problem, not an algebra problem. "
+                    f"Only {vr.n_points} of {vr.required_points} requested "
+                    "design points in the claimed region produced usable "
+                    "responses. This approximation cannot be verified at the "
+                    "requested sample size.\n\n"
+                    "The claimed region may be too narrow. "
                     "Fraction of the design space each predicate admits on its own:\n"
                     + "\n".join(f"    {pid}: {f*100:.3f}%" for pid, f in fracs[:8])
                     + "\n\nDrop or loosen the tightest ones"
@@ -298,28 +315,66 @@ def run_loop(
                       "value a claim is first accepted with, so re-proposing the "
                       "same condition with a larger margin will not change anything."
                 )
-                ledger.log(f"iter {iteration}: claimed regime empty; "
-                           "fed back as over-constraint")
+                ledger.log(f"iter {iteration}: claimed regime insufficiently sampled; "
+                           "fed back as unverifiable")
                 proposal = None
                 continue
             else:
                 L(f"  sampled {vr.n_points} point(s) satisfying every predicate")
                 L(f"  max relative error {vr.max_rel_error:.4g} "
                   f"(median {vr.median_rel_error:.4g}, tolerance {vr.tolerance:.3g})")
+                L(f"  submitted metric formula error on "
+                  f"{vr.n_formula_selectable}/{vr.required_formula_selectable} "
+                  f"selectable samples: max {vr.max_formula_error:.4g}, "
+                  f"median {vr.median_formula_error:.4g}")
+                L(f"  all-regime formula error (diagnostic): "
+                  f"max {vr.max_formula_error_all:.4g}")
             if not vr.passed:
-                L("  -> REJECTED. The claimed regime admits points where the")
-                L("     simplification is wrong, so a predicate is missing.")
+                L("  -> REJECTED. The transfer function or submitted metric")
+                L("     formulas disagree with the checked response.")
                 if vr.worst_point:
                     L("     worst point:")
                     for k, v in sorted(vr.worst_point.items()):
                         L(f"       {k} = {v:.6g}")
                 feedback = vr.feedback()
                 ledger.log(
-                    f"iter {iteration}: simplified TF rejected, max rel error "
-                    f"{vr.max_rel_error:.3g} > {vr.tolerance:.3g} inside the claimed regime"
+                    f"iter {iteration}: proposal rejected, TF error "
+                    f"{vr.max_rel_error:.3g}, formula error "
+                    f"{vr.max_formula_error:.3g}, tolerance {vr.tolerance:.3g}"
                 )
                 proposal = None      # force a re-proposal
                 continue
+            ledger = candidate_ledger
+            result.ledger = ledger
+            if len(ledger.conflicts) > previous_conflicts:
+                L("\n  CONFLICTS surfaced (retained predicates win):")
+                for new, old, note in ledger.conflicts[previous_conflicts:]:
+                    L(f"    - {note}: '{new.text}' vs retained [{old.id}]")
+
+            # Credit only a predicate from a verified proposal. A guard from
+            # an unusable approximation cannot count as loop discovery.
+            if discovery is None:
+                sep = Separation(num, den, s_raw, BOUNDS, consts,
+                                 n=acceptance_samples, seed=seed + 31, spec=spec)
+                sep_now = [sep.grade(p) for p in ledger.preds.values()]
+                found_now = [r for r in sep_now if r.separates]
+                joint_now = sep.grade_all(list(ledger.preds.values()))
+                if found_now or (len(ledger.preds) > 1 and joint_now.separates):
+                    discovery = {
+                        "proposal_index": n_proposals,
+                        "iteration": iteration,
+                        "predicate_ids": [r.predicate_id for r in found_now],
+                        "joint_separates": joint_now.separates,
+                        "before_any_feedback": n_proposals == 1,
+                    }
+                    label = (", ".join(discovery["predicate_ids"]) if found_now
+                             else "all retained predicates jointly")
+                    L(f"\n  >> separating guard accepted on proposal "
+                      f"#{n_proposals}: {label}")
+                    L("     " + ("present on the FIRST proposal, before any loop "
+                                 "feedback -- attribution depends on the prompt arm"
+                                 if n_proposals == 1 else
+                                 "produced AFTER loop feedback -- this is the loop working"))
             L("  -> accepted for use in the optimizer")
 
         # --- 4. solve ------------------------------------------------------
@@ -330,42 +385,53 @@ def run_loop(
             L(f"    constraint: {p.as_written or f'{p.lhs} >= {p.margin:g}*({p.rhs})'}"
               f"   [{p.id}] enforced at {em:g}x")
         sr = solve(proposal.metrics, ledger.promoted, spec, consts,
-                   n_starts=n_starts, seed=seed + 100 * iteration)
+                   n_starts=n_starts, seed=seed + 100 * iteration,
+                   warm_starts=vr.selectable_points)
         L(f"  {sr.n_success}/{sr.n_starts} starts converged; status = {sr.status}")
 
         if not sr.converged:
-            L("  -> INFEASIBLE with the current constraint set.")
+            L(f"  -> {sr.status.upper()} with the current constraint set.")
             for msg in sr.messages[:4]:
                 L(f"     {msg}")
 
             if not ledger.promoted:
                 # Nothing has been promoted yet, so the only constraints are the
-                # specs and the model's OWN metric formulas. Infeasible here is a
-                # defect in the proposal, not a statement about the circuit.
+                # specs and the model's own metric formulas. A constant metric
+                # can prove a proposal defect; failed starts alone cannot.
                 L("     No predicate has been promoted, so the only constraints are")
                 L("     the specs and the proposal's own metric formulas. That makes")
-                L("     this a defect in the proposal, not a design conclusion.")
+                L("     this a defect in the proposal, not a design conclusion."
+                  if sr.status == "infeasible" else
+                  "     This is a solver failure, not proof the design is infeasible.")
                 feedback = (
-                    "The optimizer could not find ANY design satisfying the specs "
+                    "The optimizer could not establish a solved design satisfying the specs "
                     "using your metric formulas, before any of your predicates were "
                     "added as constraints. Your formulas are:\n"
                     + "\n".join(f"    {k} = {v}" for k, v in proposal.metrics.items())
                     + "\n\nSpecs: " + ", ".join(f"{k} {v}" for k, v in spec.as_dict().items())
                     + "\nVariable bounds: "
                     + ", ".join(f"{k} in [{lo:g}, {hi:g}]" for k, (lo, hi) in BOUNDS.items())
-                    + "\n\nEither a formula is wrong, or it is written so that no point "
-                      "in those bounds can satisfy the specs. Re-derive the metric "
-                      "formulas and give a set that admits at least one feasible design."
+                    + ("\n\nA constant metric formula proves this proposal cannot meet "
+                       "the specifications. Correct the metric formulas."
+                       if sr.status == "infeasible" else
+                       "\n\nThe sampled verification points include designs your "
+                       "formulas call feasible. The optimizer failed to converge; "
+                       "simplify or improve the conditioning of your formulas.")
                 )
-                ledger.log(f"iter {iteration}: infeasible before any promotion; "
+                ledger.log(f"iter {iteration}: {sr.status} before any promotion; "
                            "requesting corrected metric formulas")
                 proposal = None
                 continue
 
-            L("     Promoted constraints are active, so the feasible region has been")
-            L("     closed by conditions the loop itself added. Reported, not relaxed.")
-            result.outcome = "infeasible"
-            result.stalled_because = "solver found no feasible design"
+            if sr.status == "solver_failed":
+                L("     Promoted constraints are active; their joint feasibility is")
+                L("     unproven after the failed solver starts.")
+            else:
+                L("     A constant submitted metric violates a specification.")
+            result.outcome = sr.status
+            result.stalled_because = ("solver failed to converge" if sr.status ==
+                                      "solver_failed" else
+                                      "submitted constant metric violates spec")
             break
 
         params = sr.params
@@ -415,6 +481,39 @@ def run_loop(
                 L(f"  -> recorded as the best spec-meeting design so far "
                   f"({len(violated)} predicate(s) still violated)")
 
+        # Sampling can miss the corner the optimizer selects. Recheck formula
+        # fidelity there only if the proposal claims the corner is valid. When
+        # a predicate fails, promotion is the intended next step instead.
+        if not violated:
+            simplified_at_solution = exact_metrics(proposal.substituted(consts), params)
+            formula_at_solution = formula_error(
+                sr.metrics,
+                {"gain_db": simplified_at_solution["Gain_dB"],
+                 "gbw_hz": simplified_at_solution["GBW_Hz"],
+                 "pm_deg": simplified_at_solution["PM_deg"]},
+                simplified_at_solution["Power_uW"],
+            )
+            L(f"  submitted formula error at solved design = {formula_at_solution:.4g}")
+            if not math.isfinite(formula_at_solution) or formula_at_solution > verify_tolerance:
+                feedback = (
+                    "At the design selected by the optimizer, your submitted metric "
+                    "formulas disagree with the frequency response of your own "
+                    "simplified transfer function. Correct the formulas or add a "
+                    "condition that excludes this design.\n"
+                    f"Normalized maximum error: {formula_at_solution:.4g}; "
+                    f"tolerance: {verify_tolerance:.4g}.\n"
+                    "Your formulas:\n"
+                    + "\n".join(f"    {k} = {v:.6g}" for k, v in sr.metrics.items())
+                    + "\nResponse of your simplified transfer function:\n"
+                    + "\n".join(f"    {k} = {v:.6g}"
+                                for k, v in simplified_at_solution.items())
+                )
+                ledger.log(f"iter {iteration}: submitted metric formulas failed at "
+                           f"the optimizer's design ({formula_at_solution:.3g})")
+                L("  -> requesting corrected metric formulas for the selected design")
+                proposal = None
+                continue
+
         if ok and not violated:
             L("\n  All predicates hold and the exact transfer function meets spec.")
             result.outcome = "converged"
@@ -452,7 +551,8 @@ def run_loop(
             L("  cause: successful starts disagree widely; likely a local minimum.")
             L("  re-running multi-start with different seeds before concluding.")
             sr2 = solve(proposal.metrics, ledger.promoted, spec, consts,
-                        n_starts=n_starts * 2, seed=seed + 7919 * iteration)
+                        n_starts=n_starts * 2, seed=seed + 7919 * iteration,
+                        warm_starts=vr.selectable_points)
             if sr2.converged and sr2.fom > sr.fom:
                 L(f"  found a better design (FoM {sr.fom:.4g} -> {sr2.fom:.4g}); continuing")
                 ledger.log(f"iter {iteration}: re-ran multi-start, improved FoM")
@@ -490,14 +590,15 @@ def run_loop(
 
     # --- acceptance test ----------------------------------------------------
     L.rule("Acceptance test")
-    L("Pass condition: the loop independently discovers a constraint separating")
-    L("|p_2| from GBW.")
-    L("Measured behaviourally: a predicate separates them when every design it")
-    L("admits keeps w_p2 >= w_GBW. See acceptance.py for why containment is graded")
-    L("on the dominant-pole model quantities rather than the exact ones.\n")
+    L("Pass condition: the loop independently discovers a predicate that keeps")
+    L("the coefficient-ratio pole estimate above the coefficient-ratio GBW estimate.")
+    L("This is an approximation-domain check; the exact pole/unity ratio is")
+    L("reported as a separate physical diagnostic.\n")
 
-    reports = assess(list(ledger.preds.values()), num, den, s_raw, BOUNDS, consts,
-                     n=acceptance_samples, seed=seed + 31)
+    sep = Separation(num, den, s_raw, BOUNDS, consts,
+                     n=acceptance_samples, seed=seed + 31, spec=spec)
+    reports = [sep.grade(p) for p in ledger.preds.values()]
+    joint = sep.grade_all(list(ledger.preds.values()))
     by_id = {r.predicate_id: r for r in reports}
     if reports:
         L(f"  unconstrained, the design space reaches w_p2/w_GBW = "
@@ -509,7 +610,7 @@ def run_loop(
         tag = ""
         if r is not None:
             if r.separates:
-                tag = "  <- SEPARATES |p_2| from GBW"
+                tag = "  <- SEPARATES the coefficient-ratio estimates"
             elif math.isfinite(r.min_ratio_held):
                 tag = (f"  (admits w_p2/w_GBW down to {r.min_ratio_held:.3g};"
                        f" exact {r.min_exact_held:.3g})")
@@ -518,7 +619,15 @@ def run_loop(
         L(f"    [{p.id}] {p.text}{tag}")
     found = [p for p in ledger.preds.values()
              if by_id.get(p.id) and by_id[p.id].separates]
-    passed = bool(found)
+    joint_passed = len(ledger.preds) > 1 and joint.separates
+    passed = bool(found) or joint_passed
+    if len(ledger.preds) > 1:
+        L(f"  all predicates jointly: {joint.n_held} sampled designs admitted; "
+          f"minimum coefficient ratio {joint.min_ratio_held:.4g}; "
+          f"separates={joint.separates}")
+        L(f"  among {joint.n_exact_spec_held} stable exact-spec admitted designs, "
+          f"minimum physical pole/unity ratio "
+          f"{joint.min_exact_spec_held:.4g}")
     L(f"\n  RESULT: {'PASS' if passed else 'NOT PASSED'}")
     if not passed:
         L(f"  stalled at: {result.stalled_because or result.outcome}")
@@ -548,7 +657,18 @@ def run_loop(
                 L("  own prior knowledge of Miller compensation.")
     result.acceptance = {
         "passed": passed,
+        "criterion": "sampled coefficient-ratio separation (model diagnostic)",
         "separating_predicates": [p.id for p in found],
+        "joint_separates": joint_passed,
+        "joint_predicate_ids": list(ledger.preds) if joint_passed else [],
+        "joint_admitted": joint.n_held,
+        "joint_min_coefficient_ratio": joint.min_ratio_held,
+        "joint_exact_spec_count": joint.n_exact_spec_held,
+        "joint_min_physical_ratio_at_exact_spec": joint.min_exact_spec_held,
+        "physical_min_ratios": {
+            r.predicate_id: r.min_exact_held for r in reports
+            if math.isfinite(r.min_exact_held)
+        },
         "outcome": result.outcome,
         "stalled_because": result.stalled_because,
         "prompt_variant": getattr(proposer, "variant", None),

@@ -64,10 +64,10 @@ def derive_quantities(
         if k in a and (k - 1) in a:
             q[f"w_z{k}"] = a[k - 1] / a[k]
 
-    # Gain-bandwidth product: DC gain times the dominant pole, which cancels to
-    # a_0/b_1 exactly. This is the honest GBW of the full transfer function, and
-    # is *not* the same as G_1/C_m -- that identity is an approximation the model
-    # may propose, and must then justify.
+    # DC gain times the coefficient-ratio dominant-pole estimate simplifies
+    # algebraically to a_0/b_1. It is a GBW proxy, not the exact unity-gain
+    # crossing of the full transfer function. G_1/C_m is a further model
+    # approximation that the proposer must justify.
     q["w_GBW"] = a[0] / b[1] if 1 in b else sp.nan
     q["GBW_Hz"] = q["w_GBW"] / (2 * sp.pi)
 
@@ -86,9 +86,10 @@ _DESCRIPTIONS = {
     "w_pk": "pole magnitude estimate k in rad/s, dominant first: b_(k-1)/b_k. "
             "An ESTIMATE assuming widely separated poles",
     "w_zk": "zero magnitude estimate k in rad/s: a_(k-1)/a_k",
-    "w_GBW": "a_0/b_1, the exact gain-bandwidth product in rad/s. NOT the same "
-             "as G_1/C_m; that identity is an approximation you must justify",
-    "GBW_Hz": "w_GBW/(2*pi)",
+    "w_GBW": "a_0/b_1, an algebraically exact coefficient-ratio GBW ESTIMATE "
+             "in rad/s, not the true unity-gain crossing. G_1/C_m is a "
+             "further approximation you must justify",
+    "GBW_Hz": "w_GBW/(2*pi), a frequency estimate, not the true crossing",
     "discriminant": "b_1^2 - 4*b_0*b_2; positive means the two slowest poles are real",
     "C_prs1": "G_2/omega_t, the second-stage input capacitance",
 }

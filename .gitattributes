@@ -1,3 +1,4 @@
 * text=auto eol=lf
 *.sp text eol=lf
 *.png binary
+evidence/live_frozen_f28af24_2026-09-24/** -whitespace

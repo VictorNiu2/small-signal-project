@@ -20,6 +20,7 @@ Backends
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import textwrap
@@ -88,6 +89,15 @@ def _sym(text: str, extra: Optional[Dict[str, sp.Expr]] = None) -> sp.Expr:
     return e
 
 
+def _require_design_expression(expr: sp.Expr, label: str) -> sp.Expr:
+    """Metrics and predicates must be functions of design values, not frequency."""
+    permitted = set(DESIGN_VARS) | set(CONSTANTS)
+    unexpected = {symbol.name for symbol in expr.free_symbols} - permitted
+    if unexpected:
+        raise ProposalError(f"{label} uses non-design symbols {sorted(unexpected)}")
+    return expr
+
+
 @dataclass
 class Proposal:
     """What the LLM returned, parsed but not yet trusted."""
@@ -99,8 +109,9 @@ class Proposal:
     raw: str = ""            # verbatim model output, logged as a deliverable
     source: str = "llm"
 
-    def substituted(self) -> sp.Expr:
-        return self.simplified_tf.subs({sp.Symbol(k): v for k, v in CONSTANTS.items()})
+    def substituted(self, constants: Optional[Dict[str, float]] = None) -> sp.Expr:
+        return self.simplified_tf.subs(
+            {sp.Symbol(k): v for k, v in (constants or CONSTANTS).items()})
 
 
 # --- prompt ----------------------------------------------------------------
@@ -125,7 +136,7 @@ Design variables you may use: {vars}
 Fixed constants: {consts}
 (C_prs1 = G_2/omega_t is the second-stage input capacitance.)
 
-# Named quantities the engine has already derived exactly
+# Named quantities derived from exact coefficients (some are estimates)
 
 Reference these by name in your predicates. Do NOT write their expansions out:
 the engine substitutes its own algebra, so a name is always exactly right and a
@@ -241,14 +252,15 @@ def _ledger_block(ledger: Optional[Ledger]) -> str:
 
 def build_prompt(num, den, svar, specs: dict, ledger: Optional[Ledger],
                  variant: str = DEFAULT_VARIANT,
-                 quantities: Optional[Dict[str, sp.Expr]] = None) -> str:
+                 quantities: Optional[Dict[str, sp.Expr]] = None,
+                 constants: Optional[Dict[str, float]] = None) -> str:
     if variant not in PROMPT_VARIANTS:
         raise ValueError(f"unknown prompt variant {variant!r}; "
                          f"choose from {sorted(PROMPT_VARIANTS)}")
     return _TEMPLATE.format(
         coeffs=_coeff_block(num, den, svar),
         vars=", ".join(DESIGN_VARS),
-        consts=", ".join(f"{k} = {v:g}" for k, v in CONSTANTS.items()),
+        consts=", ".join(f"{k} = {v:g}" for k, v in (constants or CONSTANTS).items()),
         quantities=catalog_description(sorted(quantities or {})),
         specs="\n".join(f"  - {k}: {v}" for k, v in specs.items()),
         ledger_block=_ledger_block(ledger),
@@ -262,9 +274,9 @@ def parse_proposal(raw: str, iteration: int = 0, source: str = "llm",
                    quantities: Optional[Dict[str, sp.Expr]] = None) -> Proposal:
     """Parse a model response into a :class:`Proposal`.
 
-    Predicate expressions are parsed over the engine's named quantities and then
-    substituted, so what gets stored and checked is the engine's algebra rather
-    than the model's transcription of it.
+    Expressions may reference the engine's named quantities. Their algebra is
+    substituted into predicates, metric formulas, and the simplified TF so the
+    model need not transcribe large coefficients by hand.
     """
     text = raw.strip()
     m = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
@@ -282,13 +294,14 @@ def parse_proposal(raw: str, iteration: int = 0, source: str = "llm",
         if field_ not in data:
             raise ProposalError(f"response is missing {field_!r}")
 
+    qsub = {sp.Symbol(k): v for k, v in (quantities or {}).items()}
     metrics = {}
     for k in _METRICS:
         if k not in data["metrics"]:
             raise ProposalError(f"missing metric formula {k!r}")
-        metrics[k] = _sym(data["metrics"][k])
-
-    qsub = {sp.Symbol(k): v for k, v in (quantities or {}).items()}
+        formula = _sym(data["metrics"][k], quantities)
+        metrics[k] = _require_design_expression(
+            formula.subs(qsub) if qsub else formula, f"metric {k}")
 
     preds = []
     for i, p in enumerate(data["predicates"]):
@@ -297,23 +310,35 @@ def parse_proposal(raw: str, iteration: int = 0, source: str = "llm",
                 raise ProposalError(f"predicate {i} missing {key!r}")
         lhs_w = _sym(p["lhs"], quantities)
         rhs_w = _sym(p["rhs"], quantities)
+        try:
+            margin = float(p.get("margin", 1.0))
+        except (TypeError, ValueError) as exc:
+            raise ProposalError(f"predicate {i} has a non-numeric margin") from exc
+        if not math.isfinite(margin) or margin <= 0:
+            raise ProposalError(f"predicate {i} needs a finite positive margin")
+        lhs = _require_design_expression(
+            sp.together(lhs_w.subs(qsub)) if qsub else lhs_w,
+            f"predicate {i} lhs")
+        rhs = _require_design_expression(
+            sp.together(rhs_w.subs(qsub)) if qsub else rhs_w,
+            f"predicate {i} rhs")
         preds.append(
             Predicate(
                 id=str(p["id"]),
                 text=str(p["text"]),
-                lhs=sp.together(lhs_w.subs(qsub)) if qsub else lhs_w,
-                rhs=sp.together(rhs_w.subs(qsub)) if qsub else rhs_w,
-                margin=float(p.get("margin", 1.0)),
+                lhs=lhs,
+                rhs=rhs,
+                margin=margin,
                 origin=str(p.get("origin", "")),
                 proposed_at=iteration,
-                as_written=f"{lhs_w} >= {float(p.get('margin', 1.0)):g}*({rhs_w})",
+                as_written=f"{lhs_w} >= {margin:g}*({rhs_w})",
             )
         )
     if not preds:
         raise ProposalError("no predicates proposed; every approximation needs a condition")
 
     return Proposal(
-        simplified_tf=_sym(data["simplified_tf"]),
+        simplified_tf=_sym(data["simplified_tf"], quantities).subs(qsub),
         predicates=preds,
         metrics=metrics,
         reasoning=str(data.get("reasoning", "")),
@@ -328,7 +353,8 @@ class Proposer:
     name = "base"
 
     def propose(self, num, den, svar, specs, ledger, iteration: int,
-                feedback: str = "", quantities: Optional[Dict[str, sp.Expr]] = None
+                feedback: str = "", quantities: Optional[Dict[str, sp.Expr]] = None,
+                constants: Optional[Dict[str, float]] = None,
                 ) -> Proposal:
         raise NotImplementedError
 
@@ -378,8 +404,11 @@ class OpenAIProposer(Proposer):
         return r.json()["choices"][0]["message"]["content"]
 
     def propose(self, num, den, svar, specs, ledger, iteration, feedback="",
-                quantities=None) -> Proposal:
-        prompt = build_prompt(num, den, svar, specs, ledger, self.variant, quantities)
+                quantities=None, constants=None) -> Proposal:
+        import requests
+
+        prompt = build_prompt(num, den, svar, specs, ledger, self.variant,
+                              quantities, constants)
         if feedback:
             prompt += f"\n# Verification feedback on your previous attempt\n\n{feedback}\n"
         messages = [{"role": "system", "content": _SYSTEM},
@@ -387,13 +416,34 @@ class OpenAIProposer(Proposer):
 
         last = None
         for attempt in range(self.max_retries):
-            raw = self._call(messages)
-            if self.log_dir:
-                self.log_dir.mkdir(parents=True, exist_ok=True)
-                (self.log_dir / f"iter{iteration:02d}_attempt{attempt+1}_prompt.txt"
-                 ).write_text(prompt, encoding="utf-8")
-                (self.log_dir / f"iter{iteration:02d}_attempt{attempt+1}_raw.txt"
-                 ).write_text(raw, encoding="utf-8")
+            prompt_path = (self.log_dir / f"iter{iteration:02d}_attempt{attempt+1}_prompt.txt"
+                           if self.log_dir else None)
+            raw_path = (self.log_dir / f"iter{iteration:02d}_attempt{attempt+1}_raw.txt"
+                        if self.log_dir else None)
+            model_path = (self.log_dir / f"iter{iteration:02d}_attempt{attempt+1}_model.txt"
+                          if self.log_dir else None)
+            if (prompt_path and raw_path and model_path
+                    and prompt_path.exists() and raw_path.exists() and model_path.exists()
+                    and prompt_path.read_text(encoding="utf-8") == prompt
+                    and model_path.read_text(encoding="utf-8") == self.model):
+                # Resume a timed-out run from responses already paid for. The
+                # cache is scoped to this run directory and exact prompt text.
+                raw = raw_path.read_text(encoding="utf-8")
+            else:
+                for network_attempt in range(3):
+                    try:
+                        raw = self._call(messages)
+                        break
+                    except requests.RequestException as exc:
+                        if network_attempt == 2:
+                            raise ProposalError(
+                                f"API request failed after 3 attempts: {exc}"
+                            ) from exc
+                if prompt_path and raw_path and model_path:
+                    self.log_dir.mkdir(parents=True, exist_ok=True)
+                    prompt_path.write_text(prompt, encoding="utf-8")
+                    raw_path.write_text(raw, encoding="utf-8")
+                    model_path.write_text(self.model, encoding="utf-8")
             try:
                 return parse_proposal(
                     raw, iteration, source=f"{self.model}[{self.variant}]",
@@ -426,7 +476,7 @@ class ReplayProposer(Proposer):
         self.calls = 0
 
     def propose(self, num, den, svar, specs, ledger, iteration, feedback="",
-                quantities=None) -> Proposal:
+                quantities=None, constants=None) -> Proposal:
         self.calls += 1
         if self.calls > 1:
             raise NeedsLLM(
@@ -434,9 +484,10 @@ class ReplayProposer(Proposer):
                 "judgment step under test, so it cannot be replayed from a "
                 "recording. Set LLM_API_KEY to run the acceptance test."
             )
-        # Recorded fixtures predate the quantity catalog and write their algebra
-        # out in full, so they are parsed without substitution.
-        return parse_proposal(self.raw, iteration, source=f"replay:{self.path.name}")
+        # Older fixtures spell out their algebra and need no substitutions;
+        # newer recorded live proposals can use engine quantity names.
+        return parse_proposal(self.raw, iteration, source=f"replay:{self.path.name}",
+                              quantities=quantities)
 
 
 def make_proposer(kind: str = "auto", log_dir: Optional[Path] = None,

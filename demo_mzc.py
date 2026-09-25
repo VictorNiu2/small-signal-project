@@ -1,16 +1,19 @@
-"""Does the predicate checker catch White-Op's real MZC failure?
-Ground truth: their released iteration_01 (failed) and iteration_02 (fixed) params."""
-import re, sympy as sp, numpy as np, warnings; warnings.filterwarnings('ignore')
+"""Does the predicate checker catch White-Op's released MZC failure?
+
+The published iteration parameters are vendored in wotrack.mzc_whiteop, so
+this regression runs without a separate White-Op checkout.
+"""
+import sys
+from pathlib import Path
+import sympy as sp, numpy as np, warnings; warnings.filterwarnings('ignore')
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'src'))
 from derive import raw_tf
 from predicate import Predicate, Ledger
-from paths import netlist, experiment_params
+from paths import netlist
+from wotrack.mzc_whiteop import ITERATION_01_PARAMS, ITERATION_02_PARAMS
 
 def load(it):
-    d={}
-    for ln in open(experiment_params(it)):
-        m=re.match(r'\.param\s+(\S+)\s*=\s*(\S+)', ln.strip())
-        if m: d[m.group(1)]=float(m.group(2))
-    return d
+    return dict({'01': ITERATION_01_PARAMS, '02': ITERATION_02_PARAMS}[it])
 
 num, den, s, _ = raw_tf(netlist('MZC'))
 G1,G2,Gf,A1,A2,Af,Cm = sp.symbols('G_1 G_2 G_f A_1 A_2 A_f C_m')

@@ -1,0 +1,28 @@
+{
+  "reasoning": "Use the exact DC gain and exact denominator coefficient ratios, but drop the numerator s term because the zero is constrained to be well above the gain-crossover estimate. This avoids the ill-conditioned exact unity-root expression and keeps PM evaluation tied to the retained second-order denominator at w_GBW. The GBW formula uses the named coefficient-ratio estimate w_GBW, not G_1/C_m. The added predicates check that the dropped numerator term is small at crossover and that w_GBW is in the region where the denominator magnitude is dominated by the b_1*s term, so the coefficient-ratio GBW is a reliable unity-crossing approximation.",
+  "simplified_tf": "DC_gain/(1 + (b_1/b_0)*s + (b_2/b_0)*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 - 180*atan2(b_1*w_GBW, b_0 - b_2*w_GBW**2)/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "drop_num_s",
+      "text": "The numerator zero is far above the coefficient-ratio unity-gain estimate, so the a_1*s numerator term may be dropped for gain crossover and PM estimation.",
+      "lhs": "a_0**2",
+      "rhs": "(a_1*w_GBW)**2",
+      "margin": 400,
+      "origin": "drop a_1*s from numerator"
+    },
+    {
+      "id": "gbw_denom_quadrature",
+      "text": "At w_GBW the denominator magnitude is dominated by the b_1*s term, so w_GBW = a_0/b_1 is a well-conditioned unity-gain estimate.",
+      "lhs": "(b_1*w_GBW)**2",
+      "rhs": "(b_0 - b_2*w_GBW**2)**2",
+      "margin": 25,
+      "origin": "use w_GBW/(2*pi) as GBW_Hz and evaluate PM at w_GBW"
+    }
+  ]
+}

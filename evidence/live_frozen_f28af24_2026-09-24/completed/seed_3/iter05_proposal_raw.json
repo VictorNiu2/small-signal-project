@@ -1,0 +1,36 @@
+{
+  "reasoning": "Use the already-retained real/separated-pole predicates and keep the exact DC gain and exact first-order numerator zero in coefficient-ratio form. The only structural reduction is to replace the exact quadratic denominator by the product of its dominant and nondominant coefficient-ratio pole estimates; this avoids hand-expanded coefficients and preserves the zero sign through signed w_z1. For metrics, avoid the ill-conditioned exact unity-crossing expression. The unity frequency is estimated from w_GBW with a simple magnitude correction for the retained zero and nondominant pole, and PM is evaluated from the simplified pole-zero form at that corrected crossing. Additional predicates only bound the metric approximations and do not duplicate the retained pole-separation predicates.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "w_GBW*sqrt((1 + (w_GBW/w_z1)**2)/(1 + (w_GBW/w_p2)**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan((w_GBW*sqrt((1 + (w_GBW/w_z1)**2)/(1 + (w_GBW/w_p2)**2)))/w_z1) - atan((w_GBW*sqrt((1 + (w_GBW/w_z1)**2)/(1 + (w_GBW/w_p2)**2)))/w_p1) - atan((w_GBW*sqrt((1 + (w_GBW/w_z1)**2)/(1 + (w_GBW/w_p2)**2)))/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "dominant_pole_asymptotic_at_crossing",
+      "text": "The unity crossing is far above the dominant pole, so the dominant-pole factor may be treated as its 1/s asymptote when using w_GBW as the crossing seed.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 20,
+      "origin": "GBW and PM metric formulas using w_GBW as the dominant-pole unity-crossing estimate"
+    },
+    {
+      "id": "nondominant_pole_not_far_below_crossing",
+      "text": "The nondominant pole is not far below the estimated crossing; otherwise the single-step magnitude correction around w_GBW becomes unreliable and phase margin would be dominated by higher-order rolloff.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 0.5,
+      "origin": "single-step GBW correction and PM evaluation using the coefficient-ratio nondominant pole"
+    },
+    {
+      "id": "zero_not_near_origin",
+      "text": "The signed numerator zero is not close to the origin relative to the crossing estimate, so the retained zero can be represented by the simple first-order factor without making the unity-crossing correction ill-conditioned.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 0.25,
+      "origin": "retaining the numerator zero as 1 + s/w_z1 and using it in the GBW magnitude correction"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "reasoning": "Use the exact named coefficient ratios as the safe boundary between algebra and engineering approximation. I keep DC gain exact, retain C_prs1 and load effects implicitly through the named exact coefficients, approximate the real separated denominator by two coefficient-ratio poles, and drop the numerator zero only when it is well beyond the unity region. The GBW formula is the closed-form unity crossing of the dominant-integrator plus second-pole model, which is better conditioned than solving the full exact polynomial and avoids overestimating GBW when the second pole is near the crossing.",
+  "simplified_tf": "DC_gain/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "w_p2*sqrt(0.5*(-1 + sqrt(1 + 4*w_GBW**2/w_p2**2)))/(2*pi)",
+    "PM_deg": "90 - (180/pi)*atan(sqrt(0.5*(-1 + sqrt(1 + 4*w_GBW**2/w_p2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "pole_ratio_tight",
+      "text": "The denominator is represented by two real coefficient-ratio poles; tighten the already-retained one-decade pole-separation guard to reduce pole-location error.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 20,
+      "origin": "replace the exact quadratic denominator by (1 + s/w_p1)*(1 + s/w_p2)"
+    },
+    {
+      "id": "zero_far_from_unity",
+      "text": "The numerator zero is far enough from the unity-gain region that its magnitude and phase contribution can be neglected.",
+      "lhs": "a_0**2",
+      "rhs": "w_GBW**2*a_1**2",
+      "margin": 25,
+      "origin": "drop the a_1*s numerator term"
+    },
+    {
+      "id": "dominant_pole_integrator_region",
+      "text": "Unity gain occurs well above the dominant pole, so the dominant pole contributes approximately an ideal -90 degree integrator and the gain product is w_GBW.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 50,
+      "origin": "use the dominant-integrator plus second-pole closed-form GBW and PM formulas"
+    }
+  ]
+}

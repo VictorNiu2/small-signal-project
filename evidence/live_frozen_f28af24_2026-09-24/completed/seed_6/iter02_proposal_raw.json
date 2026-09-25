@@ -1,0 +1,44 @@
+{
+  "reasoning": "The previous failure indicates that coefficient-level drops are not uniformly safe in the admitted design region, especially because the load-capacitance terms and the numerator zero can materially affect the unity crossing and phase margin. Therefore I do not drop any numerator or denominator coefficient term. The transfer function is simplified only by rewriting the exact coefficient form into normalized zero/two-pole coefficient-ratio form. This keeps the numerator zero and the full second-order denominator. The metric formulas use the closed-form unity-gain solution of the retained second-order transfer function rather than the coefficient-ratio estimate w_GBW.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/(1 + s/w_p1 + s**2/(w_p1*w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "no_coeff_drop",
+      "text": "No internal terms of a_0, a_1, b_0, b_1, or b_2 are dropped; the normalized transfer function is algebraically the same retained coefficient model.",
+      "lhs": "1",
+      "rhs": "1",
+      "margin": 1,
+      "origin": "licenses retaining the full coefficient-ratio transfer function instead of making unsafe coefficient-level drops"
+    },
+    {
+      "id": "unity_crossing_exists",
+      "text": "The low-frequency gain is comfortably above unity, so a unity-gain crossing and phase margin are meaningful.",
+      "lhs": "a_0**2",
+      "rhs": "b_0**2",
+      "margin": 10,
+      "origin": "licenses the closed-form GBW_Hz and PM_deg unity-crossing formulas"
+    },
+    {
+      "id": "real_pole_interpretation",
+      "text": "The denominator has real pole roots, so the coefficient-ratio quantities w_p1 and w_p2 can be interpreted as dominant and nondominant pole estimates.",
+      "lhs": "discriminant",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "licenses the pole-estimate interpretation of w_p1 and w_p2 in the normalized denominator"
+    },
+    {
+      "id": "separated_poles",
+      "text": "The nondominant pole estimate is well above the dominant pole estimate, making the dominant-pole ordering meaningful.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 5,
+      "origin": "licenses calling w_p1 dominant and w_p2 nondominant; the algebraic denominator itself is still retained"
+    }
+  ]
+}

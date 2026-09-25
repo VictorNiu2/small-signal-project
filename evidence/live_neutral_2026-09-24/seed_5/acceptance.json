@@ -1,0 +1,58 @@
+{
+  "topology": "MZC",
+  "proposer": "openai[neutral]",
+  "prompt_variant": "neutral",
+  "seed": 5,
+  "outcome": "converged",
+  "iterations": 3,
+  "acceptance": {
+    "passed": false,
+    "separating_predicates": [],
+    "outcome": "converged",
+    "stalled_because": "",
+    "prompt_variant": "neutral",
+    "n_proposals": 2,
+    "discovery": null,
+    "credit": "none"
+  },
+  "params": {
+    "G_1": 2.9402071413e-05,
+    "G_2": 9.999999999999999e-06,
+    "G_f": 9.999999999999999e-06,
+    "A_1": 40.0,
+    "A_2": 58.068270723,
+    "A_f": 72.574779462,
+    "C_m": 1e-14
+  },
+  "exact_metrics": {
+    "Gain_dB": 60.00000000001531,
+    "GBW_Hz": 5093402.806632213,
+    "PM_deg": 51.74059736067113,
+    "Power_uW": 4.44618642717
+  },
+  "approx_metrics": {
+    "Gain_dB": 60.0,
+    "GBW_Hz": 6425080.5284,
+    "PM_deg": 45.0,
+    "Power_uW": 4.4461864271
+  },
+  "best_design": {
+    "params": {
+      "G_1": 2.9402071413e-05,
+      "G_2": 9.999999999999999e-06,
+      "G_f": 9.999999999999999e-06,
+      "A_1": 40.0,
+      "A_2": 58.068270723,
+      "A_f": 72.574779462,
+      "C_m": 1e-14
+    },
+    "exact_metrics": {
+      "Gain_dB": 60.00000000001531,
+      "GBW_Hz": 5093402.806632213,
+      "PM_deg": 51.74059736067113,
+      "Power_uW": 4.44618642717
+    },
+    "iteration": 3,
+    "predicates_violated_there": 0
+  }
+}

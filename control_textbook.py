@@ -144,7 +144,7 @@ def main() -> int:
     spec = Spec()
 
     print("Same optimizer, same specs, same scoring as whiteop_mode.py.")
-    print("For reference, live LLM runs scored 76% false-success (26/34),")
+    print("Historical report: live LLM runs scored 76% false-success (26/34),")
     print("or 78% (7/9) counting one independent point per run.\n")
 
     models = list(MODELS)

@@ -1,0 +1,72 @@
+{
+  "topology": "MZC",
+  "proposer": "openai[neutral]",
+  "prompt_variant": "neutral",
+  "seed": 5,
+  "outcome": "converged",
+  "iterations": 4,
+  "acceptance": {
+    "passed": false,
+    "criterion": "sampled coefficient-ratio separation (model diagnostic)",
+    "separating_predicates": [],
+    "joint_separates": false,
+    "joint_predicate_ids": [],
+    "joint_admitted": 1080,
+    "joint_min_coefficient_ratio": 0.005473149339889663,
+    "joint_exact_spec_count": 117,
+    "joint_min_physical_ratio_at_exact_spec": 0.09664106941770725,
+    "physical_min_ratios": {
+      "real_separated_poles": 0.037176643191400995,
+      "dominant_pole_loop_gain": 0.037176643191400995,
+      "zero_retained": 0.037176643191400995,
+      "pole_ratio_model": 0.04060891897523259,
+      "unity_midband_dominant_pole": 0.037176643191400995
+    },
+    "outcome": "converged",
+    "stalled_because": "",
+    "prompt_variant": "neutral",
+    "n_proposals": 4,
+    "discovery": null,
+    "credit": "none"
+  },
+  "params": {
+    "G_1": 2.0188573216e-05,
+    "G_2": 1.002371125e-05,
+    "G_f": 9.999999999999999e-06,
+    "A_1": 40.0,
+    "A_2": 72.855349874,
+    "A_f": 57.681864959,
+    "C_m": 1e-14
+  },
+  "exact_metrics": {
+    "Gain_dB": 60.00000000015626,
+    "GBW_Hz": 4539670.250423254,
+    "PM_deg": 45.02706209754908,
+    "Power_uW": 3.6191056019399994
+  },
+  "approx_metrics": {
+    "Gain_dB": 60.0,
+    "GBW_Hz": 4537534.0851,
+    "PM_deg": 45.0,
+    "Power_uW": 3.6191056019
+  },
+  "best_design": {
+    "params": {
+      "G_1": 2.0188573216e-05,
+      "G_2": 1.002371125e-05,
+      "G_f": 9.999999999999999e-06,
+      "A_1": 40.0,
+      "A_2": 72.855349874,
+      "A_f": 57.681864959,
+      "C_m": 1e-14
+    },
+    "exact_metrics": {
+      "Gain_dB": 60.00000000015626,
+      "GBW_Hz": 4539670.250423254,
+      "PM_deg": 45.02706209754908,
+      "Power_uW": 3.6191056019399994
+    },
+    "iteration": 4,
+    "predicates_violated_there": 0
+  }
+}

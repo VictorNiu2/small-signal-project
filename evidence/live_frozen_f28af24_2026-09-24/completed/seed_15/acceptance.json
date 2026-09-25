@@ -1,0 +1,90 @@
+{
+  "topology": "MZC",
+  "proposer": "openai[neutral]",
+  "prompt_variant": "neutral",
+  "seed": 15,
+  "outcome": "converged",
+  "iterations": 3,
+  "acceptance": {
+    "passed": true,
+    "criterion": "sampled coefficient-ratio separation (model diagnostic)",
+    "separating_predicates": [
+      "second_pole_not_shifting_gbw"
+    ],
+    "joint_separates": true,
+    "joint_predicate_ids": [
+      "real_poles",
+      "pole_separation",
+      "dominant_pole_unity_region",
+      "second_pole_not_shifting_gbw",
+      "zero_not_shifting_gbw",
+      "positive_gain"
+    ],
+    "joint_admitted": 83,
+    "joint_min_coefficient_ratio": 1.2161236060567218,
+    "joint_exact_spec_count": 52,
+    "joint_min_physical_ratio_at_exact_spec": 1.4667357744037564,
+    "physical_min_ratios": {
+      "real_poles": 0.035564815921364804,
+      "pole_separation": 0.035993466435327894,
+      "dominant_pole_unity_region": 0.035564815921364804,
+      "second_pole_not_shifting_gbw": 0.035993466435327894,
+      "zero_not_shifting_gbw": 0.035564815921364804,
+      "positive_gain": 0.035564815921364804
+    },
+    "outcome": "converged",
+    "stalled_because": "",
+    "prompt_variant": "neutral",
+    "n_proposals": 1,
+    "discovery": {
+      "proposal_index": 1,
+      "iteration": 1,
+      "predicate_ids": [
+        "second_pole_not_shifting_gbw"
+      ],
+      "joint_separates": true,
+      "before_any_feedback": true
+    },
+    "credit": "model_prior"
+  },
+  "params": {
+    "G_1": 3.4430433034999996e-05,
+    "G_2": 9.999999999999999e-06,
+    "G_f": 9.999999999999999e-06,
+    "A_1": 40.0,
+    "A_2": 59.808273223,
+    "A_f": 70.028476255,
+    "C_m": 1e-14
+  },
+  "exact_metrics": {
+    "Gain_dB": 60.00000000003701,
+    "GBW_Hz": 5309938.663284241,
+    "PM_deg": 54.656342096996156,
+    "Power_uW": 4.8987389731499995
+  },
+  "approx_metrics": {
+    "Gain_dB": 60.0,
+    "GBW_Hz": 6438604.1315,
+    "PM_deg": 49.170205356,
+    "Power_uW": 4.8987389732
+  },
+  "best_design": {
+    "params": {
+      "G_1": 3.4430433034999996e-05,
+      "G_2": 9.999999999999999e-06,
+      "G_f": 9.999999999999999e-06,
+      "A_1": 40.0,
+      "A_2": 59.808273223,
+      "A_f": 70.028476255,
+      "C_m": 1e-14
+    },
+    "exact_metrics": {
+      "Gain_dB": 60.00000000003701,
+      "GBW_Hz": 5309938.663284241,
+      "PM_deg": 54.656342096996156,
+      "Power_uW": 4.8987389731499995
+    },
+    "iteration": 3,
+    "predicates_violated_there": 0
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "topology": "MZC",
+  "proposer": "openai[neutral]",
+  "prompt_variant": "neutral",
+  "seed": 4,
+  "outcome": "iteration_cap",
+  "iterations": 5,
+  "acceptance": {
+    "passed": true,
+    "separating_predicates": [
+      "second_pole_not_ignored"
+    ],
+    "outcome": "iteration_cap",
+    "stalled_because": "reached the 5-iteration cap",
+    "prompt_variant": "neutral",
+    "n_proposals": 5,
+    "discovery": {
+      "proposal_index": 3,
+      "iteration": 3,
+      "predicate_ids": [
+        "second_pole_not_ignored"
+      ],
+      "before_any_feedback": false
+    },
+    "credit": "loop_feedback"
+  },
+  "params": null,
+  "exact_metrics": {},
+  "approx_metrics": {},
+  "best_design": {
+    "params": null,
+    "exact_metrics": {},
+    "iteration": null,
+    "predicates_violated_there": null
+  }
+}

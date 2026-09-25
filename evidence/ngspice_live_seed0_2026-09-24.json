@@ -1,0 +1,9 @@
+{
+  "max_complex_response_relative_error": 8.994386921331618e-09,
+  "sim_gain_db": 60.00000000074124,
+  "symbolic_gain_db": 59.999999999962256,
+  "sim_unity_hz": 6083706.811440705,
+  "symbolic_unity_hz": 6083718.253337241,
+  "sim_pm_deg": 51.714594647079906,
+  "symbolic_pm_deg": 51.713836595998885
+}

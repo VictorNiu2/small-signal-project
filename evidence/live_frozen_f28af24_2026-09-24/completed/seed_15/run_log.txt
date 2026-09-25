@@ -1,0 +1,250 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.21s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the exact coefficient-ratio quantities supplied by the symbolic engine and reduce the response to the standard dominant-pole, second-pole, single-zero form. No hand-expanded coefficient is used. The denominator is treated as two real, well-separated first-order pole factors; this is valid only when the quadratic denominator has real roots and the second pole estimate is well above the dominant
+  proposed 6 predicate(s):
+    - [real_poles] The second-order denominator is treated as having two real pole contributions.
+        b_1**2 >= 1.2*(4*b_0*b_2)
+    - [pole_separation] The second pole must be much higher than the dominant pole so coefficient-ratio pole estimates are meaningful and the pole factors are weakly coupled.
+        w_p2 >= 10*(w_p1)
+    - [dominant_pole_unity_region] The unity-gain estimate must be well above the dominant pole, corresponding to a high open-loop gain and a -20 dB/dec crossing region.
+        w_GBW >= 10*(w_p1)
+    - [second_pole_not_shifting_gbw] The second pole should not appreciably reduce the magnitude at the unity-gain crossing used for the GBW estimate.
+        w_p2 >= 1.2*(w_GBW)
+    - [zero_not_shifting_gbw] The zero magnitude should be several times above the unity-gain estimate so it contributes mainly phase correction, not a large magnitude shift of the crossing.
+        w_z1**2 >= 9*(w_GBW**2)
+    - [positive_gain] The DC gain used in dB and dominant-pole GBW reasoning must be positive and well above unity.
+        DC_gain >= 10*(1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.009792 (median 0.0001646, tolerance 0.34)
+  submitted metric formula error on 126/20 selectable samples: max 0.2047, median 0.04469
+  all-regime formula error (diagnostic): max 0.2127
+
+  >> separating guard accepted on proposal #1: second_pole_not_shifting_gbw
+     present on the FIRST proposal, before any loop feedback -- attribution depends on the prompt arm
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  12/12 starts converged; status = ok
+  best design:
+    G_1   = 0.000141637
+    G_2   = 0.000467853
+    G_f   = 6.8731e-05
+    A_1   = 80
+    A_2   = 80
+    A_f   = 80
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 74.8204
+    GBW_Hz    = 4.22555e+08
+    PM_deg    = 45
+    Power_uW  = 61.0399
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 74.8204
+    GBW_Hz    = 2.09592e+07
+    PM_deg    = 5.66431
+    Power_uW  = 61.0399
+  approximate/exact GBW ratio = 20.16   PM error = +39.34 deg
+    [OK  ] real_poles: The second-order denominator is treated as having two real pole contributions.
+           slack ratio = 2.823
+    [OK  ] pole_separation: The second pole must be much higher than the dominant pole so coefficient-ratio pole estimates are meaningful and the pole factors are weakly coupled.
+           slack ratio = 1.355
+    [OK  ] dominant_pole_unity_region: The unity-gain estimate must be well above the dominant pole, corresponding to a high open-loop gain and a -20 dB/dec crossing region.
+           slack ratio = 550.8
+    [FAIL] second_pole_not_shifting_gbw: The second pole should not appreciably reduce the magnitude at the unity-gain crossing used for the GBW estimate.
+           slack ratio = 0.00205   <- violated by 488x
+    [FAIL] zero_not_shifting_gbw: The zero magnitude should be several times above the unity-gain estimate so it contributes mainly phase correction, not a large magnitude shift of the crossing.
+           slack ratio = 0.1123   <- violated by 9x
+    [OK  ] positive_gain: The DC gain used in dB and dominant-pole GBW reasoning must be positive and well above unity.
+           slack ratio = 550.8
+
+  specs (exact): MISSED -> PM 5.66 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (2 of 6).
+  promoting the worst one, [second_pole_not_shifting_gbw], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[4] GEKKO multi-start solve (12 starts), 1 promoted constraint(s)
+    constraint: w_p2 >= 1.2*(w_GBW)   [second_pole_not_shifting_gbw] enforced at 1x
+  12/12 starts converged; status = ok
+  best design:
+    G_1   = 2.94021e-05
+    G_2   = 1e-05
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 79.9422
+    A_f   = 54.0805
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 60
+    GBW_Hz    = 6.42508e+06
+    PM_deg    = 45
+    Power_uW  = 4.44619
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 60
+    GBW_Hz    = 5.09341e+06
+    PM_deg    = 51.7406
+    Power_uW  = 4.44619
+  approximate/exact GBW ratio = 1.261   PM error = -6.74 deg
+    [OK  ] real_poles: The second-order denominator is treated as having two real pole contributions.
+           slack ratio = 214.4
+    [OK  ] pole_separation: The second pole must be much higher than the dominant pole so coefficient-ratio pole estimates are meaningful and the pole factors are weakly coupled.
+           slack ratio = 102.9
+    [OK  ] dominant_pole_unity_region: The unity-gain estimate must be well above the dominant pole, corresponding to a high open-loop gain and a -20 dB/dec crossing region.
+           slack ratio = 100
+    [FAIL] second_pole_not_shifting_gbw: The second pole should not appreciably reduce the magnitude at the unity-gain crossing used for the GBW estimate.
+           slack ratio = 0.8576   <- violated by 1x
+    [OK  ] zero_not_shifting_gbw: The zero magnitude should be several times above the unity-gain estimate so it contributes mainly phase correction, not a large magnitude shift of the crossing.
+           slack ratio = 473.1
+    [OK  ] positive_gain: The DC gain used in dB and dominant-pole GBW reasoning must be positive and well above unity.
+           slack ratio = 100
+
+  specs (exact): MET
+  -> recorded as the best spec-meeting design so far (1 predicate(s) still violated)
+
+[6] Diagnosis
+  cause: 1 predicate(s) violated, all already
+  promoted, but enforced below the margin they ask for.
+  tightening [second_pole_not_shifting_gbw] to 1.2x (asks 1.2x) and re-solving.
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[4] GEKKO multi-start solve (12 starts), 1 promoted constraint(s)
+    constraint: w_p2 >= 1.2*(w_GBW)   [second_pole_not_shifting_gbw] enforced at 1.2x
+  12/12 starts converged; status = ok
+  best design:
+    G_1   = 3.44304e-05
+    G_2   = 1e-05
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 59.8083
+    A_f   = 70.0285
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 60
+    GBW_Hz    = 6.4386e+06
+    PM_deg    = 49.1702
+    Power_uW  = 4.89874
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 60
+    GBW_Hz    = 5.30994e+06
+    PM_deg    = 54.6563
+    Power_uW  = 4.89874
+  approximate/exact GBW ratio = 1.213   PM error = -5.49 deg
+    [OK  ] real_poles: The second-order denominator is treated as having two real pole contributions.
+           slack ratio = 250
+    [OK  ] pole_separation: The second pole must be much higher than the dominant pole so coefficient-ratio pole estimates are meaningful and the pole factors are weakly coupled.
+           slack ratio = 120
+    [OK  ] dominant_pole_unity_region: The unity-gain estimate must be well above the dominant pole, corresponding to a high open-loop gain and a -20 dB/dec crossing region.
+           slack ratio = 100
+    [OK  ] second_pole_not_shifting_gbw: The second pole should not appreciably reduce the magnitude at the unity-gain crossing used for the GBW estimate.
+           slack ratio = 1
+    [OK  ] zero_not_shifting_gbw: The zero magnitude should be several times above the unity-gain estimate so it contributes mainly phase correction, not a large magnitude shift of the crossing.
+           slack ratio = 311.8
+    [OK  ] positive_gain: The DC gain used in dB and dominant-pole GBW reasoning must be positive and well above unity.
+           slack ratio = 100
+
+  specs (exact): MET
+  -> recorded as the best spec-meeting design so far (0 predicate(s) still violated)
+  submitted formula error at solved design = 0.2131
+
+  All predicates hold and the exact transfer function meets spec.
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a predicate that keeps
+the coefficient-ratio pole estimate above the coefficient-ratio GBW estimate.
+This is an approximation-domain check; the exact pole/unity ratio is
+reported as a separate physical diagnostic.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.001678 at worst
+  (exact |p_2|/f_unity there: 0.03556)
+  predicates retained: 6
+    [real_poles] The second-order denominator is treated as having two real pole contributions.  (admits w_p2/w_GBW down to 0.00168; exact 0.0356)
+    [pole_separation] The second pole must be much higher than the dominant pole so coefficient-ratio pole estimates are meaningful and the pole factors are weakly coupled.  (admits w_p2/w_GBW down to 0.00263; exact 0.036)
+    [dominant_pole_unity_region] The unity-gain estimate must be well above the dominant pole, corresponding to a high open-loop gain and a -20 dB/dec crossing region.  (admits w_p2/w_GBW down to 0.00168; exact 0.0356)
+    [second_pole_not_shifting_gbw] The second pole should not appreciably reduce the magnitude at the unity-gain crossing used for the GBW estimate.  <- SEPARATES the coefficient-ratio estimates
+    [zero_not_shifting_gbw] The zero magnitude should be several times above the unity-gain estimate so it contributes mainly phase correction, not a large magnitude shift of the crossing.  (admits w_p2/w_GBW down to 0.00168; exact 0.0356)
+    [positive_gain] The DC gain used in dB and dominant-pole GBW reasoning must be positive and well above unity.  (admits w_p2/w_GBW down to 0.00168; exact 0.0356)
+  all predicates jointly: 83 sampled designs admitted; minimum coefficient ratio 1.216; separates=True
+  among 52 stable exact-spec admitted designs, minimum physical pole/unity ratio 1.467
+
+  RESULT: PASS
+  discovered on proposal #1 (iteration 1) -> credit: model_prior
+  NOTE: the separating constraint was present before the loop gave any
+  feedback, so this run does not show the LOOP discovering it.
+  The neutral prompt gave no hint either, so this is the model's
+  own prior knowledge of Miller compensation.
+
+==============================================================================
+Best design found
+==============================================================================
+  from iteration 3  (0 predicate(s) still violated there)
+    G_1   = 3.44304e-05
+    G_2   = 1e-05
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 59.8083
+    A_f   = 70.0285
+    C_m   = 1e-14
+  exact metrics:
+    Gain_dB   = 60
+    GBW_Hz    = 5.30994e+06
+    PM_deg    = 54.6563
+    Power_uW  = 4.89874
+
+==============================================================================
+Ledger
+==============================================================================
+  [real_poles] The second-order denominator is treated as having two real pole contributions.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 >= 1.2*(4*A_1*A_2*A_f*G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2))
+      proposed@1  never violated
+  [pole_separation] The second pole must be much higher than the dominant pole so coefficient-ratio pole estimates are meaningful and the pole factors are weakly coupled.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 10*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  never violated
+  [dominant_pole_unity_region] The unity-gain estimate must be well above the dominant pole, corresponding to a high open-loop gain and a -20 dB/dec crossing region.
+      10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1) >= 10*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  never violated
+  [second_pole_not_shifting_gbw] The second pole should not appreciably reduce the magnitude at the unity-gain crossing used for the GBW estimate.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 1.2*(10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  violated@[1, 2]  PROMOTED@1
+  [zero_not_shifting_gbw] The zero magnitude should be several times above the unity-gain estimate so it contributes mainly phase correction, not a large magnitude shift of the crossing.
+      100000000000000.0*G_1**2*(A_1*G_2 + G_f)**2/(A_1**2*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)**2) >= 9*(100000000000000.0*A_2**2*A_f**2*G_1**2*(A_1*G_2 + G_f)**2/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)
+      proposed@1  violated@[1]
+  [positive_gain] The DC gain used in dB and dominant-pole GBW reasoning must be positive and well above unity.
+      10000000.0*A_2*A_f*(A_1*G_2 + G_f)/(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2) >= 10*(1)
+      proposed@1  never violated
+
+Events:
+  - promoted [second_pole_not_shifting_gbw] as a constraint at margin 1x (asks 1.2x) -- The second pole should not appreciably reduce the magnitude at the unity-gain crossing used for the GBW estimate.
+  - iter 1: promoted [second_pole_not_shifting_gbw] after it failed at the solution
+  - iter 2: [second_pole_not_shifting_gbw] still violated while enforced at 1x; tightening to 1.2x (asks 1.2x)

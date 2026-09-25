@@ -13,6 +13,7 @@ Covered here:
   * local minimum      multi-start results disagreeing widely
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -22,10 +23,11 @@ import sympy as sp
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from loop import run_loop  # noqa: E402
+from loop import run_loop, specs_met  # noqa: E402
 from predicate import Ledger, Predicate  # noqa: E402
 from program import BOUNDS, Spec, SolveResult, solve  # noqa: E402
-from proposer import CONSTANTS, ReplayProposer  # noqa: E402
+from proposer import (CONSTANTS, OpenAIProposer, Proposal, ReplayProposer,
+                      parse_proposal)  # noqa: E402
 from verify_simp import sample_claimed_regime, verify_simplification  # noqa: E402
 
 G_1, G_f, C_m, C_L, A_1 = sp.symbols("G_1 G_f C_m C_L A_1")
@@ -67,6 +69,49 @@ def test_reproposing_the_same_claim_is_idempotent():
     led.add(Predicate("A1", "A_1 >> 1", G_1, sp.Integer(1), 10.0), 1)
     led.add(Predicate("A1-again", "same claim, restated", G_1, sp.Integer(1), 10.0), 2)
     assert len(led.preds) == 1
+
+
+def test_predicate_identity_does_not_simplify_large_engine_expressions(monkeypatch):
+    """Duplicate detection must remain structural and cheap for live claims."""
+    monkeypatch.setattr(sp, "simplify", lambda *a, **kw:
+                        pytest.fail("predicate key attempted symbolic simplification"))
+    p = Predicate("P", "structural", (G_1 + G_f) ** 5, C_m * A_1)
+    assert p.key() == p.key()
+
+
+def test_live_proposal_resume_reuses_only_same_prompt_and_model(tmp_path, monkeypatch):
+    """An interrupted live run resumes paid responses within its run directory."""
+    monkeypatch.setattr("proposer.parse_proposal", lambda raw, *a, **kw: raw)
+    calls = []
+    p = OpenAIProposer(api_key="test", model="model-a", log_dir=tmp_path)
+    p._call = lambda messages: calls.append(messages) or "response-a"
+    args = (sp.Integer(1), sp.Symbol("s") + 1, sp.Symbol("s"), {}, None, 1)
+
+    assert p.propose(*args) == "response-a"
+    assert p.propose(*args) == "response-a"
+    assert len(calls) == 1
+
+    p.model = "model-b"
+    p._call = lambda messages: calls.append(messages) or "response-b"
+    assert p.propose(*args) == "response-b"
+    assert len(calls) == 2
+
+
+def test_named_engine_quantities_substitute_in_formulas_and_tf():
+    raw = json.dumps({
+        "simplified_tf": "a_0/(b_0+s)",
+        "metrics": {
+            "Gain_dB": "20*log10(a_0/b_0)", "GBW_Hz": "a_0",
+            "PM_deg": "60", "Power_uW": "10",
+        },
+        "predicates": [{"id": "P", "text": "example", "lhs": "a_0",
+                        "rhs": "b_0", "margin": 1}],
+    })
+    proposal = parse_proposal(raw, quantities={"a_0": G_1, "b_0": G_f})
+    assert not ({sp.Symbol("a_0"), sp.Symbol("b_0")} &
+                proposal.simplified_tf.free_symbols)
+    assert sp.simplify(proposal.metrics["GBW_Hz"] - G_1) == 0
+    assert sp.simplify(proposal.predicates[0].lhs - G_1) == 0
 
 
 def test_reproposing_a_claim_does_not_ratchet_its_margin():
@@ -138,6 +183,14 @@ def test_a_spec_meeting_design_survives_the_loop_wandering():
     assert r.best_exact["PM_deg"] == 60.3
 
 
+def test_exact_spec_check_ignores_only_roundoff_at_boundary():
+    m = {"Gain_dB": 59.99999999996789, "GBW_Hz": 500_000.0,
+         "PM_deg": 45.0, "Power_uW": 250.0}
+    assert specs_met(m, Spec())[0]
+    m["Gain_dB"] = 59.9999
+    assert not specs_met(m, Spec())[0]
+
+
 def test_empty_regime_is_attributed_to_the_tightest_predicates():
     """An unsatisfiable set must be diagnosed as over-constraint, naming culprits."""
     from verify_simp import admitted_fractions
@@ -174,18 +227,61 @@ def test_empty_regime_is_reported_not_silently_passed():
     assert "claimed regime" in vr.note
 
 
+def test_rejected_proposal_does_not_poison_revision_ledger(monkeypatch):
+    """A verifier rejection discards that proposal's claims before revising."""
+    class TwoProposals:
+        name = "two-proposals"
+
+        def __init__(self):
+            self.calls = 0
+
+        def propose(self, *args, **kwargs):
+            self.calls += 1
+            pred = (Predicate("impossible", "empty", C_m, 100 * C_L)
+                    if self.calls == 1 else
+                    Predicate("usable", "loose", G_1, sp.Integer(0)))
+            return Proposal(sp.Integer(1), [pred], {
+                "Gain_dB": sp.Integer(60), "GBW_Hz": sp.Integer(1_000_000),
+                "PM_deg": sp.Integer(60), "Power_uW": sp.Integer(10),
+            })
+
+    seen = []
+
+    def verify(*args, **kwargs):
+        seen.append([p.id for p in args[3]])
+        if len(seen) == 1:
+            return VerificationResult(0, 0, float("nan"), float("nan"), 0.34,
+                                      required_points=1, note="empty")
+        return VerificationResult(1, 1, 0.0, 0.0, 0.34, required_points=1)
+
+    from verify_simp import VerificationResult
+    monkeypatch.setattr("loop.verify_simplification", verify)
+    monkeypatch.setattr("loop.solve", lambda *a, **kw:
+                        SolveResult(status="infeasible", n_starts=1,
+                                    messages=["synthetic infeasible"]))
+    result = run_loop(TwoProposals(), max_iterations=2, n_starts=1,
+                      acceptance_samples=30)
+
+    assert seen == [["impossible"], ["usable"]]
+    assert set(result.ledger.preds) == {"usable"}
+
+
 # --- infeasible solve -------------------------------------------------------
 
 @pytest.mark.slow
-def test_infeasible_before_promotion_is_a_proposal_defect_not_a_conclusion():
-    """No design reaches 200 dB, and no predicate has been promoted yet.
+def test_solver_failure_before_promotion_is_not_a_design_conclusion(monkeypatch):
+    """A failed numerical search before promotion cannot prove infeasibility.
 
-    With only the specs and the proposal's own metric formulas in play, an
-    infeasible solve says the proposal is unusable -- it says nothing about the
-    circuit. The loop must ask for corrected formulas rather than report
-    'infeasible' as a design finding. (The replay backend cannot revise, so the
-    run ends at 'needs_llm'; what matters is that it asked.)
+    The loop must ask for a better-conditioned proposal rather than report a
+    physical design conclusion. The replay backend cannot revise it.
     """
+    # This test targets the solver diagnosis branch. The historical replay
+    # proposal does not pass the newer independent metric-formula check, so
+    # bypass only that earlier gate here.
+    from verify_simp import VerificationResult
+    monkeypatch.setattr("loop.verify_simplification", lambda *a, **kw:
+                        VerificationResult(40, 40, 0.0, 0.0, 0.34,
+                                           required_points=40))
     result = run_loop(
         ReplayProposer(PATCHED),
         spec=Spec(gain_db_min=200.0),
@@ -198,8 +294,8 @@ def test_infeasible_before_promotion_is_a_proposal_defect_not_a_conclusion():
     assert result.outcome == "needs_llm"
     assert result.params is None
     log = "\n".join(result.log)
-    assert "defect in the proposal, not a design conclusion" in log
-    assert any("infeasible before any promotion" in e for e in result.ledger.events)
+    assert "solver failure, not proof the design is infeasible" in log
+    assert any("solver_failed before any promotion" in e for e in result.ledger.events)
 
 
 def test_infeasible_solve_returns_no_parameters():

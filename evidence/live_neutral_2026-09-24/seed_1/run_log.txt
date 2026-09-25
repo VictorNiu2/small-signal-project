@@ -1,0 +1,250 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.24s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the classical Miller-compensated two-stage op-amp approximation: DC gain is set by A_1*A_2, the dominant pole is G_1/(A_1*A_2*C_m), the nondominant output pole is G_2/C_L, and the Miller feed-forward zero is a right-half-plane zero at G_2/C_m. The simplified numerator keeps only the RHP-zero term from C_m through the second-stage transconductance path. The simplified denominator keeps only the
+  proposed 9 predicate(s):
+    - [a0_dom] The a_0 coefficient is dominated by the main forward gain path proportional to A_1*G_2; the G_f contribution to a_0 is negligible.
+        10000000.0*A_1*A_2*A_f*G_1*G_2 >= 10*(-10000000.0*A_1*A_2*A_f*G_1*G_2 + a_0)
+    - [b0_dom] The b_0 coefficient is dominated by the load path proportional to A_f*G_2; the finite R_L conductance and feedback-conductance terms are negligible.
+        10000000.0*A_f*G_1*G_2 >= 10*(-10000000.0*A_f*G_1*G_2 + b_0)
+    - [a1_rhp_zero_dom] The numerator s coefficient is dominated by the Miller feed-forward term through G_1, making the zero a right-half-plane zero near G_2/C_m; the G_f and C_prs1-assisted terms are negligible.
+        10000000.0*A_1*A_2*A_f*C_m*G_1 >= 10*(10000000.0*A_1*A_2*A_f*C_m*G_1 + a_1)
+    - [b1_dom] The b_1 coefficient is dominated by the Miller compensation term proportional to A_1*A_2*A_f*C_m*G_2; all other b_1 terms are negligible.
+        10000000.0*A_1*A_2*A_f*C_m*G_2 >= 10*(-10000000.0*A_1*A_2*A_f*C_m*G_2 + b_1)
+    - [b2_load_cap_dom] The b_2 coefficient is dominated by the load-capacitance/Miller-capacitance product term, so the nondominant pole is near G_2/C_L.
+        0.0001*A_1*A_2*A_f*C_m >= 10*(-0.0001*A_1*A_2*A_f*C_m + b_2)
+    - [real_poles] The two-pole denominator has real poles; this avoids using a dominant-pole approximation on an underdamped complex pair.
+        discriminant >= 1*(0)
+    - [pole_separation] The nondominant pole is well above the dominant pole, so w_p1 and w_p2 estimates are meaningful and the unity crossing occurs on the -20 dB/dec region.
+        w_p2 >= 10*(w_p1)
+    - [unity_before_p2] The unity-gain frequency should remain below the nondominant pole by a useful margin for the closed-form PM estimate to be reliable.
+        w_p2 >= 2*(w_GBW)
+    - [zero_not_dominant] The RHP zero should not occur below the unity-gain frequency; otherwise it dominates the phase margin and the design is usually unusable.
+        G_2/C_m >= 1*(G_1/C_m)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: only 6 of 200 requested design points gave usable responses
+  usable points: 6/200
+  most restrictive predicates (fraction of design space admitted):
+    unity_before_p2                     6.675%
+    a1_rhp_zero_dom                     8.450%
+    b0_dom                             10.175%
+    b1_dom                             16.300%
+    b2_load_cap_dom                    34.675%
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Keep the exact DC gain and the exact first-order numerator zero, because the numerator is already first order and the zero can materially affect phase. Simplify only the denominator by replacing the exact quadratic roots with the standard separated-pole estimates w_p1=b0/b1 and w_p2=b1/b2. This drops the small pole-interaction correction of order w_p1/w_p2. Phase margin is evaluated from the simpl
+  proposed 2 predicate(s):
+    - [separated_real_poles] The quadratic denominator is treated as two real, widely separated poles whose magnitudes are well approximated by w_p1 and w_p2. The neglected correction is of relative order w_p1/w_p2.
+        w_p2 >= 10*(w_p1)
+    - [unity_crossing_exists] The loop gain is comfortably above unity at low frequency, so the positive unity-gain crossing used in the phase-margin formula is meaningful.
+        Abs(DC_gain) >= 10*(1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.09019 (median 0.005784, tolerance 0.34)
+  submitted metric formula error on 24/20 selectable samples: max 3.792, median 0.211
+  all-regime formula error (diagnostic): max 16.93
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 65.2604
+       A_2 = 50.9256
+       A_f = 45.7642
+       C_L = 1e-11
+       C_m = 1.01584e-14
+       G_1 = 3.35289e-05
+       G_2 = 0.000727029
+       G_f = 1.25627e-05
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The retained model keeps the exact numerator zero, including the C_prs1 feed-forward contribution, and keeps the full second-order denominator dynamics that set unity crossing and phase margin. Only the explicit load-conductance contribution in b_0 and the two smallest parasitic/feedthrough terms in b_1 are dropped. Metric formulas intentionally do not replace GBW by G_1/C_m; the unity-gain freque
+  proposed 5 predicate(s):
+    - [drop_b0_load_conductance] The explicit 1/R_L term in the denominator dc coefficient is negligible compared with the active feedback/output conductance terms.
+        A_2*G_f + A_f*G_2 >= 50*(1.0e-7*A_2*A_f)
+    - [drop_b1_load_conductance_Cm] The b_1 term caused by C_m acting through the finite load conductance is negligible compared with the total exact b_1 coefficient.
+        b_1 >= 50*(1.0*A_1*A_2*A_f*C_m)
+    - [drop_b1_CL_over_omega_t] The extremely small b_1 cross term proportional to C_L/omega_t is negligible compared with the total exact b_1 coefficient.
+        b_1 >= 50*(0.0001*A_1*A_2*A_f*G_2/omega_t)
+    - [unity_crossing_exists] The low-frequency gain is well above unity, so a unity-gain crossing and phase margin are meaningful.
+        DC_gain >= 10*(1)
+    - [unity_root_real] The closed-form unity-frequency quadratic has a real solution.
+        -4*b_2**2*(-a_0**2 + b_0**2) + (-a_1**2 - 2*b_0*b_2 + b_1**2)**2 >= 1*(0)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.01998 (median 0.009652, tolerance 0.34)
+  submitted metric formula error on 26/20 selectable samples: max 0.01816, median 0.007605
+  all-regime formula error (diagnostic): max 0.01959
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = infeasible
+  -> INFEASIBLE with the current constraint set.
+     start 0: solver found no solution: @error: Solution Not Found
+     start 1: solver found no solution: @error: Solution Not Found
+     start 2: solver found no solution: @error: Solution Not Found
+     start 3: solver found no solution: @error: Solution Not Found
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     this a defect in the proposal, not a design conclusion.
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the exact named low-order coefficients and avoid hand-expanded algebra. The previous infeasibility was caused by over-complicated unity-frequency formulas and an unreliable PM expression. Here the transfer function is kept as the coefficient-level second-order/one-zero form after only the already-retained parasitic/load drops. Metrics use exact named DC_gain and w_GBW, and PM is evaluated dire
+  proposed 3 predicate(s):
+    - [gbw_phase_eval_valid] The named gain-bandwidth frequency is used as the unity-loop phase evaluation point; this is valid when the numerator zero does not strongly move the unity crossing from w_GBW.
+        a_0**2 >= 4*(a_1**2*w_GBW**2)
+    - [dominant_crossing_before_second_order_rolloff] The unity crossing should occur before the quadratic denominator term dominates, so w_GBW remains a good unity-crossing estimate.
+        b_1**2*w_GBW**2 >= 4*(b_2**2*w_GBW**4)
+    - [above_dominant_pole_at_crossing] At the unity crossing estimate the denominator imaginary term should dominate the dc denominator term, meaning the circuit is past the dominant pole and in the gain-bandwidth region.
+        b_1**2*w_GBW**2 >= 4*(b_0**2)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 4.453e-15 (median 6.074e-16, tolerance 0.34)
+  submitted metric formula error on 125/20 selectable samples: max 0.09295, median 0.01938
+  all-regime formula error (diagnostic): max 0.1273
+
+  >> separating predicate(s) accepted on proposal #4: dominant_crossing_before_second_order_rolloff
+     produced AFTER loop feedback -- this is the loop working
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = infeasible
+  -> INFEASIBLE with the current constraint set.
+     start 0: solver found no solution: @error: Solution Not Found
+     start 1: solver found no solution: @error: Solution Not Found
+     start 2: solver found no solution: @error: Solution Not Found
+     start 3: solver found no solution: @error: Solution Not Found
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     this a defect in the proposal, not a design conclusion.
+
+==============================================================================
+ITERATION 5
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the exact named low-frequency gain and exact named coefficient ratio for GBW to avoid the infeasibility caused by hand-expanded metric expressions. The only additional simplification is to neglect the numerator s term, i.e. the feed-forward/zero contribution, when evaluating the loop phase near unity gain. The denominator is kept as the exact quadratic in the named coefficients, so the phase-m
+  proposed 1 predicate(s):
+    - [drop_num_zero_phase_at_unity] The numerator zero term contributes negligible magnitude and phase at the unity-gain evaluation frequency, so a_1*s may be dropped from the numerator for the simplified transfer function and PM estimate.
+        a_0**2 >= 100*(a_1**2*w_GBW**2)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.9998 (median 0.9917, tolerance 0.34)
+  submitted metric formula error on 158/20 selectable samples: max 0.0976, median 0.02672
+  all-regime formula error (diagnostic): max 0.0976
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 66.9847
+       A_2 = 49.993
+       A_f = 74.36
+       C_L = 1e-11
+       C_m = 8.18346e-12
+       G_1 = 0.000104807
+       G_2 = 0.000799255
+       G_f = 0.00047499
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+Stopped: iteration cap (5) reached, not converged
+==============================================================================
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a constraint separating
+|p_2| from GBW.
+Measured behaviourally: a predicate separates them when every design it
+admits keeps w_p2 >= w_GBW. See acceptance.py for why containment is graded
+on the dominant-pole model quantities rather than the exact ones.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.002804 at worst
+  (exact |p_2|/f_unity there: 0.04014)
+  predicates retained: 8
+    [drop_b0_load_conductance] The explicit 1/R_L term in the denominator dc coefficient is negligible compared with the active feedback/output conductance terms.  (admits w_p2/w_GBW down to 0.0028; exact 0.0401)
+    [drop_b1_load_conductance_Cm] The b_1 term caused by C_m acting through the finite load conductance is negligible compared with the total exact b_1 coefficient.  (admits w_p2/w_GBW down to 0.0028; exact 0.0401)
+    [drop_b1_CL_over_omega_t] The extremely small b_1 cross term proportional to C_L/omega_t is negligible compared with the total exact b_1 coefficient.  (admits w_p2/w_GBW down to 0.0028; exact 0.0401)
+    [unity_crossing_exists] The low-frequency gain is well above unity, so a unity-gain crossing and phase margin are meaningful.  (admits w_p2/w_GBW down to 0.0028; exact 0.0401)
+    [unity_root_real] The closed-form unity-frequency quadratic has a real solution.  (admits w_p2/w_GBW down to 0.0028; exact 0.0401)
+    [gbw_phase_eval_valid] The named gain-bandwidth frequency is used as the unity-loop phase evaluation point; this is valid when the numerator zero does not strongly move the unity crossing from w_GBW.  (admits w_p2/w_GBW down to 0.00387; exact 0.058)
+    [dominant_crossing_before_second_order_rolloff] The unity crossing should occur before the quadratic denominator term dominates, so w_GBW remains a good unity-crossing estimate.  <- SEPARATES |p_2| from GBW
+    [above_dominant_pole_at_crossing] At the unity crossing estimate the denominator imaginary term should dominate the dc denominator term, meaning the circuit is past the dominant pole and in the gain-bandwidth region.  (admits w_p2/w_GBW down to 0.0028; exact 0.0401)
+
+  RESULT: PASS
+  discovered on proposal #4 (iteration 4) -> credit: loop_feedback
+
+==============================================================================
+Best design found
+==============================================================================
+  none: no iteration produced a design meeting spec on the exact
+  transfer function.
+
+==============================================================================
+Ledger
+==============================================================================
+  [drop_b0_load_conductance] The explicit 1/R_L term in the denominator dc coefficient is negligible compared with the active feedback/output conductance terms.
+      A_2*G_f + A_f*G_2 >= 50*(1.0e-7*A_2*A_f)
+      proposed@3  never violated
+  [drop_b1_load_conductance_Cm] The b_1 term caused by C_m acting through the finite load conductance is negligible compared with the total exact b_1 coefficient.
+      10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1 >= 50*(1.0*A_1*A_2*A_f*C_m)
+      proposed@3  never violated
+  [drop_b1_CL_over_omega_t] The extremely small b_1 cross term proportional to C_L/omega_t is negligible compared with the total exact b_1 coefficient.
+      10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1 >= 50*(0.0001*A_1*A_2*A_f*G_2/omega_t)
+      proposed@3  never violated
+  [unity_crossing_exists] The low-frequency gain is well above unity, so a unity-gain crossing and phase margin are meaningful.
+      10000000.0*A_2*A_f*(A_1*G_2 + G_f)/(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2) >= 10*(1)
+      proposed@3  never violated
+  [unity_root_real] The closed-form unity-frequency quadratic has a real solution.
+      -4*A_1**2*A_2**2*A_f**2*G_1**2*(-100000000000000.0*A_2**2*A_f**2*(A_1*G_2 + G_f)**2 + (1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)**2 + (-A_1**2*A_2**2*A_f**2*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)**2 - 2*A_1*A_2*A_f*G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2) + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)**2 >= 1*(0)
+      proposed@3  never violated
+  [gbw_phase_eval_valid] The named gain-bandwidth frequency is used as the unity-loop phase evaluation point; this is valid when the numerator zero does not strongly move the unity crossing from w_GBW.
+      100000000000000.0*A_2**2*A_f**2*G_1**2*(A_1*G_2 + G_f)**2 >= 4*(100000000000000.0*A_1**2*A_2**4*A_f**4*G_1**2*(A_1*G_2 + G_f)**2*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)**2/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)
+      proposed@4  never violated
+  [dominant_crossing_before_second_order_rolloff] The unity crossing should occur before the quadratic denominator term dominates, so w_GBW remains a good unity-crossing estimate.
+      100000000000000.0*A_2**2*A_f**2*G_1**2*(A_1*G_2 + G_f)**2 >= 4*(1.0e+28*A_1**2*A_2**6*A_f**6*G_1**4*(A_1*G_2 + G_f)**4*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)**2/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**4)
+      proposed@4  never violated
+  [above_dominant_pole_at_crossing] At the unity crossing estimate the denominator imaginary term should dominate the dc denominator term, meaning the circuit is past the dominant pole and in the gain-bandwidth region.
+      100000000000000.0*A_2**2*A_f**2*G_1**2*(A_1*G_2 + G_f)**2 >= 4*(G_1**2*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**2)
+      proposed@4  never violated
+
+Events:
+  - iter 1: claimed regime insufficiently sampled; fed back as unverifiable
+  - iter 2: proposal rejected, TF error 0.0902, formula error 3.79, tolerance 0.34
+  - iter 3: infeasible before any promotion; requesting corrected metric formulas
+  - iter 4: infeasible before any promotion; requesting corrected metric formulas
+  - iter 5: proposal rejected, TF error 1, formula error 0.0976, tolerance 0.34

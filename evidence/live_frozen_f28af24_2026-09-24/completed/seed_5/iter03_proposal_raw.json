@@ -1,0 +1,44 @@
+{
+  "reasoning": "I keep the exact dc gain and the exact first-order numerator zero, including its sign, because the zero may be RHP and can materially reduce phase margin. I do not make the extra w_GBW ~= G_1/C_m reduction; instead, coefficient-ratio and coefficient-based formulas are used so that feedforward, loading, and parasitic terms remain represented by the named exact quantities. The only transfer-function simplification is to replace the exact quadratic denominator roots by the usual widely separated coefficient-ratio pole estimates, giving a dominant pole and a nondominant pole. For the reported GBW and PM metrics I use the closed-form unity-gain frequency and phase from the coefficient form, which is more robust near the edge of the PM window than using w_GBW alone.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log10(abs(DC_gain))",
+    "GBW_Hz": "sqrt((a_1**2 - b_1**2 + 2*b_0*b_2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "(180/pi)*(pi + atan2(a_1*sqrt((a_1**2 - b_1**2 + 2*b_0*b_2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((a_1**2 - b_1**2 + 2*b_0*b_2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*(sqrt((a_1**2 - b_1**2 + 2*b_0*b_2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)))**2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "real_separated_poles",
+      "text": "The denominator quadratic has two real, well-separated pole magnitudes, so the exact roots may be replaced by the coefficient-ratio estimates w_p1 and w_p2.",
+      "lhs": "b_1**2",
+      "rhs": "b_0*b_2",
+      "margin": 5.0,
+      "origin": "licenses replacing the exact second-order denominator roots by w_p1=b_0/b_1 and w_p2=b_1/b_2 in simplified_tf"
+    },
+    {
+      "id": "dominant_pole_loop_gain",
+      "text": "The dc gain is high enough that the unity-gain crossing occurs in the gain-bandwidth region rather than near the dc pole corner.",
+      "lhs": "abs(DC_gain)",
+      "rhs": "1",
+      "margin": 100.0,
+      "origin": "licenses interpreting the coefficient-ratio gain-bandwidth behavior and the dominant-pole form of simplified_tf"
+    },
+    {
+      "id": "unity_crossing_exists",
+      "text": "The open-loop gain is above unity at dc, so the positive unity-gain solution used in the GBW and PM formulas is meaningful.",
+      "lhs": "abs(DC_gain)",
+      "rhs": "1",
+      "margin": 1.0,
+      "origin": "licenses the closed-form unity-gain frequency used in GBW_Hz and PM_deg"
+    },
+    {
+      "id": "zero_retained",
+      "text": "No far-zero cancellation is assumed; the numerator zero is retained with its signed coefficient-ratio value, so this predicate is intentionally nonrestrictive.",
+      "lhs": "abs(w_z1)",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "documents that the zero term was not dropped in simplified_tf or PM_deg"
+    }
+  ]
+}

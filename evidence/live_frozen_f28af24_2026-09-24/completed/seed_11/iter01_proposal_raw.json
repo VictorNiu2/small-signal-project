@@ -1,0 +1,76 @@
+{
+  "reasoning": "Use the exact DC_gain for low-frequency gain, approximate the numerator zero by the Miller RHP zero at G_2/C_m, and approximate the denominator by two real, well-separated first-order pole factors using the named coefficient-ratio pole estimates w_p1 and w_p2. The GBW metric uses the further Miller approximation w_GBW ~= G_1/C_m, licensed only when the a_0 Miller term and the b_1 Miller term dominate. PM is evaluated at that approximate unity-gain frequency and includes phase lag from the dominant pole, nondominant pole, and RHP zero.",
+  "simplified_tf": "DC_gain*(1 - s/(G_2/C_m))/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain), 10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "180/pi*(pi - atan((G_1/C_m)/w_p1) - atan((G_1/C_m)/w_p2) - atan((G_1/C_m)/(G_2/C_m)))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "a0_miller_dom",
+      "text": "The A_1*G_2 part of the exact numerator DC term dominates the G_f feedthrough part, so a_0 participates in w_GBW and the zero estimate as its Miller-limit term.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "w_GBW ~= G_1/C_m and w_z ~= G_2/C_m"
+    },
+    {
+      "id": "b1_miller_dom",
+      "text": "The Miller compensation term in b_1 dominates all other exact b_1 contributions.",
+      "lhs": "A_1*A_2*A_f*C_m*G_2",
+      "rhs": "b_1/10000000.0 - A_1*A_2*A_f*C_m*G_2",
+      "margin": 10,
+      "origin": "w_GBW ~= G_1/C_m"
+    },
+    {
+      "id": "rhp_zero_dom",
+      "text": "The C_m*G_1 term in a_1 dominates the feedback and second-stage input-capacitance feedforward terms, giving a RHP zero whose magnitude is approximately G_2/C_m.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 10,
+      "origin": "numerator simplified to 1 - s/(G_2/C_m)"
+    },
+    {
+      "id": "real_separated_poles",
+      "text": "The denominator poles are real and well separated, so the coefficient-ratio pole estimates w_p1 and w_p2 may be used as first-order pole factors.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "denominator simplified to (1 + s/w_p1)*(1 + s/w_p2)"
+    },
+    {
+      "id": "dominant_crossing",
+      "text": "The approximate unity-gain frequency is well above the dominant pole, so the single-dominant-pole GBW relation is meaningful.",
+      "lhs": "G_1/C_m",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "GBW_Hz and PM evaluated at G_1/C_m"
+    },
+    {
+      "id": "nondominant_above_crossing",
+      "text": "The nondominant pole is above the approximate unity-gain frequency enough that using G_1/C_m as the phase-evaluation frequency is acceptable.",
+      "lhs": "w_p2",
+      "rhs": "G_1/C_m",
+      "margin": 2,
+      "origin": "PM_deg evaluated at G_1/C_m rather than solving the exact unity crossing"
+    },
+    {
+      "id": "zero_above_crossing",
+      "text": "The RHP zero is above the approximate unity-gain frequency enough that it mainly contributes phase lag without strongly moving the gain crossing.",
+      "lhs": "G_2/C_m",
+      "rhs": "G_1/C_m",
+      "margin": 3,
+      "origin": "PM_deg evaluated at G_1/C_m with zero phase term"
+    },
+    {
+      "id": "large_dc_gain",
+      "text": "The open-loop DC gain is large, so the unity-gain crossing is governed by the dominant-pole rolloff rather than by low-frequency curvature.",
+      "lhs": "DC_gain**2",
+      "rhs": "1",
+      "margin": 100,
+      "origin": "GBW and PM approximations"
+    }
+  ]
+}

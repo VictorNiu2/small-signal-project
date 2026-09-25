@@ -1,0 +1,235 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.24s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the standard Miller-compensated two-stage form. The numerator is reduced to a DC term plus the Miller feed-forward RHP zero, with a0 dominated by A_1*G_2 and a1 dominated by C_m*G_1. The denominator keeps a dominant pole and a second pole, but its coefficients are reduced to the dominant b0, b1, and b2 contributions: b0 excludes the explicit load conductance term, b1 is dominated by the Miller
+  proposed 8 predicate(s):
+    - [a1_miller_dominates] The Miller current through C_m driven by G_1 dominates the feedback-related terms in a_1, making the zero approximately a RHP zero at G_2/C_m.
+        C_m*G_1 >= 10*(C_m*G_f + C_prs1*G_f)
+    - [a0_forward_gain_dominates] The A_1*G_2 forward term dominates G_f in a_0.
+        A_1*G_2 >= 10*(G_f)
+    - [b0_load_conductance_negligible] The output and feedback conductance terms dominate the explicit 1/R_L load-conductance term in b_0.
+        A_2*G_f + A_f*G_2 >= 10*(1.0e-7*A_2*A_f)
+    - [b1_miller_term_dominates] The dominant Miller b_1 term is much larger than all remaining exact b_1 contributions.
+        10000000.0*A_1*A_2*A_f*C_m*G_2 >= 10*(-10000000.0*A_1*A_2*A_f*C_m*G_2 + b_1)
+    - [b2_CLCm_term_dominates] The C_L*C_m contribution dominates b_2, giving the second-pole estimate G_2/C_L.
+        0.0001*A_1*A_2*A_f*C_m >= 10*(-0.0001*A_1*A_2*A_f*C_m + b_2)
+    - [real_well_separated_poles] The denominator poles are real and well separated, so w_p1 and w_p2 are meaningful dominant and nondominant pole estimates.
+        b_1**2 >= 10*(4*b_0*b_2)
+    - [dominant_pole_phase_approx] Unity gain is well above the dominant pole, so the dominant pole contributes approximately -90 degrees at crossover.
+        w_GBW >= 10*(w_p1)
+    - [high_dc_gain] The amplifier has high enough DC gain that the dominant-pole unity-crossing approximation is meaningful.
+        DC_gain >= 1000*(1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: only 188 of 200 requested design points gave usable responses
+  usable points: 188/200
+  most restrictive predicates (fraction of design space admitted):
+    a1_miller_dominates                 8.050%
+    b1_miller_term_dominates           17.050%
+    b2_CLCm_term_dominates             33.975%
+    high_dc_gain                       64.175%
+    real_well_separated_poles          78.425%
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use a compact physical model: preserve the exact DC gain and exact coefficient-defined GBW, retain the numerator zero through w_z1, and approximate the second-order denominator as two well-separated real first-order pole factors. This avoids dropping individual expanded coefficient terms and relies only on checkable pole-placement conditions.
+  proposed 4 predicate(s):
+    - [high_dc_gain] The low-frequency gain is high enough that unity crossover is well above the dominant pole and w_GBW is a meaningful unity-gain estimate.
+        Abs(DC_gain) >= 10*(1)
+    - [separated_poles] The nondominant pole is sufficiently above the dominant pole, so the denominator can be represented by two separated first-order poles.
+        w_p2*Abs(DC_gain) >= 10*(w_GBW)
+    - [real_poles] The second-order denominator has real poles, so a real-pole phase-margin model is appropriate.
+        discriminant >= 1*(0)
+    - [zero_not_dominant] The numerator zero is not below the dominant pole, so it does not corrupt the dominant-pole gain rolloff model; its phase is still retained explicitly.
+        Abs(DC_gain)*Abs(w_z1) >= 1*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.0905 (median 0.007698, tolerance 0.34)
+  submitted metric formula error on 37/20 selectable samples: max 15.28, median 2.314
+  all-regime formula error (diagnostic): max 15.28
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 67.4751
+       A_2 = 58.8873
+       A_f = 42.5178
+       C_L = 1e-11
+       C_m = 2.09024e-14
+       G_1 = 5.18096e-05
+       G_2 = 0.00016142
+       G_f = 0.000538892
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: I keep the exact numerator, b_0, and b_2 because the Miller zero, load pole term, and finite second-stage input capacitance can strongly affect unity-gain frequency and phase margin. The only coefficient simplification is in b_1: I drop the two explicit parasitic leakage/load-feedthrough terms proportional to A_1*A_2*A_f*(C_m/R_L) and A_1*A_2*A_f*(C_L/omega_t)*G_2, but only when the remaining exac
+  proposed 4 predicate(s):
+    - [b1_dropped_terms_small] The two b_1 terms proportional to finite R_L conductance and C_L/omega_t feedthrough are negligible compared with the rest of b_1.
+        -10000000.0*A_1*A_2*A_f*(1.0e-7*C_m + 7.96178343949045e-17*G_2) + b_1 >= 20*(10000000.0*A_1*A_2*A_f*(1.0e-7*C_m + 7.96178343949045e-17*G_2))
+    - [gain_above_60dB] Open-loop DC gain is at least 60 dB, so a unity-gain crossing exists well below the DC plateau and the phase-margin calculation is meaningful.
+        a_0 >= 1000*(b_0)
+    - [not_using_G1_over_Cm] The common G_1/C_m GBW estimate is not used unless it is explicitly close to the exact coefficient ratio w_GBW.
+        w_GBW >= 0.1*(G_1/C_m)
+    - [second_pole_not_ignored] The second-pole term is retained; if one later wants a single-pole GBW approximation, the estimated second pole must exceed the exact coefficient GBW by this margin.
+        w_p2 >= 3*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.001093 (median 0.0002248, tolerance 0.34)
+  submitted metric formula error on 84/20 selectable samples: max 0.0005087, median 0.000187
+  all-regime formula error (diagnostic): max 0.001531
+
+  >> separating predicate(s) accepted on proposal #3: second_pole_not_ignored
+     produced AFTER loop feedback -- this is the loop working
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = infeasible
+  -> INFEASIBLE with the current constraint set.
+     start 0: solver found no solution: @error: Solution Not Found
+     start 1: solver found no solution: @error: Solution Not Found
+     start 2: solver found no solution: @error: Solution Not Found
+     start 3: solver found no solution: @error: Solution Not Found
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     this a defect in the proposal, not a design conclusion.
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The previous formulas were effectively an expanded exact unity-crossing solve with fragile algebra and phase handling. I am backing off to a compact coefficient-level engineering model: retain the exact second-order denominator, retain the exact DC gain and coefficient GBW, and drop only the numerator zero when it is far above the unity-gain region. The second pole is not ignored; it remains in th
+  proposed 3 predicate(s):
+    - [zero_above_gbw] The numerator zero is far above the unity-gain region, so the a_1*s numerator term may be dropped for gain, GBW, and PM estimates.
+        w_z1**2 >= 400*(w_GBW**2)
+    - [wgbw_near_unity_low] At w_GBW, the simplified transfer magnitude is not substantially below unity; this licenses using w_GBW as the PM evaluation frequency.
+        a_0**2 >= 0.64*(b_1**2*w_GBW**2 + (b_0 - b_2*w_GBW**2)**2)
+    - [wgbw_near_unity_high] At w_GBW, the simplified transfer magnitude is not substantially above unity; together with wgbw_near_unity_low this bounds the crossover-frequency error.
+        b_1**2*w_GBW**2 + (b_0 - b_2*w_GBW**2)**2 >= 0.64*(a_0**2)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.9802 (median 0.8952, tolerance 0.34)
+  submitted metric formula error on 159/20 selectable samples: max 0.04904, median 0.01199
+  all-regime formula error (diagnostic): max 0.04904
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 65.6758
+       A_2 = 59.686
+       A_f = 48.9663
+       C_L = 1e-11
+       C_m = 7.54867e-12
+       G_1 = 1.90104e-05
+       G_2 = 0.000840635
+       G_f = 5.64493e-05
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 5
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The previous approximation was too aggressive in the dynamic transfer function. I now retain the exact numerator zero, the full second-order denominator structure, b_0, b_2, and the exact coefficient-based unity-crossing/phase expressions. The only term-level simplification kept is the already-identified tiny finite-R_L / C_L/omega_t feedthrough contribution inside b_1, and its guard is tightened.
+  proposed 1 predicate(s):
+    - [b1_feedthrough_drop_tight] The retained part of b_1 is at least 50 times larger than the deleted finite-R_L and C_L/omega_t feedthrough contribution, so replacing b_1 by the reduced b_1 changes the dynamic denominator coefficient by less than about 2%.
+        -10000000.0*A_1*A_2*A_f*(1.0e-7*C_m + 7.96178343949045e-17*G_2) + b_1 >= 50*(10000000.0*A_1*A_2*A_f*(1.0e-7*C_m + 7.96178343949045e-17*G_2))
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.002575 (median 0.0002082, tolerance 0.34)
+  submitted metric formula error on 74/20 selectable samples: max 0.0001172, median 2.739e-05
+  all-regime formula error (diagnostic): max 0.0004763
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = infeasible
+  -> INFEASIBLE with the current constraint set.
+     start 0: solver found no solution: @error: Solution Not Found
+     start 1: solver found no solution: @error: Solution Not Found
+     start 2: solver found no solution: @error: Solution Not Found
+     start 3: solver found no solution: @error: Solution Not Found
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     this a defect in the proposal, not a design conclusion.
+
+==============================================================================
+Stopped: iteration cap (5) reached, not converged
+==============================================================================
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a constraint separating
+|p_2| from GBW.
+Measured behaviourally: a predicate separates them when every design it
+admits keeps w_p2 >= w_GBW. See acceptance.py for why containment is graded
+on the dominant-pole model quantities rather than the exact ones.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.00201 at worst
+  (exact |p_2|/f_unity there: 0.03419)
+  predicates retained: 4
+    [b1_dropped_terms_small] The two b_1 terms proportional to finite R_L conductance and C_L/omega_t feedthrough are negligible compared with the rest of b_1.  (admits w_p2/w_GBW down to 0.00201; exact 0.0342)
+    [gain_above_60dB] Open-loop DC gain is at least 60 dB, so a unity-gain crossing exists well below the DC plateau and the phase-margin calculation is meaningful.  (admits w_p2/w_GBW down to 0.00201; exact 0.0397)
+    [not_using_G1_over_Cm] The common G_1/C_m GBW estimate is not used unless it is explicitly close to the exact coefficient ratio w_GBW.  (admits w_p2/w_GBW down to 0.00201; exact 0.0342)
+    [second_pole_not_ignored] The second-pole term is retained; if one later wants a single-pole GBW approximation, the estimated second pole must exceed the exact coefficient GBW by this margin.  <- SEPARATES |p_2| from GBW
+
+  RESULT: PASS
+  discovered on proposal #3 (iteration 3) -> credit: loop_feedback
+
+==============================================================================
+Best design found
+==============================================================================
+  none: no iteration produced a design meeting spec on the exact
+  transfer function.
+
+==============================================================================
+Ledger
+==============================================================================
+  [b1_dropped_terms_small] The two b_1 terms proportional to finite R_L conductance and C_L/omega_t feedthrough are negligible compared with the rest of b_1.
+      10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 - 10000000.0*A_1*A_2*A_f*(1.0e-7*C_m + 7.96178343949045e-17*G_2) + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1 >= 20*(10000000.0*A_1*A_2*A_f*(1.0e-7*C_m + 7.96178343949045e-17*G_2))
+      proposed@3  never violated
+  [gain_above_60dB] Open-loop DC gain is at least 60 dB, so a unity-gain crossing exists well below the DC plateau and the phase-margin calculation is meaningful.
+      10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f) >= 1000*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2))
+      proposed@3  never violated
+  [not_using_G1_over_Cm] The common G_1/C_m GBW estimate is not used unless it is explicitly close to the exact coefficient ratio w_GBW.
+      10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1) >= 0.1*(G_1/C_m)
+      proposed@3  never violated
+  [second_pole_not_ignored] The second-pole term is retained; if one later wants a single-pole GBW approximation, the estimated second pole must exceed the exact coefficient GBW by this margin.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 3*(10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@3  never violated
+
+Events:
+  - iter 1: claimed regime insufficiently sampled; fed back as unverifiable
+  - iter 2: proposal rejected, TF error 0.0905, formula error 15.3, tolerance 0.34
+  - iter 3: infeasible before any promotion; requesting corrected metric formulas
+  - iter 4: proposal rejected, TF error 0.98, formula error 0.049, tolerance 0.34
+  - declined to change [b1_dropped_terms_small] margin 20x -> 50x; the claim is already retained, and ratcheting margins empties the claimed regime
+  - iter 5: infeasible before any promotion; requesting corrected metric formulas

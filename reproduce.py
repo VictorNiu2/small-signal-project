@@ -1,15 +1,15 @@
-"""Regenerate every number behind the results, into one timestamped report.
+"""Regenerate the results into one timestamped report when the run archive exists.
 
 Each figure quoted in the write-up should be traceable to a rerun rather than to
 a summary written by hand. This runs the analyses in order, captures their
 output verbatim, and records the commit and environment they came from.
 
-    python reproduce.py                 # -> reports/results_<stamp>.md
+    python reproduce.py --runs-dir /path/to/original/runs
     python reproduce.py --quick         # skip the slow solver controls
 
-The LLM runs are NOT re-executed: they cost money and are stochastic, so their
-logs under runs/ are the primary record and `whiteop_mode.py` re-scores them.
-Everything else here is deterministic and rebuilt from scratch.
+The LLM runs are not re-executed: they cost money and are stochastic. Their
+original logs are required to re-score the historical headline. The command
+marks the report incomplete and exits nonzero if they are unavailable.
 """
 
 from __future__ import annotations
@@ -47,6 +47,8 @@ def main() -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--quick", action="store_true", help="skip the slow solver controls")
     ap.add_argument("--no-tests", action="store_true")
+    ap.add_argument("--runs-dir", type=Path, default=HERE / "runs",
+                    help="original run archive for whiteop_mode.py")
     args = ap.parse_args()
 
     stamp = time.strftime("%Y%m%d_%H%M%S")
@@ -68,27 +70,33 @@ def main() -> int:
         f"- python: {platform.python_version()} on {platform.system()}",
         "",
         "Produced by `python reproduce.py`. Live LLM runs are not re-executed —",
-        "they are stochastic and cost money; their logs under `runs/` are the",
+        f"they are stochastic and cost money; their logs under `{args.runs_dir}` are the",
         "primary record and `whiteop_mode.py` re-scores them. Everything else is",
         "deterministic and rebuilt from scratch.",
         "",
     ]
 
+    failures = []
     if not args.no_tests:
         print("running tests ...")
         rc, out, dt = run([PY, "-m", "pytest", "-q"])
         tail = [l for l in out.strip().splitlines() if l.strip()][-1:]
         lines += [f"## Test suite  ({dt:.0f}s)", "", "```", *tail, "```", ""]
         print(f"  {tail[0] if tail else 'no output'}")
+        if rc != 0:
+            failures.append("pytest")
 
-    failures = []
     for script, heading, slow in STEPS:
         if slow and args.quick:
             lines += [f"## {heading}", "", "_skipped (`--quick`)_", ""]
             continue
         print(f"running {script} ...")
-        rc, out, dt = run([PY, script])
-        if rc != 0 and "VERDICT" not in out and "false-success" not in out:
+        cmd = [PY, script]
+        if script == "whiteop_mode.py":
+            cmd += ["--runs-dir", str(args.runs_dir),
+                    "--expect-live-runs", "12", "--expect-replay-runs", "18"]
+        rc, out, dt = run(cmd)
+        if rc != 0:
             failures.append(script)
         lines += [f"## {heading}", "", f"`python {script}`  ({dt:.0f}s)", "",
                   "```", out.strip(), "```", ""]
@@ -98,11 +106,14 @@ def main() -> int:
         lines += ["## Scripts that exited non-zero", "",
                   *(f"- `{f}`" for f in failures), ""]
 
+    status = "INCOMPLETE" if failures else ("PARTIAL" if args.quick or args.no_tests
+                                            else "COMPLETE")
+    lines.insert(4, f"- status: **{status}**")
     out_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"\nwrote {out_path}")
     if failures:
         print(f"note: non-zero exit from {', '.join(failures)}")
-    return 0
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
