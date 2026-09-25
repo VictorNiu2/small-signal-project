@@ -144,6 +144,23 @@ def sample_claimed_regime(
     return out
 
 
+def _boundary_probes(points, bounds, predicates, constants, limit):
+    """Probe feasible design-space faces near sampled interior points."""
+    if not points or limit <= 0:
+        return []
+    keys = sorted(bounds)
+    anchors = [points[i] for i in sorted({0, len(points) // 2, len(points) - 1})]
+    candidates = []
+    for anchor in anchors:
+        for key in keys:
+            for edge in bounds[key]:
+                candidates.append({**anchor, key: edge})
+    names = keys + sorted(constants)
+    cols = [np.array([pt[k] for pt in candidates]) for k in names]
+    keep = _predicate_mask(predicates, names, cols, SOLVER_TOL)
+    return [candidates[i] for i in np.flatnonzero(keep)[:limit]]
+
+
 def response_metrics(H: np.ndarray, freqs: np.ndarray) -> Dict[str, float]:
     """Gain / GBW / PM read off a sampled frequency response."""
     mag = np.abs(H)
@@ -243,6 +260,8 @@ class VerificationResult:
     required_formula_selectable: int = 0
     formula_worst_point: Optional[Dict[str, float]] = None
     formula_worst_detail: Dict[str, float] = field(default_factory=dict)
+    selectable_points: List[Dict[str, float]] = field(default_factory=list)
+    """Verified sampled designs satisfying the submitted metric specifications."""
 
     @property
     def error(self) -> float:
@@ -351,6 +370,14 @@ def verify_simplification(
                  "may be empty within the design bounds",
             required_points=n, formulas_checked=metric_formulas is not None,
         )
+    # Random interior draws can miss a bad approximation on an admitted face
+    # of the design bounds. Only add probes after the requested random sample
+    # is complete, so they cannot disguise an insufficiently sampled regime.
+    if len(points) >= n:
+        points += _boundary_probes(
+            points, bounds, predicates, constants,
+            limit=min(2 * len(bounds), max(2, math.ceil(0.15 * n))),
+        )
 
     names = sorted(set(bounds) | set(constants))
     fe = _lambdify(exact, names)
@@ -370,6 +397,7 @@ def verify_simplification(
     sel_errors: List[float] = []
     formula_errors: List[float] = []
     selectable_formula_errors: List[float] = []
+    selectable_points: List[Dict[str, float]] = []
     formula_worst_point, formula_worst_detail = None, {}
     formula_worst_error = -1.0
     worst, worst_err, worst_detail = None, -1.0, {}
@@ -413,6 +441,8 @@ def verify_simplification(
                               and claimed.get("Power_uW", math.nan) <= spec_power_uw)
                 if selectable:
                     selectable_formula_errors.append(ferr)
+                    if math.isfinite(ferr):
+                        selectable_points.append({k: pt[k] for k in bounds})
                 if selectable and ferr > formula_worst_error:
                     formula_worst_error = ferr
                     formula_worst_point = dict(pt)
@@ -491,4 +521,5 @@ def verify_simplification(
                                      if metric_fns is not None else 0),
         formula_worst_point=formula_worst_point,
         formula_worst_detail=formula_worst_detail,
+        selectable_points=selectable_points,
     )

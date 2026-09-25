@@ -99,8 +99,9 @@ class Proposal:
     raw: str = ""            # verbatim model output, logged as a deliverable
     source: str = "llm"
 
-    def substituted(self) -> sp.Expr:
-        return self.simplified_tf.subs({sp.Symbol(k): v for k, v in CONSTANTS.items()})
+    def substituted(self, constants: Optional[Dict[str, float]] = None) -> sp.Expr:
+        return self.simplified_tf.subs(
+            {sp.Symbol(k): v for k, v in (constants or CONSTANTS).items()})
 
 
 # --- prompt ----------------------------------------------------------------
@@ -125,7 +126,7 @@ Design variables you may use: {vars}
 Fixed constants: {consts}
 (C_prs1 = G_2/omega_t is the second-stage input capacitance.)
 
-# Named quantities the engine has already derived exactly
+# Named quantities derived from exact coefficients (some are estimates)
 
 Reference these by name in your predicates. Do NOT write their expansions out:
 the engine substitutes its own algebra, so a name is always exactly right and a
@@ -241,14 +242,15 @@ def _ledger_block(ledger: Optional[Ledger]) -> str:
 
 def build_prompt(num, den, svar, specs: dict, ledger: Optional[Ledger],
                  variant: str = DEFAULT_VARIANT,
-                 quantities: Optional[Dict[str, sp.Expr]] = None) -> str:
+                 quantities: Optional[Dict[str, sp.Expr]] = None,
+                 constants: Optional[Dict[str, float]] = None) -> str:
     if variant not in PROMPT_VARIANTS:
         raise ValueError(f"unknown prompt variant {variant!r}; "
                          f"choose from {sorted(PROMPT_VARIANTS)}")
     return _TEMPLATE.format(
         coeffs=_coeff_block(num, den, svar),
         vars=", ".join(DESIGN_VARS),
-        consts=", ".join(f"{k} = {v:g}" for k, v in CONSTANTS.items()),
+        consts=", ".join(f"{k} = {v:g}" for k, v in (constants or CONSTANTS).items()),
         quantities=catalog_description(sorted(quantities or {})),
         specs="\n".join(f"  - {k}: {v}" for k, v in specs.items()),
         ledger_block=_ledger_block(ledger),
@@ -328,7 +330,8 @@ class Proposer:
     name = "base"
 
     def propose(self, num, den, svar, specs, ledger, iteration: int,
-                feedback: str = "", quantities: Optional[Dict[str, sp.Expr]] = None
+                feedback: str = "", quantities: Optional[Dict[str, sp.Expr]] = None,
+                constants: Optional[Dict[str, float]] = None,
                 ) -> Proposal:
         raise NotImplementedError
 
@@ -378,10 +381,11 @@ class OpenAIProposer(Proposer):
         return r.json()["choices"][0]["message"]["content"]
 
     def propose(self, num, den, svar, specs, ledger, iteration, feedback="",
-                quantities=None) -> Proposal:
+                quantities=None, constants=None) -> Proposal:
         import requests
 
-        prompt = build_prompt(num, den, svar, specs, ledger, self.variant, quantities)
+        prompt = build_prompt(num, den, svar, specs, ledger, self.variant,
+                              quantities, constants)
         if feedback:
             prompt += f"\n# Verification feedback on your previous attempt\n\n{feedback}\n"
         messages = [{"role": "system", "content": _SYSTEM},
@@ -449,7 +453,7 @@ class ReplayProposer(Proposer):
         self.calls = 0
 
     def propose(self, num, den, svar, specs, ledger, iteration, feedback="",
-                quantities=None) -> Proposal:
+                quantities=None, constants=None) -> Proposal:
         self.calls += 1
         if self.calls > 1:
             raise NeedsLLM(
@@ -457,9 +461,10 @@ class ReplayProposer(Proposer):
                 "judgment step under test, so it cannot be replayed from a "
                 "recording. Set LLM_API_KEY to run the acceptance test."
             )
-        # Recorded fixtures predate the quantity catalog and write their algebra
-        # out in full, so they are parsed without substitution.
-        return parse_proposal(self.raw, iteration, source=f"replay:{self.path.name}")
+        # Older fixtures spell out their algebra and need no substitutions;
+        # newer recorded live proposals can use engine quantity names.
+        return parse_proposal(self.raw, iteration, source=f"replay:{self.path.name}",
+                              quantities=quantities)
 
 
 def make_proposer(kind: str = "auto", log_dir: Optional[Path] = None,

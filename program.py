@@ -6,22 +6,10 @@ pattern. Changed: the metric formulas and the extra constraints are no longer
 hardcoded -- they come from the LLM's proposal and from whichever predicates the
 loop has promoted so far.
 
-Predicates enter as `lhs >= margin*rhs`, evaluated at the native magnitude of
-each side.
-
-KNOWN LIMITATION, not yet addressed. Earlier revisions of this docstring claimed
-a scale-free ratio form, `lhs/rhs >= margin`. That was never implemented -- see
-the `m.Equation` call below. The two are algebraically equivalent for positive
-`rhs` but not numerically: the product form hands IPOPT both sides at whatever
-magnitude they naturally have, and a condition like
-`(G_2*C_m)**2 >= 4*g_o1*g_o2*C_L*(C_m+C_prs1)` sits around 1e-32 on both sides.
-
-Results obtained so far are unaffected in the sense that solves converged and
-the enforced guards demonstrably worked (0% against 100% undetected spec
-violations). But some runs that were reported as `infeasible`, and attributed to
-over-constraint, may in part be conditioning: a constraint at 1e-32 is exactly
-what makes IPOPT report no solution. Switching to the ratio form and re-running
-would separate the two explanations.
+Predicates enter as `lhs >= margin*rhs`. The signed residual is divided by a
+positive constant evaluated at each initial point, so IPOPT sees a residual
+near unity even when both sides are around 1e-32. This preserves the written
+inequality even for predicates with negative right-hand sides.
 """
 
 from __future__ import annotations
@@ -35,7 +23,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import sympy as sp
 
-from predicate import Predicate
+from predicate import SOLVER_TOL, Predicate
 
 __all__ = ["Spec", "BOUNDS", "SolveResult", "solve"]
 
@@ -103,7 +91,7 @@ class Spec:
 
 @dataclass
 class SolveResult:
-    status: str                      # 'ok' | 'infeasible' | 'error'
+    status: str                      # 'ok' | 'infeasible' | 'solver_failed'
     params: Optional[Dict[str, float]] = None
     metrics: Dict[str, float] = field(default_factory=dict)
     fom: float = float("nan")
@@ -143,12 +131,10 @@ def _to_gekko(expr: sp.Expr, m, gvars: Dict[str, object], consts: Dict[str, floa
 def _gekko_funcs(m) -> dict:
     """SymPy function names mapped onto GEKKO's operators.
 
-    A live model writes whatever maths it likes, and anything missing here
-    surfaces as an opaque AttributeError from deep inside lambdify. ``atan2``
-    is the one that actually came up: GEKKO has no two-argument arctangent, so
-    it is expressed as ``atan(y/x)``, which is correct for ``x > 0``. Every
-    ``atan2`` seen so far has had a positive second argument (a frequency
-    ratio); a negative one would be off by pi.
+    GEKKO has no two-argument arctangent. The half-angle identity preserves
+    the quadrant for every point off the negative x-axis (y=0, x<0). The phase
+    expressions in this circuit have positive y; in particular their x can be
+    negative, so atan(y/x) would be wrong by pi.
     """
     funcs = {
         "log": m.log, "log10": m.log10, "exp": m.exp, "sqrt": m.sqrt,
@@ -156,8 +142,8 @@ def _gekko_funcs(m) -> dict:
         "asin": m.asin, "acos": m.acos, "atan": m.atan,
         "sinh": m.sinh, "cosh": m.cosh, "tanh": m.tanh,
         "erf": m.erf,
-        "atan2": lambda y, x: m.atan(y / x),
-        "arctan2": lambda y, x: m.atan(y / x),
+        "atan2": lambda y, x: 2 * m.atan(y / (m.sqrt(x * x + y * y) + x)),
+        "arctan2": lambda y, x: 2 * m.atan(y / (m.sqrt(x * x + y * y) + x)),
         "arctan": m.atan, "arcsin": m.asin, "arccos": m.acos,
     }
     # NOT m.abs3/m.abs2: those introduce binary or complementarity variables and
@@ -181,7 +167,7 @@ def _val(x) -> float:
     return float(arr[-1])
 
 
-def _one_start(metrics, promoted, spec, consts, seed, variables=None):
+def _one_start(metrics, promoted, spec, consts, seed, variables=None, initial=None):
     from gekko import GEKKO
 
     variables = list(variables or _ORDER)
@@ -196,14 +182,16 @@ def _one_start(metrics, promoted, spec, consts, seed, variables=None):
     # Scaled decision variables, following White-Op's uS / pF scaling so IPOPT
     # sees numbers near unity rather than 1e-32. Built from the variable list so
     # the same solver drives a 2-stage or a 3-stage topology.
-    raw, gvars = {}, {}
+    raw, gvars, initial_si = {}, {}, {}
     for name in variables:
         k = _KINDS[kind_of(name)]
-        init = (float(rng.uniform(k["lo"], k["hi"])) if kind_of(name) == "A"
+        init = (float(initial[name]) / k["si"] if initial is not None
+                else float(rng.uniform(k["lo"], k["hi"])) if kind_of(name) == "A"
                 else _log_uniform(k["lo"], k["hi"]))
         v = m.Var(init, lb=k["lo"], ub=k["hi"], name=name.replace("_", ""))
         raw[name] = v
         gvars[name] = v if k["si"] == 1.0 else m.Intermediate(v * k["si"])
+        initial_si[name] = init * k["si"]
 
     gain = m.Intermediate(_to_gekko(metrics["Gain_dB"], m, gvars, consts))
     gbw = m.Intermediate(_to_gekko(metrics["GBW_Hz"], m, gvars, consts))
@@ -221,22 +209,28 @@ def _one_start(metrics, promoted, spec, consts, seed, variables=None):
     # region where the approximation breaks from the feasible set outright --
     # the optimizer is not warned or penalised, it simply cannot go there.
     #
-    # Product form, at each side's native magnitude. See the module docstring
-    # for why a ratio form would condition better and why that is still open.
+    # A fixed positive scale preserves the signed inequality exactly, including
+    # the case where the model gives a negative right-hand side.
     for p in promoted:
         lhs = _to_gekko(p.lhs, m, gvars, consts)
         rhs = _to_gekko(p.rhs, m, gvars, consts)
         margin = p.enforced_margin if p.enforced_margin is not None else p.margin
-        m.Equation(lhs >= margin * rhs)
+        substitutions = {sp.Symbol(k): v for k, v in
+                         {**consts, **initial_si}.items()}
+        lhs0 = float(sp.N(p.lhs.subs(substitutions)))
+        rhs0 = float(sp.N(p.rhs.subs(substitutions)))
+        scale = max(abs(lhs0), abs(margin * rhs0), 1e-300)
+        if not math.isfinite(scale):
+            raise ValueError(f"non-finite initial constraint scale for {p.id}")
+        m.Equation((lhs - margin * rhs) / scale >= 0)
 
     fom = m.Intermediate(
         (gbw / 1e6) * (spec.c_l * 1e12) / (power / 1000.0)
     )
     m.Maximize(fom)
 
-    # Only failures raised by the solver itself count as infeasibility. Errors
-    # from building or reading the model are bugs and must not be reported as a
-    # design conclusion, so they propagate.
+    # Solver failures are numerical search failures, not infeasibility proofs.
+    # Errors from building or reading the model are bugs and propagate.
     buf = io.StringIO()
     try:
         with redirect_stdout(buf):
@@ -251,7 +245,63 @@ def _one_start(metrics, promoted, spec, consts, seed, variables=None):
         "PM_deg": _val(pm),
         "Power_uW": _val(power),
     }
+    # An optimizer result is only trustworthy if its translated expressions
+    # agree with the submitted SymPy formulas at the returned design.
+    substitutions = {sp.Symbol(k): v for k, v in {**consts, **params}.items()}
+    independently_evaluated = {}
+    for key, expression in metrics.items():
+        expected = float(sp.N(expression.subs(substitutions)))
+        independently_evaluated[key] = expected
+        if not math.isfinite(expected) or not math.isclose(
+            vals[key], expected, rel_tol=1e-4, abs_tol=1e-3
+        ):
+            raise SolverFailure(
+                f"translated {key}={vals[key]:.6g} disagrees with "
+                f"submitted formula={expected:.6g}"
+            )
+    for key, lower, upper in (
+        ("Gain_dB", spec.gain_db_min, None),
+        ("GBW_Hz", spec.gbw_hz_min, None),
+        ("PM_deg", spec.pm_deg_min, spec.pm_deg_max),
+        ("Power_uW", None, spec.power_uw_max),
+    ):
+        value = independently_evaluated[key]
+        if ((lower is not None and value < lower and
+             not math.isclose(value, lower, rel_tol=1e-9, abs_tol=1e-9)) or
+            (upper is not None and value > upper and
+             not math.isclose(value, upper, rel_tol=1e-9, abs_tol=1e-9))):
+            raise SolverFailure(f"returned design violates submitted {key} spec")
+    for p in promoted:
+        lhs_value = float(sp.N(p.lhs.subs(substitutions)))
+        rhs_value = float(sp.N(p.rhs.subs(substitutions)))
+        margin = p.enforced_margin if p.enforced_margin is not None else p.margin
+        target = margin * rhs_value
+        slack = SOLVER_TOL * max(abs(lhs_value), abs(target))
+        if (not math.isfinite(lhs_value) or not math.isfinite(target) or
+                lhs_value < target - slack):
+            raise SolverFailure(f"returned design violates promoted predicate {p.id}")
     return params, vals, _val(fom)
+
+
+def _constant_spec_violation(metrics, spec, constants) -> Optional[str]:
+    """Prove infeasibility only when a constant submitted metric misses a spec."""
+    limits = {
+        "Gain_dB": (spec.gain_db_min, None),
+        "GBW_Hz": (spec.gbw_hz_min, None),
+        "PM_deg": (spec.pm_deg_min, spec.pm_deg_max),
+        "Power_uW": (None, spec.power_uw_max),
+    }
+    substitutions = {sp.Symbol(k): v for k, v in constants.items()}
+    for name, (lower, upper) in limits.items():
+        expr = metrics[name].subs(substitutions)
+        if expr.free_symbols:
+            continue
+        value = float(sp.N(expr))
+        if (not math.isfinite(value) or
+                (lower is not None and value < lower) or
+                (upper is not None and value > upper)):
+            return f"constant {name}={value:.6g} violates its specification"
+    return None
 
 
 def solve(
@@ -262,16 +312,27 @@ def solve(
     n_starts: int = 12,
     seed: int = 0,
     variables: Optional[Sequence[str]] = None,
+    warm_starts: Optional[Sequence[Dict[str, float]]] = None,
 ) -> SolveResult:
-    """Multi-start solve. Returns the best feasible design found."""
+    """Multi-start solve. No convergence alone is not proof of infeasibility."""
+    violation = _constant_spec_violation(metrics, spec, constants)
+    if violation:
+        return SolveResult(status="infeasible", n_starts=n_starts,
+                           messages=[violation])
     best = None
     messages: List[str] = []
     foms: List[float] = []
 
+    # Keep random exploration while using independently verified selectable
+    # designs as witnesses and initial guesses for up to half the starts.
+    witnesses = list(warm_starts or [])
+    n_warm = min(len(witnesses), (n_starts + 1) // 2)
+    chosen = np.linspace(0, len(witnesses) - 1, n_warm, dtype=int) if n_warm else []
     for k in range(n_starts):
         try:
             params, vals, fom = _one_start(metrics, promoted, spec, constants,
-                                           seed + k, variables)
+                                           seed + k, variables,
+                                           witnesses[chosen[k]] if k < n_warm else None)
         except SolverFailure as exc:
             messages.append(f"start {k}: solver found no solution: {exc}")
             continue
@@ -284,7 +345,7 @@ def solve(
 
     if best is None:
         return SolveResult(
-            status="infeasible", n_starts=n_starts, n_success=0, messages=messages
+            status="solver_failed", n_starts=n_starts, n_success=0, messages=messages
         )
 
     params, vals, fom = best

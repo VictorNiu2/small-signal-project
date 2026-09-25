@@ -33,10 +33,12 @@ for secrets before committing them. The other controls and the test suite
 can run from this checkout; `demo_mzc.py` uses the published iteration
 parameters already vendored in `src/wotrack/mzc_whiteop.py`.
 
-The [current ten-run live rerun](LIVE_RUNS.md) uses the stricter verifier in
-this checkout: 5/10 neutral-prompt runs produced a verified separating guard
-after feedback, 1/10 converged to an exact-spec design, and none did both.
-Those outcomes are distinct from the historical false-success rate below.
+The [ten-run live rerun](LIVE_RUNS.md) used the previous optimizer translation:
+5/10 neutral-prompt runs produced a verified coefficient-ratio guard after
+feedback, 1/10 converged to an exact-spec design, and none did both. The
+optimizer's old `atan2` translation lost the phase quadrant for some accepted
+proposals, so these rates must be rerun before they are used as accuracy
+estimates. They are distinct from the historical false-success rate below.
 
 ---
 
@@ -154,11 +156,24 @@ derives or factors the transfer function, and since the fidelity fix it does not
 write predicate algebra either — it references engine-derived named quantities
 (`b_1`, `w_p2`, `w_GBW`, …) and the engine substitutes its own expressions.
 
-The default verification draw is 200 usable points in the claimed regime.
+The default verification draw is 200 usable random points in the claimed regime,
+plus feasible design-boundary probes.
 Formula fidelity must also be checked on at least 20 points that the submitted
 formulas themselves say meet all four specs. Formula disagreements outside that
 selectable subset are reported but do not reject the proposal. A chosen design
-is checked again once its predicates hold.
+is checked again once its predicates hold. Selectable verification points also
+seed half the solver starts. A failed numerical solve is reported separately
+from a proved infeasible constant metric formula. The optimizer's translated
+metric values and promoted constraints are rechecked at every returned design.
+
+The named `w_GBW = a_0/b_1` and `w_p2 = b_1/b_2` values are coefficient-ratio
+estimates. The acceptance guard tests separation of these estimates and reports
+the exact pole/unity ratio separately; a guard pass alone is not proof of
+physical separation. For custom loads, `run_loop.py --load-pf 20 --load-mohm 5`
+uses those values in the netlist derivation, prompt, verification, and solve.
+The [saved phase-quadrant proposal](LIVE_RUNS.md#offline-regression-with-the-corrected-optimizer)
+now converges in a deterministic offline replay that previously failed all
+solver starts.
 
 Design rules that matter, and why, are in [BUILD_NOTES.md](BUILD_NOTES.md):
 monotonic in claims but not in margins, one promotion at a time, enforcement

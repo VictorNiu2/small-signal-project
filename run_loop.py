@@ -50,8 +50,14 @@ def main() -> int:
     # two-pole approximation carries 10-20% error even where it is valid.
     ap.add_argument("--verify-tolerance", type=float, default=0.34)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--load-pf", type=float, default=10.0,
+                    help="load capacitance in pF (default: 10)")
+    ap.add_argument("--load-mohm", type=float, default=10.0,
+                    help="load resistance in MOhm (default: 10)")
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
+    if args.load_pf <= 0 or args.load_mohm <= 0:
+        ap.error("load capacitance and resistance must be positive")
 
     stamp = time.strftime("%Y%m%d_%H%M%S")
     run_dir = args.out or (HERE / "runs" / f"{args.topology}_{stamp}")
@@ -68,7 +74,8 @@ def main() -> int:
     # White-Op's specs, unchanged.
     spec = Spec(gain_db_min=60.0, gbw_hz_min=0.5e6,
                 pm_deg_min=45.0, pm_deg_max=90.0,
-                power_uw_max=250.0, c_l=10e-12, r_l=10e6)
+                power_uw_max=250.0, c_l=args.load_pf * 1e-12,
+                r_l=args.load_mohm * 1e6)
 
     result = run_loop(
         proposer,

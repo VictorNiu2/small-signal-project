@@ -1,5 +1,12 @@
 # Live neutral-prompt rerun (2026-09-24)
 
+**Historical debugging snapshot:** these runs predate the phase-quadrant fix,
+scaled promoted constraints, solver warm starts, and boundary probes now in the
+code. Accepted formulas using `atan2(y, x)` could be mistranslated when `x < 0`,
+causing false solver failures. Rerun the seeds before comparing success rates
+with the current implementation; the records below remain unchanged evidence
+of the earlier run.
+
 Ten separate `gpt-5.5` API runs used `run_loop.py --proposer openai --prompt
 neutral --seed N` for N = 0–9. Each run allowed five iterations, 12 GEKKO
 starts per solve, 200 verification points, and the current 0.34 verification
@@ -52,3 +59,20 @@ in the saved records. The summary was checked against every final
 `acceptance.json` after replaying saved responses through the finalized code.
 API output can vary on a fresh run; the integer seed controls the local
 verification and solver draws, not the model's generation.
+
+## Offline regression with the corrected optimizer
+
+The final accepted seed-0 proposal is saved as
+`replay/live_seed0_phase_quadrant.json`. Replaying that one proposal from the
+start, without an API call, now converges in five iterations with all 12 solver
+starts converging on each solve. The exact response of the final design is
+61.37 dB gain, 6.384 MHz unity frequency, 77.01° phase margin, and 15.02 µW
+power. The coefficient-ratio guard criterion also passes. Reproduce it with:
+
+```bash
+python run_loop.py --proposer replay --replay replay/live_seed0_phase_quadrant.json \
+  --seed 4 --max-iterations 5 --starts 12 --verify-points 200
+```
+
+This replays one saved proposal as iteration 1; it does not reconstruct the
+original ten-run sequence or establish a new cohort success rate.

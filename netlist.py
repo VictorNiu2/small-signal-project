@@ -15,15 +15,16 @@ def _val(tok):
     t = re.sub(r'(\d+\.?\d*)(Meg|[TGKkmunpf])(?=[^A-Za-z_]|$)', sub, t)
     return sp.sympify(t)
 
-def parse(path):
+def parse(path, element_overrides=None):
     """Returns (lcapy netlist string, {symbol_name: sympy_expr} for derived params)."""
+    element_overrides = element_overrides or {}
     lines, derived, n = [], {}, 0
     for raw in open(path):
         s = raw.split('*')[0].strip() if raw.strip().startswith('*') else raw.strip()
         if not s or s.startswith(('.', '*')): continue
         p = s.split()
         name, nodes, expr = p[0], p[1:3] if p[0][0] in 'RCLV' else p[1:5], p[-1]
-        val = _val(expr)
+        val = sp.Float(element_overrides[name]) if name in element_overrides else _val(expr)
         n += 1
         sym = f"P{n}"                      # opaque symbol; real expr kept in `derived`
         derived[sym] = val

@@ -54,9 +54,18 @@ def test_formula_gate_uses_designs_the_proposal_calls_selectable():
         spec_gbw_hz=1e4, spec_pm_deg=(45, 100),
     )
     assert result.n_formula_selectable >= result.required_formula_selectable
+    assert result.selectable_points
+    assert all(set(point) == {"G_1"} for point in result.selectable_points)
     assert result.max_formula_error_all > 0.5
     assert result.max_formula_error < 0.05
     assert result.passed
+
+
+def test_verifier_checks_admitted_design_boundaries():
+    result = verify()
+    assert result.passed
+    assert result.n_points > result.required_points
+    assert {round(p["G_1"] * 1e6) for p in result.selectable_points} >= {1, 2}
 
 
 def test_formula_gate_rejects_when_no_selectable_points_are_sampled():
