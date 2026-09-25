@@ -1,0 +1,177 @@
+{
+  "directory": "evidence/live_frozen_f28af24_2026-09-24/completed",
+  "runs": 12,
+  "credit_interrupted_seeds": [],
+  "counts": {
+    "guard": {
+      "count": 5,
+      "total": 12,
+      "wilson_95": [
+        0.19326031365875665,
+        0.6804886874504503
+      ]
+    },
+    "joint_guard": {
+      "count": 2,
+      "total": 12,
+      "wilson_95": [
+        0.04696514218385378,
+        0.4480308622529734
+      ]
+    },
+    "feedback_guard": {
+      "count": 3,
+      "total": 12,
+      "wilson_95": [
+        0.08894166839405471,
+        0.5323053349335657
+      ]
+    },
+    "converged": {
+      "count": 4,
+      "total": 12,
+      "wilson_95": [
+        0.13812009109121315,
+        0.6093779111272004
+      ]
+    },
+    "exact_spec_found": {
+      "count": 9,
+      "total": 12,
+      "wilson_95": [
+        0.46769466506643426,
+        0.9110583316059453
+      ]
+    },
+    "converged_and_guard": {
+      "count": 1,
+      "total": 12,
+      "wilson_95": [
+        0.014865094404917095,
+        0.35387991114111694
+      ]
+    }
+  },
+  "rows": [
+    {
+      "seed": 0,
+      "outcome": "converged",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": true,
+      "exact_spec_found": true,
+      "best_predicate_violations": 0
+    },
+    {
+      "seed": 1,
+      "outcome": "iteration_cap",
+      "guard": true,
+      "joint_guard": false,
+      "feedback_guard": true,
+      "converged": false,
+      "exact_spec_found": true,
+      "best_predicate_violations": 2
+    },
+    {
+      "seed": 2,
+      "outcome": "iteration_cap",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": false,
+      "best_predicate_violations": null
+    },
+    {
+      "seed": 3,
+      "outcome": "converged",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": true,
+      "exact_spec_found": true,
+      "best_predicate_violations": 0
+    },
+    {
+      "seed": 4,
+      "outcome": "solver_failed",
+      "guard": true,
+      "joint_guard": false,
+      "feedback_guard": true,
+      "converged": false,
+      "exact_spec_found": true,
+      "best_predicate_violations": 1
+    },
+    {
+      "seed": 5,
+      "outcome": "converged",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": true,
+      "exact_spec_found": true,
+      "best_predicate_violations": 0
+    },
+    {
+      "seed": 6,
+      "outcome": "iteration_cap",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": true,
+      "best_predicate_violations": 1
+    },
+    {
+      "seed": 10,
+      "outcome": "iteration_cap",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": false,
+      "best_predicate_violations": null
+    },
+    {
+      "seed": 11,
+      "outcome": "iteration_cap",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": false,
+      "best_predicate_violations": null
+    },
+    {
+      "seed": 12,
+      "outcome": "iteration_cap",
+      "guard": true,
+      "joint_guard": true,
+      "feedback_guard": true,
+      "converged": false,
+      "exact_spec_found": true,
+      "best_predicate_violations": 1
+    },
+    {
+      "seed": 13,
+      "outcome": "iteration_cap",
+      "guard": true,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": true,
+      "best_predicate_violations": 1
+    },
+    {
+      "seed": 15,
+      "outcome": "converged",
+      "guard": true,
+      "joint_guard": true,
+      "feedback_guard": false,
+      "converged": true,
+      "exact_spec_found": true,
+      "best_predicate_violations": 0
+    }
+  ]
+}

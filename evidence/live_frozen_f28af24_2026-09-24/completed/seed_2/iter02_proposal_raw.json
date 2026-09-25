@@ -1,0 +1,20 @@
+{
+  "reasoning": "Keep the exact first-order numerator and the s and s**2 denominator terms. Drop only b_0 for unity-gain and phase-margin analysis, replacing the low-frequency dominant pole by an integrator. This avoids the narrow coefficient-by-coefficient dominance assumptions that previously excluded most of the space. DC gain is still reported from exact DC_gain, because the reduced unity-band model has infinite DC gain after b_0 is dropped.",
+  "simplified_tf": "(a_0 + a_1*s)/(b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((a_1**2 - b_1**2 + sqrt((b_1**2 - a_1**2)**2 + 4*a_0**2*b_2**2))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "90 + (180/pi)*(atan((a_1/a_0)*sqrt((a_1**2 - b_1**2 + sqrt((b_1**2 - a_1**2)**2 + 4*a_0**2*b_2**2))/(2*b_2**2))) - atan((b_2/b_1)*sqrt((a_1**2 - b_1**2 + sqrt((b_1**2 - a_1**2)**2 + 4*a_0**2*b_2**2))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "b0_small_at_reduced_unity",
+      "text": "At the unity frequency predicted by the reduced model, the retained dynamic denominator magnitude must dominate the dropped constant term b_0.",
+      "lhs": "b_1**2*((a_1**2 - b_1**2 + sqrt((b_1**2 - a_1**2)**2 + 4*a_0**2*b_2**2))/(2*b_2**2)) + b_2**2*((a_1**2 - b_1**2 + sqrt((b_1**2 - a_1**2)**2 + 4*a_0**2*b_2**2))/(2*b_2**2))**2",
+      "rhs": "b_0**2",
+      "margin": 10,
+      "origin": "Dropping b_0 from D(s), giving D(s) approximately b_1*s + b_2*s**2 around unity gain."
+    }
+  ]
+}

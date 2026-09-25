@@ -1,0 +1,98 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.22s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the exact named coefficient ratios rather than re-transcribing the expanded coefficients. The reduced model keeps the exact DC_gain and the exact normalized second-order denominator written through w_p1 and w_p2. The only transfer-function term dropped explicitly is the numerator zero term a_1*s, so the model is valid when that zero is well beyond the estimated unity-gain region. GBW is evalua
+  proposed 5 predicate(s):
+    - [zero_far] The numerator zero is far above the unity-gain estimate, so the a_1*s numerator term may be dropped.
+        Abs(w_z1) >= 10*(w_GBW)
+    - [num_dc_dominates] At the unity-gain estimate, the numerator constant term dominates the numerator s term.
+        Abs(a_0) >= 10*(Abs(a_1*w_GBW))
+    - [unity_above_p1] Unity gain occurs well above the dominant pole, licensing use of the coefficient-ratio GBW estimate.
+        w_GBW >= 10*(w_p1)
+    - [gbw_crossing_consistency] At w_GBW the imaginary denominator term dominates the residual real denominator term, so w_GBW is a good unity-crossing estimate.
+        Abs(w_GBW/w_p1) >= 5*(Abs(w_GBW**2/(w_p1*w_p2) - 1))
+    - [pole_ratio_valid] The denominator is sufficiently separated/overdamped for w_p1 and w_p2 to be meaningful pole-magnitude estimates.
+        b_1**2 >= 10*(4*b_0*b_2)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.9952 (median 0.9774, tolerance 0.34)
+  submitted metric formula error on 126/20 selectable samples: max 0.019, median 0.00659
+  all-regime formula error (diagnostic): max 0.019
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 58.8026
+       A_2 = 42.3925
+       A_f = 43.9171
+       C_L = 1e-11
+       C_m = 8.32389e-12
+       G_1 = 2.04367e-05
+       G_2 = 0.000763952
+       G_f = 9.09564e-05
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+
+  Proposer failed: 429 from gpt-5.5: {
+    "error": {
+        "message": "You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+        "type": "insufficient_quota",
+        "param": null,
+        "code": "credit_balance_exhausted"
+    }
+}
+
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a predicate that keeps
+the coefficient-ratio pole estimate above the coefficient-ratio GBW estimate.
+This is an approximation-domain check; the exact pole/unity ratio is
+reported as a separate physical diagnostic.
+
+  predicates retained: 0
+
+  RESULT: NOT PASSED
+  stalled at: 429 from gpt-5.5: {
+    "error": {
+        "message": "You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+        "type": "insufficient_quota",
+        "param": null,
+        "code": "credit_balance_exhausted"
+    }
+}
+
+
+==============================================================================
+Best design found
+==============================================================================
+  none: no iteration produced a design meeting spec on the exact
+  transfer function.
+
+==============================================================================
+Ledger
+==============================================================================
+  (no predicates)
+
+Events:
+  - iter 1: proposal rejected, TF error 0.995, formula error 0.019, tolerance 0.34

@@ -1,0 +1,313 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.23s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: I keep the exact DC coefficient ratio and the exact first-order numerator coefficient ratio, but replace the exact quadratic denominator roots by the usual two real, well-separated pole estimates. Thus the simplified model preserves low-frequency gain and the RHP-zero coefficient ratio while dropping the exact second-order pole-root corrections. The unity-crossing/GBW metric uses the coefficient-r
+  proposed 7 predicate(s):
+    - [real_poles] The second-order denominator must have real poles before replacing the exact roots by two pole magnitudes.
+        discriminant >= 1*(0)
+    - [pole_separation] The non-dominant pole must be well above the dominant pole for coefficient-ratio pole estimates to be valid.
+        w_p2 >= 10*(w_p1)
+    - [dominant_pole_below_unity] Unity gain must occur well above the dominant pole so that w_GBW is a valid single-pole coefficient-ratio crossing estimate.
+        w_GBW >= 10*(w_p1)
+    - [rhp_zero_sign] The numerator zero is treated as a RHP zero; the Miller feed-forward term must dominate the feedback/feed-through zero terms.
+        C_m*G_1 >= 2*(C_m*G_f + C_prs1*G_f)
+    - [crossover_shift_low] The RHP-zero magnitude boost must not be much smaller than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far below w_GBW.
+        w_GBW**2/w_z1**2 + 1 >= 0.5*(w_GBW**2/w_p2**2 + 1)
+    - [crossover_shift_high] The RHP-zero magnitude boost must not be much larger than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far above w_GBW.
+        w_GBW**2/w_p2**2 + 1 >= 0.5*(w_GBW**2/w_z1**2 + 1)
+    - [high_dc_gain] The amplifier must have high enough DC gain that a unity-gain crossing exists and the GBW concept is meaningful.
+        DC_gain >= 100*(1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.04828 (median 0.0008145, tolerance 0.34)
+  submitted metric formula error on 43/20 selectable samples: max 0.1955, median 0.05758
+  all-regime formula error (diagnostic): max 0.3775
+
+  CONFLICTS surfaced (retained predicates win):
+    - contradicts a retained predicate: 'The RHP-zero magnitude boost must not be much larger than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far above w_GBW.' vs retained [crossover_shift_low]
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  12/12 starts converged; status = ok
+  best design:
+    G_1   = 0.000141638
+    G_2   = 0.000467856
+    G_f   = 6.87312e-05
+    A_1   = 80
+    A_2   = 80
+    A_f   = 80
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 74.8204
+    GBW_Hz    = 4.22557e+08
+    PM_deg    = 45
+    Power_uW  = 61.0403
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 74.8204
+    GBW_Hz    = 2.09593e+07
+    PM_deg    = 5.6643
+    Power_uW  = 61.0403
+  approximate/exact GBW ratio = 20.16   PM error = +39.34 deg
+    [OK  ] real_poles: The second-order denominator must have real poles before replacing the exact roots by two pole magnitudes.
+           slack ratio = 2
+    [OK  ] pole_separation: The non-dominant pole must be well above the dominant pole for coefficient-ratio pole estimates to be valid.
+           slack ratio = 1.355
+    [OK  ] dominant_pole_below_unity: Unity gain must occur well above the dominant pole so that w_GBW is a valid single-pole coefficient-ratio crossing estimate.
+           slack ratio = 550.8
+    [FAIL] rhp_zero_sign: The numerator zero is treated as a RHP zero; the Miller feed-forward term must dominate the feedback/feed-through zero terms.
+           slack ratio = 0.02694   <- violated by 37x
+    [FAIL] crossover_shift_low: The RHP-zero magnitude boost must not be much smaller than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far below w_GBW.
+           slack ratio = 2.408e-05   <- violated by 41535x
+    [OK  ] crossover_shift_high: The RHP-zero magnitude boost must not be much larger than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far above w_GBW.
+           slack ratio = 1.661e+05
+    [OK  ] high_dc_gain: The amplifier must have high enough DC gain that a unity-gain crossing exists and the GBW concept is meaningful.
+           slack ratio = 55.08
+
+  specs (exact): MISSED -> PM 5.66 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (2 of 7).
+  promoting the worst one, [crossover_shift_low], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[4] GEKKO multi-start solve (12 starts), 1 promoted constraint(s)
+    constraint: w_GBW**2/w_z1**2 + 1 >= 0.5*(w_GBW**2/w_p2**2 + 1)   [crossover_shift_low] enforced at 0.5x
+  12/12 starts converged; status = ok
+  best design:
+    G_1   = 2.94021e-05
+    G_2   = 1e-05
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 80
+    A_f   = 54.0541
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 60
+    GBW_Hz    = 6.42508e+06
+    PM_deg    = 45
+    Power_uW  = 4.44619
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 60
+    GBW_Hz    = 5.09341e+06
+    PM_deg    = 51.7406
+    Power_uW  = 4.44619
+  approximate/exact GBW ratio = 1.261   PM error = -6.74 deg
+    [OK  ] real_poles: The second-order denominator must have real poles before replacing the exact roots by two pole magnitudes.
+           slack ratio = 2
+    [OK  ] pole_separation: The non-dominant pole must be well above the dominant pole for coefficient-ratio pole estimates to be valid.
+           slack ratio = 102.9
+    [OK  ] dominant_pole_below_unity: Unity gain must occur well above the dominant pole so that w_GBW is a valid single-pole coefficient-ratio crossing estimate.
+           slack ratio = 100
+    [FAIL] rhp_zero_sign: The numerator zero is treated as a RHP zero; the Miller feed-forward term must dominate the feedback/feed-through zero terms.
+           slack ratio = 0.8185   <- violated by 1x
+    [OK  ] crossover_shift_low: The RHP-zero magnitude boost must not be much smaller than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far below w_GBW.
+           slack ratio = 1.029
+    [OK  ] crossover_shift_high: The RHP-zero magnitude boost must not be much larger than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far above w_GBW.
+           slack ratio = 3.888
+    [OK  ] high_dc_gain: The amplifier must have high enough DC gain that a unity-gain crossing exists and the GBW concept is meaningful.
+           slack ratio = 10
+
+  specs (exact): MET
+  -> recorded as the best spec-meeting design so far (1 predicate(s) still violated)
+
+[6] Diagnosis
+  cause: predicate violated (1 of 7).
+  promoting the worst one, [rhp_zero_sign], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[4] GEKKO multi-start solve (12 starts), 2 promoted constraint(s)
+    constraint: C_m*G_1 >= 2*(C_m*G_f + C_prs1*G_f)   [rhp_zero_sign] enforced at 1x
+    constraint: w_GBW**2/w_z1**2 + 1 >= 0.5*(w_GBW**2/w_p2**2 + 1)   [crossover_shift_low] enforced at 0.5x
+  11/12 starts converged; status = ok
+  best design:
+    G_1   = 2.94021e-05
+    G_2   = 1e-05
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 65.4811
+    A_f   = 63.5792
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 60
+    GBW_Hz    = 6.42508e+06
+    PM_deg    = 45
+    Power_uW  = 4.44619
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 60
+    GBW_Hz    = 5.09341e+06
+    PM_deg    = 51.7406
+    Power_uW  = 4.44619
+  approximate/exact GBW ratio = 1.261   PM error = -6.74 deg
+    [OK  ] real_poles: The second-order denominator must have real poles before replacing the exact roots by two pole magnitudes.
+           slack ratio = 2
+    [OK  ] pole_separation: The non-dominant pole must be well above the dominant pole for coefficient-ratio pole estimates to be valid.
+           slack ratio = 102.9
+    [OK  ] dominant_pole_below_unity: Unity gain must occur well above the dominant pole so that w_GBW is a valid single-pole coefficient-ratio crossing estimate.
+           slack ratio = 100
+    [FAIL] rhp_zero_sign: The numerator zero is treated as a RHP zero; the Miller feed-forward term must dominate the feedback/feed-through zero terms.
+           slack ratio = 0.8185   <- violated by 1x
+    [OK  ] crossover_shift_low: The RHP-zero magnitude boost must not be much smaller than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far below w_GBW.
+           slack ratio = 1.029
+    [OK  ] crossover_shift_high: The RHP-zero magnitude boost must not be much larger than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far above w_GBW.
+           slack ratio = 3.888
+    [OK  ] high_dc_gain: The amplifier must have high enough DC gain that a unity-gain crossing exists and the GBW concept is meaningful.
+           slack ratio = 10
+
+  specs (exact): MET
+
+[6] Diagnosis
+  cause: 1 predicate(s) violated, all already
+  promoted, but enforced below the margin they ask for.
+  tightening [rhp_zero_sign] to 2x (asks 2x) and re-solving.
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[4] GEKKO multi-start solve (12 starts), 2 promoted constraint(s)
+    constraint: C_m*G_1 >= 2*(C_m*G_f + C_prs1*G_f)   [rhp_zero_sign] enforced at 2x
+    constraint: w_GBW**2/w_z1**2 + 1 >= 0.5*(w_GBW**2/w_p2**2 + 1)   [crossover_shift_low] enforced at 0.5x
+  9/12 starts converged; status = ok
+  best design:
+    G_1   = 3.87475e-05
+    G_2   = 1.17734e-05
+    G_f   = 1e-05
+    A_1   = 40.5865
+    A_2   = 44.9725
+    A_f   = 79.3334
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 60
+    GBW_Hz    = 7.65461e+06
+    PM_deg    = 45
+    Power_uW  = 5.44688
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 60
+    GBW_Hz    = 6.08372e+06
+    PM_deg    = 51.7138
+    Power_uW  = 5.44688
+  approximate/exact GBW ratio = 1.258   PM error = -6.71 deg
+    [OK  ] real_poles: The second-order denominator must have real poles before replacing the exact roots by two pole magnitudes.
+           slack ratio = 2
+    [OK  ] pole_separation: The non-dominant pole must be well above the dominant pole for coefficient-ratio pole estimates to be valid.
+           slack ratio = 103.9
+    [OK  ] dominant_pole_below_unity: Unity gain must occur well above the dominant pole so that w_GBW is a valid single-pole coefficient-ratio crossing estimate.
+           slack ratio = 100
+    [OK  ] rhp_zero_sign: The numerator zero is treated as a RHP zero; the Miller feed-forward term must dominate the feedback/feed-through zero terms.
+           slack ratio = 1
+    [OK  ] crossover_shift_low: The RHP-zero magnitude boost must not be much smaller than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far below w_GBW.
+           slack ratio = 1.038
+    [OK  ] crossover_shift_high: The RHP-zero magnitude boost must not be much larger than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far above w_GBW.
+           slack ratio = 3.852
+    [OK  ] high_dc_gain: The amplifier must have high enough DC gain that a unity-gain crossing exists and the GBW concept is meaningful.
+           slack ratio = 10
+
+  specs (exact): MET
+  -> recorded as the best spec-meeting design so far (0 predicate(s) still violated)
+  submitted formula error at solved design = 0.2588
+
+  All predicates hold and the exact transfer function meets spec.
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a predicate that keeps
+the coefficient-ratio pole estimate above the coefficient-ratio GBW estimate.
+This is an approximation-domain check; the exact pole/unity ratio is
+reported as a separate physical diagnostic.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.002367 at worst
+  (exact |p_2|/f_unity there: 0.04262)
+  predicates retained: 7
+    [real_poles] The second-order denominator must have real poles before replacing the exact roots by two pole magnitudes.  (admits w_p2/w_GBW down to 0.00237; exact 0.0426)
+    [pole_separation] The non-dominant pole must be well above the dominant pole for coefficient-ratio pole estimates to be valid.  (admits w_p2/w_GBW down to 0.00237; exact 0.0426)
+    [dominant_pole_below_unity] Unity gain must occur well above the dominant pole so that w_GBW is a valid single-pole coefficient-ratio crossing estimate.  (admits w_p2/w_GBW down to 0.00237; exact 0.0426)
+    [rhp_zero_sign] The numerator zero is treated as a RHP zero; the Miller feed-forward term must dominate the feedback/feed-through zero terms.  (admits w_p2/w_GBW down to 0.00689; exact 0.0722)
+    [crossover_shift_low] The RHP-zero magnitude boost must not be much smaller than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far below w_GBW.  (admits w_p2/w_GBW down to 0.075; exact 0.0426)
+    [crossover_shift_high] The RHP-zero magnitude boost must not be much larger than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far above w_GBW.  (admits w_p2/w_GBW down to 0.00237; exact 0.0438)
+    [high_dc_gain] The amplifier must have high enough DC gain that a unity-gain crossing exists and the GBW concept is meaningful.  (admits w_p2/w_GBW down to 0.00237; exact 0.0426)
+  all predicates jointly: 77 sampled designs admitted; minimum coefficient ratio 0.08876; separates=False
+  among 14 stable exact-spec admitted designs, minimum physical pole/unity ratio 1.299
+
+  RESULT: NOT PASSED
+  stalled at: converged
+
+==============================================================================
+Best design found
+==============================================================================
+  from iteration 4  (0 predicate(s) still violated there)
+    G_1   = 3.87475e-05
+    G_2   = 1.17734e-05
+    G_f   = 1e-05
+    A_1   = 40.5865
+    A_2   = 44.9725
+    A_f   = 79.3334
+    C_m   = 1e-14
+  exact metrics:
+    Gain_dB   = 60
+    GBW_Hz    = 6.08372e+06
+    PM_deg    = 51.7138
+    Power_uW  = 5.44688
+
+==============================================================================
+Ledger
+==============================================================================
+  [real_poles] The second-order denominator must have real poles before replacing the exact roots by two pole magnitudes.
+      -A_1*A_2*A_f*G_1*(4.0*A_2*A_f + 40000000.0*A_2*G_f + 40000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2) + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 >= 1*(0)
+      proposed@1  never violated
+  [pole_separation] The non-dominant pole must be well above the dominant pole for coefficient-ratio pole estimates to be valid.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 10*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  never violated
+  [dominant_pole_below_unity] Unity gain must occur well above the dominant pole so that w_GBW is a valid single-pole coefficient-ratio crossing estimate.
+      10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1) >= 10*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  never violated
+  [rhp_zero_sign] The numerator zero is treated as a RHP zero; the Miller feed-forward term must dominate the feedback/feed-through zero terms.
+      C_m*G_1 >= 2*(G_f*(C_m + 7.96178343949045e-10*G_2))
+      proposed@1  violated@[1, 2, 3]  PROMOTED@2
+  [crossover_shift_low] The RHP-zero magnitude boost must not be much smaller than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far below w_GBW.
+      (A_1**2*A_2**2*A_f**2*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)**2 + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 >= 0.5*((100000000000000.0*A_1**2*A_2**4*A_f**4*G_1**2*(A_1*G_2 + G_f)**2*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)**2 + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**4)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**4)
+      proposed@1  violated@[1]  PROMOTED@1
+  [crossover_shift_high] The RHP-zero magnitude boost must not be much larger than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far above w_GBW.
+      (100000000000000.0*A_1**2*A_2**4*A_f**4*G_1**2*(A_1*G_2 + G_f)**2*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)**2 + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**4)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**4 >= 0.5*((A_1**2*A_2**2*A_f**2*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)**2 + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)
+      proposed@1  never violated
+  [high_dc_gain] The amplifier must have high enough DC gain that a unity-gain crossing exists and the GBW concept is meaningful.
+      10000000.0*A_2*A_f*(A_1*G_2 + G_f)/(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2) >= 100*(1)
+      proposed@1  never violated
+
+Events:
+  - CONFLICT: proposed 'The RHP-zero magnitude boost must not be much larger than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far above w_GBW.' contradicts retained [crossover_shift_low] 'The RHP-zero magnitude boost must not be much smaller than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far below w_GBW.'. Retained wins; surfacing, not resolving.
+  - promoted [crossover_shift_low] as a constraint at margin 0.5x (asks 0.5x) -- The RHP-zero magnitude boost must not be much smaller than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far below w_GBW.
+  - iter 1: promoted [crossover_shift_low] after it failed at the solution
+  - promoted [rhp_zero_sign] as a constraint at margin 1x (asks 2x) -- The numerator zero is treated as a RHP zero; the Miller feed-forward term must dominate the feedback/feed-through zero terms.
+  - iter 2: promoted [rhp_zero_sign] after it failed at the solution
+  - iter 3: [rhp_zero_sign] still violated while enforced at 1x; tightening to 2x (asks 2x)

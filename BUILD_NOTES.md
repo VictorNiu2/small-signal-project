@@ -1,5 +1,12 @@
 # Approximation-tracking design loop — build notes
 
+> **Current evidence (2026-09-24).** See [LIVE_COHORT.md](LIVE_COHORT.md) for
+> the frozen corrected pipeline, 12 completed live runs, independent ngspice
+> AC cross-check, and verifier stress results. Eighteen further live attempts
+> ended when the API key ran out of credits. The 76% and 7/9 numbers in the
+> chronological notes below are unauditable historical claims, and the earlier
+> 5/10 and 1/10 figures predate the optimizer correction.
+
 > **Pipeline validation update (2026-09-24).** The optimizer now preserves the
 > phase quadrant for `atan2`, scales promoted inequalities, and distinguishes
 > failed numerical searches from proved constant-formula infeasibility. The
@@ -30,7 +37,8 @@
 >
 > | | section |
 > |---|---|
-> | **Current — the result** | [THE RESULT, with its control](#the-result-with-its-control) |
+> | **Current measured subset** | [LIVE_COHORT.md](LIVE_COHORT.md) |
+> | **Historical result and controls** | [THE RESULT, with its control](#the-result-with-its-control) |
 > | **Current — secondary** | [the model already knows the constraint](#secondary-the-model-already-knows-the-constraint-the-loop-rarely-adds-anything) |
 > | **Current — how it behaves** | [design rules](#design-rules-as-implemented), [bugs found](#bugs-found-and-fixed-during-the-build), [feedback localization](#does-the-feedback-localize-the-missing-condition) |
 > | **Current — verification** | [both traps held](#both-traps-held), [corrections to the brief](#findings) |
@@ -76,9 +84,9 @@ LLM's own metric formulas, as White-Op does:
 | replay-fixture runs | 20 | 0% (0/20) | 2.9° |
 | combined | 54 | 48% | 11.2° |
 
-**Report the live number, 76%.** The combined 48% is diluted by replay runs
-dominated by the hand-*patched* fixture, whose validity guard is enforced — a
-best-case set, not a neutral one.
+**Historical interpretation only.** The 76% figure cannot be recalculated
+without the original archive. The combined 48% included replay runs dominated
+by the hand-*patched* fixture, whose validity guard was enforced.
 
 **Zero errors in the safe direction, anywhere.** The approximations are never
 pessimistic. The optimizer maximises FoM *subject to the approximate model*, so
@@ -900,11 +908,11 @@ proposals, or against a second topology.
 
 - **The original 30-run archive is missing.** The historical 76% and 7/9
   false-success figures cannot be recalculated from this checkout.
-- **Discovery and convergence remain separate.** The current neutral-prompt
-  rerun found a verified separating guard after feedback in 5/10 runs and
-  converged in 1/10; no run did both. See [LIVE_RUNS.md](LIVE_RUNS.md).
+- **Discovery and convergence remain separate.** In the completed corrected
+  subset, 5/12 retained a guard, 4/12 converged, and 1/12 did both. The other
+  18 intended runs were credit-interrupted. See [LIVE_COHORT.md](LIVE_COHORT.md).
 - **The other prompt arms have not been rerun under the current gate.** The
-  neutral arm is the only new live batch in this review.
+  neutral arm is the only corrected live batch in this review.
 - **The separation margin is ~2.5×, not large.** If a future proposal lands
   between 0.22 and 0.54 the verdict becomes genuinely ambiguous rather than
   merely seed-sensitive. Worth revisiting if that happens, rather than widening

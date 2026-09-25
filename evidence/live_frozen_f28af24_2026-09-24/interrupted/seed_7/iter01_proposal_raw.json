@@ -1,0 +1,116 @@
+{
+  "reasoning": "Use the usual Miller-compensated two-stage form. The retained coefficient terms are the forward high-gain path terms: numerator dc term proportional to A_1*A_2*A_f*G_1*G_2, numerator s term proportional to -A_1*A_2*A_f*C_m*G_1, denominator dc term proportional to G_1*A_f*G_2, denominator s term proportional to A_1*A_2*A_f*C_m*G_2, and denominator s^2 term proportional to A_1*A_2*A_f*C_m*G_2/omega_t. This gives dc gain approximately A_1*A_2, dominant pole approximately G_1/(A_1*A_2*C_m), second pole approximately omega_t, RHP zero approximately G_2/C_m, and GBW approximately G_1/C_m. The predicates enforce that the discarded coefficient content is small, that the exact coefficient-ratio quantities are consistent with the simplified ones, and that the pole/zero locations make the phase-margin formula meaningful.",
+  "simplified_tf": "A_1*A_2*(1 - s*C_m/G_2)/(1 + s*A_1*A_2*C_m/G_1 + s**2*A_1*A_2*C_m/(G_1*omega_t))",
+  "metrics": {
+    "Gain_dB": "20*log10(abs(A_1*A_2))",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "90 - atan(G_1/(C_m*omega_t))*180/pi - atan(G_1/G_2)*180/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "a1_miller_term_dominates",
+      "text": "The numerator s coefficient is dominated by the Miller feedforward term proportional to C_m*G_1; feedback-conductance and second-stage input-capacitance corrections are negligible.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 10,
+      "origin": "replace numerator zero by RHP zero at G_2/C_m"
+    },
+    {
+      "id": "a0_forward_gain_dominates",
+      "text": "The numerator dc coefficient is dominated by A_1*G_2 rather than direct feedback conductance G_f.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "replace numerator dc gain path by A_1*A_2*A_f*G_1*G_2 term"
+    },
+    {
+      "id": "b0_output_path_dominates",
+      "text": "The denominator dc coefficient is dominated by the output-load/output-transconductance path proportional to A_f*G_2; load conductance and feedback conductance dc terms are negligible.",
+      "lhs": "10000000*G_1*A_f*G_2",
+      "rhs": "b_0 - 10000000*G_1*A_f*G_2",
+      "margin": 10,
+      "origin": "replace b_0 by 10000000*G_1*A_f*G_2"
+    },
+    {
+      "id": "b1_miller_cap_term_dominates",
+      "text": "The denominator s coefficient is dominated by the Miller term proportional to A_1*A_2*A_f*C_m*G_2.",
+      "lhs": "10000000*A_1*A_2*A_f*C_m*G_2",
+      "rhs": "b_1 - 10000000*A_1*A_2*A_f*C_m*G_2",
+      "margin": 10,
+      "origin": "replace b_1 by 10000000*A_1*A_2*A_f*C_m*G_2"
+    },
+    {
+      "id": "b2_prs1_term_dominates",
+      "text": "The denominator s^2 coefficient is dominated by the second-stage input-capacitance pole term proportional to C_m*G_2/omega_t; load-capacitance and feedthrough terms are negligible.",
+      "lhs": "(10000000/omega_t)*A_1*A_2*A_f*C_m*G_2",
+      "rhs": "b_2 - (10000000/omega_t)*A_1*A_2*A_f*C_m*G_2",
+      "margin": 10,
+      "origin": "replace b_2 by 10000000*A_1*A_2*A_f*C_m*G_2/omega_t"
+    },
+    {
+      "id": "gbw_ratio_matches_gm_over_cm_low",
+      "text": "The exact coefficient-ratio GBW estimate is close to the simplified G_1/C_m estimate, lower-side check.",
+      "lhs": "G_1/C_m",
+      "rhs": "w_GBW",
+      "margin": 0.8,
+      "origin": "use GBW_Hz = G_1/(2*pi*C_m)"
+    },
+    {
+      "id": "gbw_ratio_matches_gm_over_cm_high",
+      "text": "The exact coefficient-ratio GBW estimate is close to the simplified G_1/C_m estimate, upper-side check.",
+      "lhs": "w_GBW",
+      "rhs": "G_1/C_m",
+      "margin": 0.8,
+      "origin": "use GBW_Hz = G_1/(2*pi*C_m)"
+    },
+    {
+      "id": "poles_are_real",
+      "text": "The two-pole denominator has real poles, so the dominant/non-dominant pole interpretation is meaningful.",
+      "lhs": "discriminant",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "use separated real-pole phase-margin estimate"
+    },
+    {
+      "id": "dominant_pole_below_gbw",
+      "text": "The dominant pole is well below unity gain, so the first pole contributes approximately 90 degrees of lag at crossover.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "use PM_deg formula with 90 degree dominant-pole baseline"
+    },
+    {
+      "id": "second_pole_not_too_low",
+      "text": "The non-dominant pole is above the GBW estimate enough that the arctangent correction is valid and crossover is not badly shifted.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 2,
+      "origin": "use PM_deg correction -atan(GBW/w_p2)"
+    },
+    {
+      "id": "zero_location_matches_g2_over_cm_low",
+      "text": "The exact zero estimate magnitude is close to the simplified RHP-zero magnitude G_2/C_m, lower-side check.",
+      "lhs": "G_2/C_m",
+      "rhs": "abs(w_z1)",
+      "margin": 0.8,
+      "origin": "use PM_deg correction -atan(G_1/G_2)"
+    },
+    {
+      "id": "zero_location_matches_g2_over_cm_high",
+      "text": "The exact zero estimate magnitude is close to the simplified RHP-zero magnitude G_2/C_m, upper-side check.",
+      "lhs": "abs(w_z1)",
+      "rhs": "G_2/C_m",
+      "margin": 0.8,
+      "origin": "use PM_deg correction -atan(G_1/G_2)"
+    },
+    {
+      "id": "zero_is_rhp",
+      "text": "The retained numerator s term has the RHP-zero sign, so the zero reduces phase margin.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 1,
+      "origin": "use negative zero phase contribution in PM_deg"
+    }
+  ]
+}

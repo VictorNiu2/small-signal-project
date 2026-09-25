@@ -1,0 +1,82 @@
+{
+  "topology": "MZC",
+  "proposer": "openai[neutral]",
+  "prompt_variant": "neutral",
+  "seed": 4,
+  "outcome": "solver_failed",
+  "iterations": 5,
+  "acceptance": {
+    "passed": true,
+    "criterion": "sampled coefficient-ratio separation (model diagnostic)",
+    "separating_predicates": [
+      "unity_below_p2"
+    ],
+    "joint_separates": false,
+    "joint_predicate_ids": [],
+    "joint_admitted": 16,
+    "joint_min_coefficient_ratio": NaN,
+    "joint_exact_spec_count": 0,
+    "joint_min_physical_ratio_at_exact_spec": NaN,
+    "physical_min_ratios": {
+      "real_denominator_poles": 0.034190497403800896,
+      "separated_pole_estimates": 0.034190497403800896,
+      "high_dc_gain_for_unity_crossing": 0.034190497403800896,
+      "unity_below_p2": 0.11138647817638786,
+      "rhp_zero_high": 0.07155244466572466
+    },
+    "outcome": "solver_failed",
+    "stalled_because": "solver failed to converge",
+    "prompt_variant": "neutral",
+    "n_proposals": 3,
+    "discovery": {
+      "proposal_index": 3,
+      "iteration": 3,
+      "predicate_ids": [
+        "unity_below_p2"
+      ],
+      "joint_separates": false,
+      "before_any_feedback": false
+    },
+    "credit": "loop_feedback"
+  },
+  "params": {
+    "G_1": 2.9827639127e-05,
+    "G_2": 1.0000000304e-05,
+    "G_f": 1.0277932024e-05,
+    "A_1": 40.0,
+    "A_2": 80.0,
+    "A_f": 80.0,
+    "C_m": 1e-14
+  },
+  "exact_metrics": {
+    "Gain_dB": 61.29441013701314,
+    "GBW_Hz": 5116210.216506309,
+    "PM_deg": 52.010789694953274,
+    "Power_uW": 4.50950143095
+  },
+  "approx_metrics": {
+    "Gain_dB": 61.294410137,
+    "GBW_Hz": 6431618.1525,
+    "PM_deg": 45.382461308,
+    "Power_uW": 4.509501431
+  },
+  "best_design": {
+    "params": {
+      "G_1": 2.9827639127e-05,
+      "G_2": 1.0000000304e-05,
+      "G_f": 1.0277932024e-05,
+      "A_1": 40.0,
+      "A_2": 80.0,
+      "A_f": 80.0,
+      "C_m": 1e-14
+    },
+    "exact_metrics": {
+      "Gain_dB": 61.29441013701314,
+      "GBW_Hz": 5116210.216506309,
+      "PM_deg": 52.010789694953274,
+      "Power_uW": 4.50950143095
+    },
+    "iteration": 4,
+    "predicates_violated_there": 1
+  }
+}

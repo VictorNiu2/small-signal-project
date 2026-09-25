@@ -1,0 +1,84 @@
+{
+  "reasoning": "Use the exact DC gain, keep the Miller RHP zero but approximate its location by G_2/C_m, and replace the exact quadratic denominator roots by the coefficient-ratio pole estimates w_p1 and w_p2. The numerator simplification is valid when the forward second-stage transconductance path dominates the feed-forward term in a_0 and the C_m*G_1 term dominates the G_f-related terms in a_1. The denominator simplification is valid when the two poles are well separated, so the product form using w_p1=b_0/b_1 and w_p2=b_1/b_2 does not materially perturb the s coefficient. GBW is reported as the coefficient-ratio estimate w_GBW/(2*pi), not as the further approximation G_1/C_m.",
+  "simplified_tf": "DC_gain*(1 - s*C_m/G_2)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log10(Abs(DC_gain))",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 - (180/pi)*(atan(w_GBW/w_p1) + atan(w_GBW/w_p2) + atan(w_GBW/(G_2/C_m)))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "num_a0_forward_path",
+      "text": "In the numerator constant term, the A_1*G_2 forward-gain path dominates the direct G_f term, allowing the zero location to be simplified.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "drop G_f relative to A_1*G_2 in the numerator zero estimate"
+    },
+    {
+      "id": "num_a1_miller_term",
+      "text": "In the numerator s term, the Miller transconductance term C_m*G_1 dominates the G_f-related terms.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 10,
+      "origin": "drop G_f-related terms in the numerator s coefficient and obtain a RHP zero near G_2/C_m"
+    },
+    {
+      "id": "zero_est_low",
+      "text": "The exact coefficient-ratio zero magnitude is not much smaller than the simplified RHP-zero estimate G_2/C_m.",
+      "lhs": "-w_z1",
+      "rhs": "G_2/C_m",
+      "margin": 0.8,
+      "origin": "use G_2/C_m for the RHP-zero frequency"
+    },
+    {
+      "id": "zero_est_high",
+      "text": "The simplified RHP-zero estimate G_2/C_m is not much smaller than the exact coefficient-ratio zero magnitude.",
+      "lhs": "G_2/C_m",
+      "rhs": "-w_z1",
+      "margin": 0.8,
+      "origin": "use G_2/C_m for the RHP-zero frequency"
+    },
+    {
+      "id": "pole_separation",
+      "text": "The denominator poles are well separated and real to engineering accuracy, so coefficient-ratio pole estimates may replace the exact quadratic roots.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "replace exact denominator roots by w_p1 and w_p2"
+    },
+    {
+      "id": "den_product_error",
+      "text": "The extra s-coefficient introduced by writing the denominator as (1+s/w_p1)*(1+s/w_p2) is negligible.",
+      "lhs": "b_1**2",
+      "rhs": "b_0*b_2",
+      "margin": 50,
+      "origin": "use product-form denominator with coefficient-ratio poles"
+    },
+    {
+      "id": "dominant_crossing",
+      "text": "The estimated unity-gain frequency is well above the dominant pole, so the dominant-pole asymptote gives a meaningful GBW estimate.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "use w_GBW=a_0/b_1 as the unity-gain frequency estimate"
+    },
+    {
+      "id": "p2_not_below_crossing",
+      "text": "The second pole is not below the estimated unity-gain frequency; otherwise the true crossing is pulled down strongly.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 1,
+      "origin": "use w_GBW in GBW and PM formulas"
+    },
+    {
+      "id": "zero_not_below_crossing",
+      "text": "The RHP zero is not below the estimated unity-gain frequency; otherwise both the true crossing and phase margin estimate become unreliable.",
+      "lhs": "G_2/C_m",
+      "rhs": "w_GBW",
+      "margin": 1,
+      "origin": "use G_2/C_m RHP-zero correction in the PM formula"
+    }
+  ]
+}

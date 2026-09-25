@@ -22,10 +22,20 @@ def _git(*args: str) -> str:
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
+def _record_status(path: Path) -> str | None:
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    if "no credits remaining" in data.get("acceptance", {}).get("stalled_because", ""):
+        return "credit_interrupted"
+    return "recorded"
+
+
 def run_one(seed: int, folder: Path) -> dict:
     path = folder / f"seed_{seed}"
-    if (path / "acceptance.json").exists():
-        return {"seed": seed, "status": "already_recorded"}
+    existing = _record_status(path / "acceptance.json")
+    if existing is not None:
+        return {"seed": seed, "status": "already_" + existing}
     path.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, str(ROOT / "run_loop.py"), "--proposer", "openai",
            "--prompt", "neutral", "--seed", str(seed), "--max-iterations", "5",
@@ -36,8 +46,8 @@ def run_one(seed: int, folder: Path) -> dict:
                                        timeout=1800)
     except subprocess.TimeoutExpired:
         return {"seed": seed, "status": "timed_out_without_record"}
-    return {"seed": seed, "status": "recorded" if (path / "acceptance.json").exists()
-            else "failed_without_record", "returncode": completed.returncode}
+    return {"seed": seed, "status": (_record_status(path / "acceptance.json")
+            or "failed_without_record"), "returncode": completed.returncode}
 
 
 def main() -> None:

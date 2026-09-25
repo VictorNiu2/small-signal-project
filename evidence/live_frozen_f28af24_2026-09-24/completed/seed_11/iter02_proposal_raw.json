@@ -1,0 +1,36 @@
+{
+  "reasoning": "The previous approximation over-pruned individual coefficient terms and then required many residual-domination predicates, which made the valid region very small. Here the coefficient algebra is left intact through the named exact ratios. The simplified transfer function is the normalized two-pole/one-zero macromodel using DC_gain, w_p1, w_p2, and w_z1. I do not drop the zero or the second-pole term; instead their magnitude and phase effects are retained. The GBW formula is the positive unity-gain solution of this macromodel, and PM is evaluated at that crossing using the second-order denominator phase via atan2, so no separate zero-above-crossing or non-dominant-pole-above-crossing assumption is required.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/(1 + s/w_p1 + s**2/(w_p1*w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 - 2/(w_p1*w_p2) - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 - 2/(w_p1*w_p2) - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan(sqrt((-(1/w_p1**2 - 2/(w_p1*w_p2) - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 - 2/(w_p1*w_p2) - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_z1) - atan2(sqrt((-(1/w_p1**2 - 2/(w_p1*w_p2) - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 - 2/(w_p1*w_p2) - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p1, 1 - ((-(1/w_p1**2 - 2/(w_p1*w_p2) - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 - 2/(w_p1*w_p2) - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(w_p1*w_p2)))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "high_dc_gain",
+      "text": "The amplifier has a meaningful unity-gain crossing well above its low-frequency closed-loop magnitude floor.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 10,
+      "origin": "using a unity-gain bandwidth and phase-margin description"
+    },
+    {
+      "id": "pole_ordering",
+      "text": "The coefficient-ratio pole estimates are ordered so w_p1 is the dominant pole estimate and w_p2 is the higher-frequency pole estimate.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 1,
+      "origin": "interpreting the normalized denominator as a dominant-pole plus second-pole macromodel"
+    },
+    {
+      "id": "unity_root_real",
+      "text": "The closed-form unity-gain equation of the retained two-pole/one-zero macromodel has a real solution.",
+      "lhs": "(1/w_p1**2 - 2/(w_p1*w_p2) - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "using the positive quadratic root for GBW_Hz"
+    }
+  ]
+}

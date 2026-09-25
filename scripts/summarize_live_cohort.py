@@ -26,9 +26,13 @@ def main() -> None:
     args = ap.parse_args()
     folder = args.directory
     records = []
+    credit_interrupted = []
     for path in sorted(folder.glob("seed_*/acceptance.json"),
                        key=lambda p: int(p.parent.name.split("_")[-1])):
         data = json.loads(path.read_text())
+        if "no credits remaining" in data.get("acceptance", {}).get("stalled_because", ""):
+            credit_interrupted.append(data["seed"])
+            continue
         records.append(data)
     if args.expect and len(records) != args.expect:
         ap.error(f"expected {args.expect} completed records, found {len(records)}")
@@ -57,6 +61,7 @@ def main() -> None:
     counts["converged_and_guard"]["wilson_95"] = wilson(
         counts["converged_and_guard"]["count"], len(rows))
     print(json.dumps({"directory": str(folder), "runs": len(rows),
+                      "credit_interrupted_seeds": credit_interrupted,
                       "counts": counts, "rows": rows}, indent=2))
 
 

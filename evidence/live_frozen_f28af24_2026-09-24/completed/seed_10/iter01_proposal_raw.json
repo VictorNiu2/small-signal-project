@@ -1,0 +1,116 @@
+{
+  "reasoning": "Use a Miller-compensated two-pole/RHP-zero model. Keep the exact DC_gain rather than approximating low-frequency gain, but replace the coefficient-ratio frequency estimates by the usual closed-form Miller limits: w_u ~= G_1/C_m, w_p1 ~= (G_1/C_m)/Abs(DC_gain), w_p2 ~= G_2/C_L, and w_z ~= G_2/C_m. The numerator zero is retained because the Miller feed-forward zero can materially affect phase margin; only its location is simplified. Pole phases are computed from the separated-pole approximation, so real, well-separated poles and a reliable unity-frequency estimate are required.",
+  "simplified_tf": "DC_gain*(1 - s*C_m/G_2)/(1 + s*C_m*Abs(DC_gain)/G_1 + s**2*C_m*Abs(DC_gain)*1.0e-11/(G_1*G_2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "(G_1/C_m)/(2*pi)",
+    "PM_deg": "(180/pi)*(pi - atan(Abs(DC_gain)) - atan(1.0e-11*G_1/(C_m*G_2)) - atan(G_1/G_2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1.0e6"
+  },
+  "predicates": [
+    {
+      "id": "a0_main_path",
+      "text": "The main forward transconductance term in the numerator DC coefficient dominates the feedback-conductance feedthrough term.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "licenses using the main Miller forward path for GBW and zero-location simplifications"
+    },
+    {
+      "id": "a1_miller_slope",
+      "text": "The Miller numerator slope term from G_1 dominates feedback and second-stage-input-capacitance feedthrough terms.",
+      "lhs": "C_m*G_1",
+      "rhs": "Abs(C_m*G_f + C_prs1*G_f)",
+      "margin": 10,
+      "origin": "licenses the RHP zero approximation w_z ~= G_2/C_m"
+    },
+    {
+      "id": "rhp_zero_sign",
+      "text": "The numerator s coefficient has the sign corresponding to a right-half-plane zero.",
+      "lhs": "-a_1",
+      "rhs": "a_0*C_m/G_2",
+      "margin": 0.5,
+      "origin": "licenses subtractive numerator factor 1 - s*C_m/G_2 and RHP-zero phase lag in PM"
+    },
+    {
+      "id": "zero_location_fit",
+      "text": "The simplified zero frequency G_2/C_m is close to the exact coefficient-ratio zero estimate.",
+      "lhs": "G_2/C_m",
+      "rhs": "Abs(w_z1 - G_2/C_m)",
+      "margin": 20,
+      "origin": "licenses replacing w_z1 by G_2/C_m"
+    },
+    {
+      "id": "gbw_location_fit",
+      "text": "The simplified unity-gain frequency estimate G_1/C_m is close to the exact coefficient-ratio estimate w_GBW.",
+      "lhs": "G_1/C_m",
+      "rhs": "Abs(w_GBW - G_1/C_m)",
+      "margin": 20,
+      "origin": "licenses replacing w_GBW by G_1/C_m in GBW and PM"
+    },
+    {
+      "id": "p2_cap_dominance",
+      "text": "The C_m*C_L product dominates products involving the second-stage input capacitance.",
+      "lhs": "C_m*1.0e-11",
+      "rhs": "(C_m + 1.0e-11)*C_prs1",
+      "margin": 10,
+      "origin": "licenses dropping second-stage-input parasitic capacitance contributions in the nondominant pole"
+    },
+    {
+      "id": "p2_location_fit",
+      "text": "The simplified nondominant pole G_2/C_L is close to the exact coefficient-ratio pole estimate.",
+      "lhs": "G_2/1.0e-11",
+      "rhs": "Abs(w_p2 - G_2/1.0e-11)",
+      "margin": 20,
+      "origin": "licenses replacing w_p2 by G_2/1.0e-11"
+    },
+    {
+      "id": "p1_location_fit",
+      "text": "The dominant pole is set by the gain-bandwidth product divided by the DC gain.",
+      "lhs": "G_1/(C_m*Abs(DC_gain))",
+      "rhs": "Abs(w_p1 - G_1/(C_m*Abs(DC_gain)))",
+      "margin": 20,
+      "origin": "licenses replacing w_p1 by (G_1/C_m)/Abs(DC_gain)"
+    },
+    {
+      "id": "real_poles",
+      "text": "The quadratic denominator has real poles.",
+      "lhs": "discriminant",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "licenses interpreting w_p1 and w_p2 as real pole magnitudes"
+    },
+    {
+      "id": "separated_poles",
+      "text": "The nondominant pole is well above the dominant pole.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "licenses coefficient-ratio pole estimates and separated-pole phase formula"
+    },
+    {
+      "id": "unity_above_dominant",
+      "text": "The unity-gain frequency estimate is well above the dominant pole.",
+      "lhs": "G_1/C_m",
+      "rhs": "G_1/(C_m*Abs(DC_gain))",
+      "margin": 10,
+      "origin": "licenses the gain-bandwidth interpretation and dominant-pole phase approximation"
+    },
+    {
+      "id": "unity_below_p2",
+      "text": "The nondominant pole is not below the estimated unity-gain frequency.",
+      "lhs": "G_2/1.0e-11",
+      "rhs": "G_1/C_m",
+      "margin": 2,
+      "origin": "keeps unity-crossing error from the second pole bounded in the PM estimate"
+    },
+    {
+      "id": "unity_below_zero",
+      "text": "The RHP zero is not below the estimated unity-gain frequency.",
+      "lhs": "G_2/C_m",
+      "rhs": "G_1/C_m",
+      "margin": 2,
+      "origin": "keeps unity-crossing error from the RHP zero bounded in the PM estimate"
+    }
+  ]
+}

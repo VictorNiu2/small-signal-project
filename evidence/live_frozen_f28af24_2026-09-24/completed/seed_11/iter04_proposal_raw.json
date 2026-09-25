@@ -1,0 +1,52 @@
+{
+  "reasoning": "Previous feedback shows that the regions with small C_m/C_prs1 or comparable A_1*G_2 and G_f are not safely covered by the usual Miller-only drops. Therefore I do not drop any coefficient-level term inside a_0, a_1, b_0, b_1, or b_2. The transfer function is kept in canonical second-order/one-zero form using the exact named coefficients. The closed-form GBW and PM are computed from the unity-gain solution of this retained 2nd-order/1-zero model, rather than using w_GBW or G_1/C_m.",
+  "simplified_tf": "(a_0 + a_1*s)/(b_0 + b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + 180/pi*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "dc_gain_target_regime",
+      "text": "Open-loop DC gain is large enough that a unity-gain crossing and phase-margin metric are meaningful in the intended specification regime.",
+      "lhs": "Abs(DC_gain)",
+      "rhs": "1",
+      "margin": 1000,
+      "origin": "licenses using the unity-gain PM and GBW metrics in the high-gain op-amp regime"
+    },
+    {
+      "id": "unity_root_real",
+      "text": "The closed-form unity-gain quadratic in w**2 has a real solution.",
+      "lhs": "(b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "licenses the closed-form GBW_Hz and PM_deg unity-crossing formulas"
+    },
+    {
+      "id": "unity_root_positive",
+      "text": "The selected unity-gain root gives positive w**2.",
+      "lhs": "-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2))",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "licenses taking the square root in GBW_Hz and evaluating PM at that frequency"
+    },
+    {
+      "id": "second_order_active",
+      "text": "The second-order denominator term is retained and nonzero; no reduction to first order is being made.",
+      "lhs": "Abs(b_2)",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "licenses retaining the full second-order denominator in the simplified transfer function"
+    },
+    {
+      "id": "zero_retained",
+      "text": "The numerator zero is retained explicitly, so no Miller-zero or feed-forward-zero drop is assumed.",
+      "lhs": "Abs(a_1)",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "licenses the one-zero numerator used for PM rather than a zero-free numerator"
+    }
+  ]
+}

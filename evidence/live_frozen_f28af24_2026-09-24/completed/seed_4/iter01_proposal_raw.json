@@ -1,0 +1,76 @@
+{
+  "reasoning": "Use the standard Miller-compensated two-pole form while retaining the exact low-frequency gain as DC_gain. The numerator zero is approximated as the RHP Miller zero at G_2/C_m. The unity-gain estimate is reduced from w_GBW to G_1/C_m. The dominant pole is then inferred from gain-bandwidth as (G_1/C_m)/DC_gain, and the nondominant pole is approximated by omega_t. These approximations are only valid when the exact coefficient-ratio quantities are close to the simplified quantities, the pole estimates are well separated and real, and the unity crossing is sufficiently below the nondominant pole and RHP zero.",
+  "simplified_tf": "DC_gain*(1 - s*C_m/G_2)/(1 + s*DC_gain*C_m/G_1 + s**2*DC_gain*C_m/(G_1*omega_t))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "180 - 180/pi*(atan(G_1/G_2) + atan(DC_gain) + atan(G_1/(C_m*omega_t)))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "real_separated_poles",
+      "text": "The denominator pole estimates w_p1 and w_p2 are meaningful only if the second-order denominator has real, well-separated poles.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "replace exact denominator roots by coefficient-ratio estimates w_p1 and w_p2"
+    },
+    {
+      "id": "high_dc_gain",
+      "text": "The unity-gain crossing must lie well above the dominant pole so that the gain-bandwidth estimate represents the crossing region.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "use dominant-pole gain-bandwidth behavior"
+    },
+    {
+      "id": "gbw_to_gm1_over_cm",
+      "text": "The exact coefficient-ratio GBW estimate must be close to G_1/C_m.",
+      "lhs": "(G_1/C_m)**2",
+      "rhs": "(w_GBW - G_1/C_m)**2",
+      "margin": 100,
+      "origin": "replace w_GBW by G_1/C_m in GBW and phase formulas"
+    },
+    {
+      "id": "rhp_zero_to_gm2_over_cm",
+      "text": "The exact numerator zero must be close to the RHP Miller zero at G_2/C_m.",
+      "lhs": "(G_2/C_m)**2",
+      "rhs": "(w_z1 + G_2/C_m)**2",
+      "margin": 100,
+      "origin": "replace exact numerator zero by 1 - s*C_m/G_2"
+    },
+    {
+      "id": "zero_sign_rhp",
+      "text": "The feedforward-related terms in the numerator s coefficient must be small enough that the Miller zero remains RHP.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 10,
+      "origin": "use RHP-zero numerator sign 1 - s*C_m/G_2"
+    },
+    {
+      "id": "p2_to_omegat",
+      "text": "The nondominant pole estimate must be close to omega_t.",
+      "lhs": "omega_t**2",
+      "rhs": "(w_p2 - omega_t)**2",
+      "margin": 100,
+      "origin": "replace w_p2 by omega_t in the simplified denominator and PM formula"
+    },
+    {
+      "id": "unity_below_zero",
+      "text": "The unity-gain frequency should be below the RHP zero so the GBW estimate is not strongly shifted in magnitude.",
+      "lhs": "G_2/C_m",
+      "rhs": "G_1/C_m",
+      "margin": 3,
+      "origin": "use G_1/C_m as the unity-gain frequency while accounting for zero phase perturbatively"
+    },
+    {
+      "id": "unity_below_p2",
+      "text": "The unity-gain frequency should be below the nondominant pole so the GBW estimate is not strongly shifted in magnitude.",
+      "lhs": "omega_t",
+      "rhs": "G_1/C_m",
+      "margin": 3,
+      "origin": "use G_1/C_m as the unity-gain frequency while accounting for second-pole phase perturbatively"
+    }
+  ]
+}

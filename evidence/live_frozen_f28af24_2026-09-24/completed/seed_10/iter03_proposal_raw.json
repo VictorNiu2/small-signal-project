@@ -1,0 +1,36 @@
+{
+  "reasoning": "Use the exact named coefficient ratios rather than expanded algebra. The retained high-gain predicate already makes the dominant-pole unity-crossing estimate meaningful. I drop the numerator zero only when its contribution at the coefficient-ratio unity scale is small. I keep a two-pole denominator, but use coefficient-ratio pole estimates, licensed by pole separation. I also tighten the nondominant-pole location so the true unity crossing is close to w_GBW and the PM formula remains well conditioned.",
+  "simplified_tf": "DC_gain/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180*(pi - atan(w_GBW/w_p1) - atan(w_GBW/w_p2))/pi",
+    "Power_uW": "90000.0*(G_1 + G_2 + G_f)"
+  },
+  "predicates": [
+    {
+      "id": "zero_far_above_unity",
+      "text": "The numerator zero contributes negligible magnitude and phase at the unity-gain scale, so the a_1*s numerator term may be dropped.",
+      "lhs": "a_0**2",
+      "rhs": "a_1**2*w_GBW**2",
+      "margin": 100,
+      "origin": "drop numerator zero: a_0 + a_1*s -> a_0"
+    },
+    {
+      "id": "coefficient_ratio_poles_separated",
+      "text": "The two denominator poles are well separated, so the coefficient-ratio estimates w_p1 and w_p2 can be used as first-order pole factors.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "replace exact quadratic denominator by (1 + s/w_p1)*(1 + s/w_p2)"
+    },
+    {
+      "id": "unity_below_nondominant_pole",
+      "text": "The nondominant pole is sufficiently above the coefficient-ratio unity scale that w_GBW is a good estimate of the true unity-gain crossing.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 3,
+      "origin": "use GBW_Hz = w_GBW/(2*pi) and evaluate PM at w_GBW"
+    }
+  ]
+}

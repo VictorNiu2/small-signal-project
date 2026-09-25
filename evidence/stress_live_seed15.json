@@ -1,0 +1,85 @@
+{
+  "proposal": "evidence/live_frozen_f28af24_2026-09-24/completed/seed_15/iter01_proposal_raw.json",
+  "tolerance": 0.34,
+  "holdouts": [
+    {
+      "seed": 271828,
+      "passed": true,
+      "n_points": 314,
+      "n_formula_selectable": 178,
+      "max_response_error": 0.007108430863224079,
+      "max_formula_error": 0.2112586534516461,
+      "worst_point": {
+        "C_L": 1e-11,
+        "R_L": 10000000.0,
+        "omega_t": 1256000000.0,
+        "A_1": 49.763633312898236,
+        "A_2": 75.52024959628372,
+        "A_f": 53.906346476423664,
+        "C_m": 1.2140897097960112e-13,
+        "G_1": 0.0008574038218193615,
+        "G_2": 1.1372574892561113e-05,
+        "G_f": 0.0005243589804179604
+      }
+    },
+    {
+      "seed": 271829,
+      "passed": true,
+      "n_points": 314,
+      "n_formula_selectable": 197,
+      "max_response_error": 0.008587446570385767,
+      "max_formula_error": 0.19485381270788696,
+      "worst_point": {
+        "C_L": 1e-11,
+        "R_L": 10000000.0,
+        "omega_t": 1256000000.0,
+        "A_1": 40.924780827468346,
+        "A_2": 73.79352360857489,
+        "A_f": 42.60503386206317,
+        "C_m": 8.246241051740082e-14,
+        "G_1": 0.00036073105247071493,
+        "G_2": 1.1040075928639272e-05,
+        "G_f": 0.0003655741267426518
+      }
+    },
+    {
+      "seed": 271830,
+      "passed": true,
+      "n_points": 314,
+      "n_formula_selectable": 188,
+      "max_response_error": 0.005989406566236022,
+      "max_formula_error": 0.21302793633673509,
+      "worst_point": {
+        "C_L": 1e-11,
+        "R_L": 10000000.0,
+        "omega_t": 1256000000.0,
+        "A_1": 44.75538137944749,
+        "A_2": 51.48208360347572,
+        "A_f": 49.131488839147806,
+        "C_m": 1.575750026953233e-14,
+        "G_1": 0.00042639525483383436,
+        "G_2": 1.7760810728995537e-05,
+        "G_f": 0.0009410030819371323
+      }
+    }
+  ],
+  "targeted": {
+    "perturbations": 2000,
+    "admitted": 379,
+    "max_response_error_all_frequencies": 0.0010480773889397046,
+    "formula_selected": 158,
+    "false_success": 0,
+    "false_negative": 0,
+    "grid_decision_disagreements": 0,
+    "false_success_examples": [],
+    "worst_point": {
+      "A_1": 40.0,
+      "A_2": 49.135137675562525,
+      "A_f": 51.242473966064566,
+      "C_m": 1e-14,
+      "G_1": 3.5176661293476904e-05,
+      "G_2": 1e-05,
+      "G_f": 1.1469955669068447e-05
+    }
+  }
+}

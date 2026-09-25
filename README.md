@@ -11,12 +11,12 @@ Scope: MZC topology, behavioral level, inner loop only. Built on
 
 ## Reproducibility status
 
-The live-run figures below are a **historical snapshot** from
-[`examples/results_example.md`](examples/results_example.md). The original
-30-run archive (12 live runs, 18 replay runs) is not in this repository and is
-not currently available. The selected logs under `examples/` are illustrative;
-they do not reconstruct the full sample or its run-level metadata. The 76% and
-7/9 rates therefore cannot currently be recalculated from raw records.
+The current live figures come from the tracked
+[frozen cohort](evidence/live_frozen_f28af24_2026-09-24/manifest.json). Its
+12 completed runs can be re-scored from this checkout; 18 additional attempts
+were interrupted by exhausted API credits. The older 30-run archive (12 live
+runs, 18 replay runs) is unavailable. Its 76% and 7/9 claims cannot be
+recalculated from the selected examples.
 
 If the original archive is recovered, put each `run_log.txt` beside its
 `acceptance.json` in a separate subdirectory of `runs/`, or pass its location
@@ -33,31 +33,43 @@ for secrets before committing them. The other controls and the test suite
 can run from this checkout; `demo_mzc.py` uses the published iteration
 parameters already vendored in `src/wotrack/mzc_whiteop.py`.
 
-The [ten-run live rerun](LIVE_RUNS.md) used the previous optimizer translation:
+The [earlier ten-run live rerun](LIVE_RUNS.md) used the previous optimizer translation:
 5/10 neutral-prompt runs produced a verified coefficient-ratio guard after
 feedback, 1/10 converged to an exact-spec design, and none did both. The
 optimizer's old `atan2` translation lost the phase quadrant for some accepted
-proposals, so these rates must be rerun before they are used as accuracy
-estimates. They are distinct from the historical false-success rate below.
+proposals, so those rates are a debugging snapshot. They are distinct from the
+corrected cohort below.
 
 ---
 
-## Headline result
+## Current live evidence
 
-Specs are judged against the engine-derived **exact** transfer function. Asking
-what would happen without that check — scoring each design by the LLM's own
-metric formulas, the way White-Op does:
+The [frozen live cohort](LIVE_COHORT.md) used commit `f28af24`, a neutral
+prompt, `gpt-5.5`, five iterations, 12 solver starts, and 200 verification
+points per run. **12 of 30 attempted runs completed.** The other 18 received
+an API `no credits remaining` response and are excluded from rates. The
+completed sample is too small, and credit censoring too uneven, to establish a
+30-run accuracy estimate.
 
-| | points | false-success | PM error, median |
-|---|---|---|---|
-| **live gpt-5.5 runs** | 34 | **76%** | 19.7° |
-| replay fixtures | 20 | 0% | 2.9° |
+| Outcome among 12 completed runs | Count | Wilson 95% interval |
+|---|---:|---:|
+| Converged with exact specs and predicates satisfied | 4/12 | 14–61% |
+| Found an exact-spec design at any iteration | 9/12 | 47–91% |
+| Verified coefficient-ratio guard retained | 5/12 | 19–68% |
+| Both converged and retained a guard | 1/12 | 1–35% |
 
-**Zero errors in the safe direction.** The optimizer maximises FoM *subject to
-the approximate model*, so it actively seeks where that model is most wrong. One
-design claims `PM = 45.0°` — exactly the spec floor — against an actual 23.7°.
+The proposer's formulas declared a design good in nine completed runs. At the
+first such design per run, the exact behavioral transfer function disagreed in
+**6/9** (Wilson 95% interval 35–88%). Across all 24 correlated solved points,
+the disagreement was 6/24. These are measurements of the completed subset, not
+rates for the intended 30-run cohort. [Run-level records and the failure
+manifest](evidence/live_frozen_f28af24_2026-09-24/manifest.json) are tracked.
 
-### The control: this is not about LLMs
+The previously quoted **76%** over 34 points and **7/9** per run are historical
+claims from the unavailable original archive. They cannot be independently
+recalculated and are no longer presented as current results.
+
+### Closed-form controls
 
 The same optimizer, against three models no LLM touched:
 
@@ -96,11 +108,8 @@ assumes widely separated *real* poles and NMC's are a complex pair. Perfect
 algebra plus an unchecked approximation still yields a wrong design; only the
 exact-transfer-function check catches it.
 
-De-correlated to one independent observation per run, the live LLM rate is 78%
-(7/9), 95% interval 45–94% — unambiguous as an effect, imprecise as a number.
-
-This does not depend on the model's prior knowledge, the prompt, or on LLMs
-being sloppy, and a more capable model does not erode it.
+These controls test the effect of approximation choices in deterministic models;
+they do not estimate the current live-loop success rate.
 
 ---
 
@@ -124,6 +133,11 @@ python control_topologies.py    # three topologies, engine-built models
 python run_loop.py --proposer replay      # unpatched proposal, expects revision
 python run_loop.py --proposer replay --replay replay/whiteop_mzc_patched.json
 python run_loop.py --proposer openai --prompt neutral      # live
+
+# current, completed live subset and independent behavioral AC check
+python scripts/summarize_live_cohort.py evidence/live_frozen_f28af24_2026-09-24/completed --expect 12
+python whiteop_mode.py --runs-dir evidence/live_frozen_f28af24_2026-09-24/completed --expect-live-runs 12 --expect-replay-runs 0
+python scripts/crosscheck_ngspice.py  # requires ngspice executable
 
 # regressions and checks
 python -m pytest -q
@@ -196,6 +210,12 @@ between solver failure, predicate violation, over-constraint, and harness bugs.
   criterion so it cannot pass vacuously
 - an analytic unity-crossing check and a full saved-proposal replay that exercises
   parsing, verification, sizing, predicate promotion, and the exact spec check
+- an independent ngspice AC comparison of the behavioral netlist at two
+  published designs and one optimized replay: maximum complex-response
+  relative error `1.1e-8`, unity-frequency agreement within 0.002%, and
+  phase-margin agreement within 0.04°
+- three 300-point holdout verification draws and 3,000 nearby perturbations
+  for recorded proposals; see [validation results](LIVE_COHORT.md)
 
 Two traps are handled and pinned by tests: Lcapy's VCCS sign is inverted
 relative to SPICE, and SPICE expression precedence is strictly left-to-right
@@ -217,20 +237,25 @@ design's formulas, it converges at iteration 4 for each of seeds 0–4. At seed 
 the exact result is 74.62 dB, 0.939 MHz, 66.79°, and 14.63 µW. This replay
 uses a guard added by hand and does not demonstrate discovery by the loop.
 
-**Historical, pending raw records.** The headline live-run rate and earlier
-live-loop outcomes were produced before the additional metric-formula and
-sample-count checks. They are not results of the current loop. The original
-run archive is needed to audit the published live-run rate.
+**Current live subset.** Twelve `gpt-5.5` neutral-prompt runs completed on
+commit `f28af24`. Four converged, five retained a separating coefficient-ratio
+guard, and one did both. The proposer’s first self-declared success was wrong
+in six of nine runs that reached one. The other 18 attempts ended with an API
+credit error, so these figures are not a full 30-run estimate.
+
+**Historical, pending raw records.** The older 76% and 7/9 claims predate the
+current metric-formula and sample-count checks. The original archive is needed
+to audit them.
 
 **Recorded live check, before the optimizer fix.** In ten neutral-prompt `gpt-5.5` runs, a verified
 separating guard appeared after feedback in 5/10; one run converged, without
-such a guard. No run achieved both. These rates are pending a fresh run with the
-corrected phase calculation. Per-run outcomes and settings are in
+such a guard. No run achieved both. Per-run outcomes and settings are in
 [LIVE_RUNS.md](LIVE_RUNS.md).
 
-**Open.** The original 30-run archive remains unavailable. Everything is
-behavioral-level; transistor level is untouched. Full historical context is
-in [BUILD_NOTES.md](BUILD_NOTES.md).
+**Open.** The original archive remains unavailable. The completed current
+cohort needs more API credits to reach 30 runs. Everything is behavioral-level;
+there is no transistor netlist or device model in this repository. Full
+historical context is in [BUILD_NOTES.md](BUILD_NOTES.md).
 
 `python reproduce.py` writes a commit-stamped report and marks it incomplete if
 any required step fails. With the archive missing, it currently fails at

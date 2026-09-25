@@ -1,0 +1,60 @@
+{
+  "reasoning": "Use the exact coefficient-ratio quantities supplied by the symbolic engine and reduce the response to the standard dominant-pole, second-pole, single-zero form. No hand-expanded coefficient is used. The denominator is treated as two real, well-separated first-order pole factors; this is valid only when the quadratic denominator has real roots and the second pole estimate is well above the dominant pole estimate. The unity-gain frequency is taken as the coefficient-ratio estimate w_GBW, so it is only used when the crossing lies in the dominant-pole region and is not strongly shifted by the second pole or the zero. The numerator zero is retained with its signed coefficient-ratio value w_z1, so an RHP zero naturally contributes negative phase through the sign of w_z1.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 + 180/pi*(atan(w_GBW/w_z1) - atan(w_GBW/w_p1) - atan(w_GBW/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "real_poles",
+      "text": "The second-order denominator is treated as having two real pole contributions.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 1.2,
+      "origin": "licenses replacing the exact quadratic denominator by real pole estimates"
+    },
+    {
+      "id": "pole_separation",
+      "text": "The second pole must be much higher than the dominant pole so coefficient-ratio pole estimates are meaningful and the pole factors are weakly coupled.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10.0,
+      "origin": "licenses simplified denominator (1 + s/w_p1)*(1 + s/w_p2)"
+    },
+    {
+      "id": "dominant_pole_unity_region",
+      "text": "The unity-gain estimate must be well above the dominant pole, corresponding to a high open-loop gain and a -20 dB/dec crossing region.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10.0,
+      "origin": "licenses using w_GBW as the unity-gain frequency estimate"
+    },
+    {
+      "id": "second_pole_not_shifting_gbw",
+      "text": "The second pole should not appreciably reduce the magnitude at the unity-gain crossing used for the GBW estimate.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 1.2,
+      "origin": "licenses GBW_Hz = w_GBW/(2*pi)"
+    },
+    {
+      "id": "zero_not_shifting_gbw",
+      "text": "The zero magnitude should be several times above the unity-gain estimate so it contributes mainly phase correction, not a large magnitude shift of the crossing.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 9.0,
+      "origin": "licenses GBW_Hz = w_GBW/(2*pi) while retaining the zero in PM"
+    },
+    {
+      "id": "positive_gain",
+      "text": "The DC gain used in dB and dominant-pole GBW reasoning must be positive and well above unity.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 10.0,
+      "origin": "licenses Gain_dB = 20*log10(DC_gain) and w_GBW = DC_gain*w_p1 interpretation"
+    }
+  ]
+}

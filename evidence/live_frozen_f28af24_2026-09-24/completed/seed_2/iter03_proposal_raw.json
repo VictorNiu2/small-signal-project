@@ -1,0 +1,68 @@
+{
+  "reasoning": "The previous failure is consistent with unsafe coefficient-level drops, especially in b_0 and in the numerator zero term a_1*s. In the admissible design space the zero can be either LHP or RHP and can sit near unity gain, so dropping it or forcing a fixed phase-lag sign is not safe. Also, replacing DC_gain by a hand-reduced gain expression can be wrong by orders of magnitude when the b_0 loading terms are not dominated as assumed. Therefore the simplified macromodel keeps the exact one-zero/two-pole coefficient form and only uses closed-form magnitude/phase formulas from that retained polynomial. No expanded coefficients are hand-transcribed.",
+  "simplified_tf": "(a_0 + a_1*s)/(b_0 + b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log10(abs(DC_gain))",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "unity_exists",
+      "text": "The retained polynomial has a real positive unity-gain crossing; DC loop gain exceeds unity.",
+      "lhs": "a_0**2",
+      "rhs": "b_0**2",
+      "margin": 1.1,
+      "origin": "closed-form GBW and PM formulas"
+    },
+    {
+      "id": "unity_root_real",
+      "text": "The quadratic in omega**2 used for the exact unity-gain expression has a nonnegative discriminant.",
+      "lhs": "(b_1**2 - 2*b_0*b_2 - a_1**2)**2",
+      "rhs": "4*b_2**2*(b_0**2 - a_0**2)",
+      "margin": 1.0,
+      "origin": "closed-form GBW and PM formulas"
+    },
+    {
+      "id": "stable_denominator",
+      "text": "The denominator coefficients correspond to the intended stable low-pass pole pair with positive DC, damping, and high-frequency terms.",
+      "lhs": "b_1**2",
+      "rhs": "0*b_0*b_2",
+      "margin": 1.0,
+      "origin": "phase-margin interpretation of the retained two-pole denominator"
+    },
+    {
+      "id": "no_G1_over_Cm_substitution",
+      "text": "Do not replace w_GBW by G_1/C_m unless the exact coefficient-ratio estimate is close to that value.",
+      "lhs": "w_GBW",
+      "rhs": "G_1/C_m",
+      "margin": 0.5,
+      "origin": "guards against the common GBW simplification w_GBW ~= G_1/C_m"
+    },
+    {
+      "id": "no_zero_drop",
+      "text": "The numerator zero is retained because it may materially affect PM; it may be dropped only if it is far above unity gain.",
+      "lhs": "abs(w_z1)",
+      "rhs": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))",
+      "margin": 10.0,
+      "origin": "explicit retention of a_1*s in the simplified transfer function"
+    },
+    {
+      "id": "dominant_pole_estimate_only",
+      "text": "The pole estimates w_p1 and w_p2 are only valid as separated-pole estimates when the pole separation is large.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 5.0,
+      "origin": "prevents using separated-pole PM estimates outside their regime"
+    },
+    {
+      "id": "real_poles_if_using_wp",
+      "text": "If w_p1 and w_p2 are used as real pole locations, the denominator discriminant must be positive.",
+      "lhs": "discriminant",
+      "rhs": "0*b_1**2",
+      "margin": 1.0,
+      "origin": "licenses real-pole engineering interpretation only"
+    }
+  ]
+}

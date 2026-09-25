@@ -3,9 +3,10 @@
 **Historical debugging snapshot:** these runs predate the phase-quadrant fix,
 scaled promoted constraints, solver warm starts, and boundary probes now in the
 code. Accepted formulas using `atan2(y, x)` could be mistranslated when `x < 0`,
-causing false solver failures. Rerun the seeds before comparing success rates
-with the current implementation; the records below remain unchanged evidence
-of the earlier run.
+causing false solver failures. These rates should not be pooled with or used as
+an estimate for the corrected pipeline; the records below remain unchanged evidence
+of the earlier run. The corrected-pipeline subset and its API-credit cutoff are
+documented in [LIVE_COHORT.md](LIVE_COHORT.md).
 
 Ten separate `gpt-5.5` API runs used `run_loop.py --proposer openai --prompt
 neutral --seed N` for N = 0–9. Each run allowed five iterations, 12 GEKKO

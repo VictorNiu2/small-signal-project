@@ -1,0 +1,84 @@
+{
+  "reasoning": "Use the standard compensated two-pole, one-RHP-zero form. The retained dominant coefficient terms are the forward transconductance term in a_0, the Miller feed-forward zero term in a_1, the Miller input-capacitance term in b_1, the C_prs1/C_m pole-product term in b_2, and the output G_2 load term in b_0. The quadratic denominator is kept second order and represented as separated pole factors; the added 1/omega_t contribution to the s coefficient is negligible when the first pole coefficient dominates. Unity frequency is then taken as G_1/C_m, with explicit checks that this agrees with the exact coefficient-ratio estimate and that the zero and second pole do not strongly move the crossing.",
+  "simplified_tf": "A_1*A_2*(1 - C_m*s/G_2)/((1 + A_1*A_2*C_m*s/G_1)*(1 + s/omega_t))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(A_1*A_2))/log(10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "180 + (180/pi)*(atan2(-G_1/G_2, 1) - atan(A_1*A_2) - atan(G_1/(C_m*omega_t)))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "a0_forward_dominates",
+      "text": "Drop the G_f feed-forward contribution in a_0; the A_1*G_2 forward path dominates the numerator DC term.",
+      "lhs": "Abs(10000000.0*A_1*A_2*A_f*G_1*G_2)",
+      "rhs": "Abs(a_0 - 10000000.0*A_1*A_2*A_f*G_1*G_2)",
+      "margin": 10,
+      "origin": "a_0 -> 10000000.0*A_1*A_2*A_f*G_1*G_2"
+    },
+    {
+      "id": "a1_miller_zero_dominates",
+      "text": "Drop the G_f-dependent terms in a_1; the Miller C_m*G_1 zero term dominates.",
+      "lhs": "Abs(-10000000.0*A_1*A_2*A_f*C_m*G_1)",
+      "rhs": "Abs(a_1 - (-10000000.0*A_1*A_2*A_f*C_m*G_1))",
+      "margin": 10,
+      "origin": "a_1 -> -10000000.0*A_1*A_2*A_f*C_m*G_1"
+    },
+    {
+      "id": "b1_input_miller_dominates",
+      "text": "Drop all non-dominant b_1 terms; the A_1*A_2*A_f*C_m*G_2 Miller input-capacitance term dominates the denominator s coefficient.",
+      "lhs": "Abs(10000000.0*A_1*A_2*A_f*C_m*G_2)",
+      "rhs": "Abs(b_1 - 10000000.0*A_1*A_2*A_f*C_m*G_2)",
+      "margin": 10,
+      "origin": "b_1 -> 10000000.0*A_1*A_2*A_f*C_m*G_2"
+    },
+    {
+      "id": "b2_cm_cprs_product_dominates",
+      "text": "Drop the load-capacitance and output-conductance corrections in b_2; the C_m*G_2 pole-product term dominates.",
+      "lhs": "Abs(0.00796178343949045*A_1*A_2*A_f*C_m*G_2)",
+      "rhs": "Abs(b_2 - 0.00796178343949045*A_1*A_2*A_f*C_m*G_2)",
+      "margin": 10,
+      "origin": "b_2 -> 0.00796178343949045*A_1*A_2*A_f*C_m*G_2"
+    },
+    {
+      "id": "b0_output_g2_dominates",
+      "text": "Drop the G_f and R_L conductance contributions in b_0; the A_f*G_2 output loading term dominates.",
+      "lhs": "Abs(10000000.0*A_f*G_1*G_2)",
+      "rhs": "Abs(b_0 - 10000000.0*A_f*G_1*G_2)",
+      "margin": 10,
+      "origin": "b_0 -> 10000000.0*A_f*G_1*G_2"
+    },
+    {
+      "id": "gbw_reduces_to_g1_over_cm",
+      "text": "Use G_1/C_m for unity-gain frequency only when it agrees with the exact coefficient-ratio GBW estimate.",
+      "lhs": "Abs(G_1/C_m)",
+      "rhs": "Abs(w_GBW - G_1/C_m)",
+      "margin": 10,
+      "origin": "GBW_Hz -> G_1/(2*pi*C_m)"
+    },
+    {
+      "id": "zero_above_unity_for_crossing",
+      "text": "The RHP zero is retained for phase, but its magnitude is high enough that it does not materially shift the unity crossing.",
+      "lhs": "Abs(G_2/C_m)",
+      "rhs": "Abs(G_1/C_m)",
+      "margin": 3,
+      "origin": "evaluate PM at w_u = G_1/C_m instead of solving the exact unity equation"
+    },
+    {
+      "id": "p2_above_unity_for_crossing",
+      "text": "The non-dominant pole is high enough that it does not materially shift the unity crossing.",
+      "lhs": "Abs(omega_t)",
+      "rhs": "Abs(G_1/C_m)",
+      "margin": 3,
+      "origin": "evaluate PM at w_u = G_1/C_m instead of solving the exact unity equation"
+    },
+    {
+      "id": "denominator_pole_factor_separation",
+      "text": "The dominant-pole s coefficient is much larger than the second-pole s coefficient, so the quadratic denominator may be written as separated first-order pole factors.",
+      "lhs": "Abs(A_1*A_2*C_m/G_1)",
+      "rhs": "Abs(1/omega_t)",
+      "margin": 10,
+      "origin": "1 + A_1*A_2*C_m*s/G_1 + A_1*A_2*C_m*s**2/(G_1*omega_t) -> (1 + A_1*A_2*C_m*s/G_1)*(1 + s/omega_t)"
+    }
+  ]
+}

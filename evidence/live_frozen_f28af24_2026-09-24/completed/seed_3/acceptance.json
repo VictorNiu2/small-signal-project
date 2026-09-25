@@ -1,0 +1,73 @@
+{
+  "topology": "MZC",
+  "proposer": "openai[neutral]",
+  "prompt_variant": "neutral",
+  "seed": 3,
+  "outcome": "converged",
+  "iterations": 5,
+  "acceptance": {
+    "passed": false,
+    "criterion": "sampled coefficient-ratio separation (model diagnostic)",
+    "separating_predicates": [],
+    "joint_separates": false,
+    "joint_predicate_ids": [],
+    "joint_admitted": 237,
+    "joint_min_coefficient_ratio": 0.4976911376524549,
+    "joint_exact_spec_count": 96,
+    "joint_min_physical_ratio_at_exact_spec": 0.7597328723836274,
+    "physical_min_ratios": {
+      "real_moderately_separated_poles": 0.03589687889278396,
+      "loop_gain_above_unity": 0.03589687889278396,
+      "strong_coefficient_pole_separation": 0.03589687889278396,
+      "dominant_pole_asymptotic_at_crossing": 0.03589687889278396,
+      "nondominant_pole_not_far_below_crossing": 0.06659227244059732,
+      "zero_not_near_origin": 0.044873341034198364
+    },
+    "outcome": "converged",
+    "stalled_because": "",
+    "prompt_variant": "neutral",
+    "n_proposals": 5,
+    "discovery": null,
+    "credit": "none"
+  },
+  "params": {
+    "G_1": 2.5231554541e-05,
+    "G_2": 9.999999999999999e-06,
+    "G_f": 9.999999999999999e-06,
+    "A_1": 40.0,
+    "A_2": 79.997342217,
+    "A_f": 54.055267499,
+    "C_m": 1e-14
+  },
+  "exact_metrics": {
+    "Gain_dB": 59.99999999996171,
+    "GBW_Hz": 4871520.425100367,
+    "PM_deg": 48.96930591762401,
+    "Power_uW": 4.070839908689999
+  },
+  "approx_metrics": {
+    "Gain_dB": 60.0,
+    "GBW_Hz": 4254488.4483,
+    "PM_deg": 52.85760786,
+    "Power_uW": 4.0708399087
+  },
+  "best_design": {
+    "params": {
+      "G_1": 2.5231554541e-05,
+      "G_2": 9.999999999999999e-06,
+      "G_f": 9.999999999999999e-06,
+      "A_1": 40.0,
+      "A_2": 79.997342217,
+      "A_f": 54.055267499,
+      "C_m": 1e-14
+    },
+    "exact_metrics": {
+      "Gain_dB": 59.99999999996171,
+      "GBW_Hz": 4871520.425100367,
+      "PM_deg": 48.96930591762401,
+      "Power_uW": 4.070839908689999
+    },
+    "iteration": 5,
+    "predicates_violated_there": 0
+  }
+}

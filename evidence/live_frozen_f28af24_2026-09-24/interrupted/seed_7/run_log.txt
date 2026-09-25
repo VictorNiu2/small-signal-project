@@ -1,0 +1,105 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.24s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the usual Miller-compensated two-stage form. The retained coefficient terms are the forward high-gain path terms: numerator dc term proportional to A_1*A_2*A_f*G_1*G_2, numerator s term proportional to -A_1*A_2*A_f*C_m*G_1, denominator dc term proportional to G_1*A_f*G_2, denominator s term proportional to A_1*A_2*A_f*C_m*G_2, and denominator s^2 term proportional to A_1*A_2*A_f*C_m*G_2/omega_
+  proposed 13 predicate(s):
+    - [a1_miller_term_dominates] The numerator s coefficient is dominated by the Miller feedforward term proportional to C_m*G_1; feedback-conductance and second-stage input-capacitance corrections are negligible.
+        C_m*G_1 >= 10*(C_m*G_f + C_prs1*G_f)
+    - [a0_forward_gain_dominates] The numerator dc coefficient is dominated by A_1*G_2 rather than direct feedback conductance G_f.
+        A_1*G_2 >= 10*(G_f)
+    - [b0_output_path_dominates] The denominator dc coefficient is dominated by the output-load/output-transconductance path proportional to A_f*G_2; load conductance and feedback conductance dc terms are negligible.
+        10000000*A_f*G_1*G_2 >= 10*(-10000000*A_f*G_1*G_2 + b_0)
+    - [b1_miller_cap_term_dominates] The denominator s coefficient is dominated by the Miller term proportional to A_1*A_2*A_f*C_m*G_2.
+        10000000*A_1*A_2*A_f*C_m*G_2 >= 10*(-10000000*A_1*A_2*A_f*C_m*G_2 + b_1)
+    - [b2_prs1_term_dominates] The denominator s^2 coefficient is dominated by the second-stage input-capacitance pole term proportional to C_m*G_2/omega_t; load-capacitance and feedthrough terms are negligible.
+        10000000*A_1*A_2*A_f*C_m*G_2/omega_t >= 10*(-10000000*A_1*A_2*A_f*C_m*G_2/omega_t + b_2)
+    - [gbw_ratio_matches_gm_over_cm_low] The exact coefficient-ratio GBW estimate is close to the simplified G_1/C_m estimate, lower-side check.
+        G_1/C_m >= 0.8*(w_GBW)
+    - [gbw_ratio_matches_gm_over_cm_high] The exact coefficient-ratio GBW estimate is close to the simplified G_1/C_m estimate, upper-side check.
+        w_GBW >= 0.8*(G_1/C_m)
+    - [poles_are_real] The two-pole denominator has real poles, so the dominant/non-dominant pole interpretation is meaningful.
+        discriminant >= 1*(0)
+    - [dominant_pole_below_gbw] The dominant pole is well below unity gain, so the first pole contributes approximately 90 degrees of lag at crossover.
+        w_GBW >= 10*(w_p1)
+    - [second_pole_not_too_low] The non-dominant pole is above the GBW estimate enough that the arctangent correction is valid and crossover is not badly shifted.
+        w_p2 >= 2*(w_GBW)
+    - [zero_location_matches_g2_over_cm_low] The exact zero estimate magnitude is close to the simplified RHP-zero magnitude G_2/C_m, lower-side check.
+        G_2/C_m >= 0.8*(Abs(w_z1))
+    - [zero_location_matches_g2_over_cm_high] The exact zero estimate magnitude is close to the simplified RHP-zero magnitude G_2/C_m, upper-side check.
+        Abs(w_z1) >= 0.8*(G_2/C_m)
+    - [zero_is_rhp] The retained numerator s term has the RHP-zero sign, so the zero reduces phase margin.
+        C_m*G_1 >= 1*(C_m*G_f + C_prs1*G_f)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: no sampled point satisfied all predicates; the claimed regime may be empty within the design bounds
+  usable points: 0/200
+  most restrictive predicates (fraction of design space admitted):
+    b2_prs1_term_dominates              0.000%
+    second_pole_not_too_low             7.200%
+    a1_miller_term_dominates            7.600%
+    b0_output_path_dominates           10.175%
+    b1_miller_cap_term_dominates       16.825%
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+
+  Proposer failed: 429 from gpt-5.5: {
+    "error": {
+        "message": "You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+        "type": "insufficient_quota",
+        "param": null,
+        "code": "credit_balance_exhausted"
+    }
+}
+
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a predicate that keeps
+the coefficient-ratio pole estimate above the coefficient-ratio GBW estimate.
+This is an approximation-domain check; the exact pole/unity ratio is
+reported as a separate physical diagnostic.
+
+  predicates retained: 0
+
+  RESULT: NOT PASSED
+  stalled at: 429 from gpt-5.5: {
+    "error": {
+        "message": "You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+        "type": "insufficient_quota",
+        "param": null,
+        "code": "credit_balance_exhausted"
+    }
+}
+
+
+==============================================================================
+Best design found
+==============================================================================
+  none: no iteration produced a design meeting spec on the exact
+  transfer function.
+
+==============================================================================
+Ledger
+==============================================================================
+  (no predicates)
+
+Events:
+  - iter 1: claimed regime insufficiently sampled; fed back as unverifiable
