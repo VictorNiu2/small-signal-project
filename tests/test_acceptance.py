@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 import sympy as sp
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -81,3 +82,29 @@ def test_whiteop_predicates_do_not_separate(sep):
         "expected none of White-Op's conditions to separate |p_2| from GBW; got "
         + ", ".join(str(r) for r in reports if r.separates)
     )
+
+
+def test_joint_guard_is_graded_as_a_conjunction():
+    """Two individually weak conditions can jointly exclude every bad design."""
+    synthetic = Separation.__new__(Separation)
+    synthetic.ratio = np.r_[np.full(60, 1.5), np.full(40, 0.5)]
+    synthetic.exact_ratio = np.r_[np.full(60, 1.25), np.full(40, 0.4)]
+    synthetic.exact_spec = np.r_[np.ones(30, dtype=bool), np.zeros(70, dtype=bool)]
+    synthetic.valid = np.ones(100, dtype=bool)
+    synthetic.min_free = 0.5
+    synthetic.min_exact_free = 0.4
+    masks = {
+        "A": np.r_[np.ones(80, dtype=bool), np.zeros(20, dtype=bool)],
+        "B": np.r_[np.ones(60, dtype=bool), np.zeros(20, dtype=bool),
+                     np.ones(20, dtype=bool)],
+    }
+    synthetic._holds = lambda p: masks[p.id]
+    a = Predicate("A", "first", G_1, G_2)
+    b = Predicate("B", "second", G_1, G_2)
+    assert not synthetic.grade(a).separates
+    assert not synthetic.grade(b).separates
+    joint = synthetic.grade_all([a, b])
+    assert joint.separates
+    assert joint.n_held == 60
+    assert joint.n_exact_spec_held == 30
+    assert joint.min_exact_spec_held == 1.25

@@ -92,7 +92,7 @@ def test_custom_load_changes_exact_circuit_and_prompt():
     assert "R_L = 5e+06" in prompt
 
 
-def test_run_loop_passes_custom_load_through_derivation(monkeypatch):
+def test_run_loop_passes_custom_load_through_derivation():
     import loop
 
     observed = {}
@@ -106,7 +106,6 @@ def test_run_loop_passes_custom_load_through_derivation(monkeypatch):
             observed["transfer"] = sp.cancel(num / den)
             raise NeedsLLM("captured load")
 
-    monkeypatch.setattr(loop, "assess", lambda *args, **kwargs: [])
     result = loop.run_loop(StopAfterDerivation(), spec=Spec(c_l=20e-12, r_l=5e6),
                            max_iterations=1)
     default_num, default_den, _, _ = raw_tf(netlist("MZC"))

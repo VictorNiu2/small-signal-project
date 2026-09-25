@@ -45,7 +45,7 @@ import sympy as sp
 from predicate import SOLVER_TOL, Predicate
 from quantities import derive_quantities
 
-__all__ = ["SeparationReport", "separates_p2_from_gbw", "assess"]
+__all__ = ["SeparationReport", "separates_p2_from_gbw", "assess", "assess_joint"]
 
 S = sp.Symbol("s")
 
@@ -63,8 +63,9 @@ def _exact_p2_and_unity(
     num: sp.Expr, den: sp.Expr, svar: sp.Symbol,
     keys: Sequence[str], draws: np.ndarray, consts: Dict[str, float],
     f_min: float = 1e-1, f_max: float = 1e11, n_freq: int = 500,
-) -> Tuple[np.ndarray, np.ndarray]:
-    """Return (|p_2| in Hz, unity-gain frequency in Hz) for each sampled design."""
+    spec=None,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return physical pole, unity crossing, and exact-spec mask per design."""
     subs = {sp.Symbol(k): v for k, v in consts.items()}
     N = sp.Poly(sp.expand(num.subs(subs)), svar)
     D = sp.Poly(sp.expand(den.subs(subs)), svar)
@@ -77,6 +78,7 @@ def _exact_p2_and_unity(
 
     n_pts = draws.shape[0]
     p2 = np.full(n_pts, np.nan)
+    stable = np.zeros(n_pts, dtype=bool)
     for i in range(n_pts):
         try:
             r = np.roots(dvals[:, i])
@@ -85,16 +87,23 @@ def _exact_p2_and_unity(
         mags = np.sort(np.abs(r))
         if mags.size >= 2 and mags[1] > 0:
             p2[i] = mags[1] / (2 * np.pi)
+        stable[i] = bool(np.all(np.real(r) < 0))
 
     H = sp.lambdify([S] + syms, sp.cancel(num.subs(subs) / den.subs(subs)),
                     modules="numpy")
     freqs = np.logspace(math.log10(f_min), math.log10(f_max), n_freq)
     jw = (2j * np.pi * freqs)[:, None]
     with np.errstate(all="ignore"):
-        mag = np.abs(np.asarray(H(jw, *[a[None, :] for a in args]), dtype=complex))
+        response = np.asarray(H(jw, *[a[None, :] for a in args]), dtype=complex)
+        mag = np.abs(response)
 
     ugf = np.full(n_pts, np.nan)
+    exact_spec = np.zeros(n_pts, dtype=bool)
     below = mag < 1.0
+    phase = np.unwrap(np.angle(response), axis=0)
+    phase -= phase[0, :]
+    col = {k: draws[:, i] for i, k in enumerate(keys)}
+    power = 0.09e6 * sum(col[k] for k in keys if k.startswith("G"))
     for i in range(n_pts):
         idx = np.flatnonzero(below[:, i])
         if idx.size and idx[0] > 0:
@@ -103,7 +112,14 @@ def _exact_p2_and_unity(
             t = 0.0 if y1 == y0 else -y0 / (y1 - y0)
             ugf[i] = 10 ** (math.log10(freqs[j - 1])
                             + t * (math.log10(freqs[j]) - math.log10(freqs[j - 1])))
-    return p2, ugf
+            pm = 180 + math.degrees(phase[j - 1, i] + t * (phase[j, i] - phase[j - 1, i]))
+            gain_floor = 10 ** ((spec.gain_db_min if spec else 60.0) / 20)
+            exact_spec[i] = (stable[i] and mag[0, i] >= gain_floor
+                             and ugf[i] >= (spec.gbw_hz_min if spec else 0.5e6)
+                             and (spec.pm_deg_min if spec else 45.0) <= pm
+                             <= (spec.pm_deg_max if spec else 90.0)
+                             and power[i] <= (spec.power_uw_max if spec else 250.0))
+    return p2, ugf, exact_spec
 
 
 @dataclass
@@ -117,6 +133,9 @@ class SeparationReport:
     min_exact_held: float = float("nan")
     """Floor of the exact-TF ratio |p_2|/f_unity there, reported as evidence."""
     min_exact_free: float = float("nan")
+    n_exact_spec_held: int = 0
+    min_exact_spec_held: float = float("nan")
+    """Physical ratio floor among admitted, stable, exact-spec designs."""
     note: str = ""
 
     def __str__(self) -> str:
@@ -129,12 +148,14 @@ class SeparationReport:
 class Separation:
     """Precomputes the sampled design space once, then grades predicates cheaply."""
 
-    def __init__(self, num, den, svar, bounds, consts, n: int = 1200, seed: int = 0):
+    def __init__(self, num, den, svar, bounds, consts, n: int = 1200,
+                 seed: int = 0, spec=None):
         self.keys, self.draws = _sample(bounds, n, seed)
         self.consts = dict(consts)
 
         # Exact quantities, for supporting evidence.
-        p2, ugf = _exact_p2_and_unity(num, den, svar, self.keys, self.draws, self.consts)
+        p2, ugf, self.exact_spec = _exact_p2_and_unity(
+            num, den, svar, self.keys, self.draws, self.consts, spec=spec)
         with np.errstate(all="ignore"):
             self.exact_ratio = p2 / ugf
 
@@ -210,13 +231,25 @@ class Separation:
         return out
 
     def grade(self, p: Predicate, threshold: float = 1.0) -> SeparationReport:
+        return self._grade_mask(p.id, self._holds(p), threshold)
+
+    def grade_all(self, predicates: Sequence[Predicate],
+                  threshold: float = 1.0) -> SeparationReport:
+        """Grade the feasible region admitted by every retained predicate."""
+        held = np.ones(len(self.ratio), dtype=bool)
+        for p in predicates:
+            held &= self._holds(p)
+        return self._grade_mask("ALL", held, threshold)
+
+    def _grade_mask(self, predicate_id: str, held: np.ndarray,
+                    threshold: float) -> SeparationReport:
         if not math.isfinite(self.min_free) or self.min_free >= threshold:
             return SeparationReport(
-                p.id, False, 0, float("nan"), self.min_free,
+                predicate_id, False, 0, float("nan"), self.min_free,
                 min_exact_free=self.min_exact_free,
                 note="uninformative: the design bounds alone already keep w_p2 above w_GBW",
             )
-        held = self._holds(p) & self.valid
+        held = held & self.valid
         n_held = int(held.sum())
         # A floor measured on a handful of points is not a measurement. The
         # earlier bar of 20 credited a predicate admitting 1.7% of the space,
@@ -228,7 +261,7 @@ class Separation:
         n_min = max(30, int(0.02 * len(self.ratio)))
         if n_held < n_min:
             return SeparationReport(
-                p.id, False, n_held, float("nan"), self.min_free,
+                predicate_id, False, n_held, float("nan"), self.min_free,
                 min_exact_free=self.min_exact_free,
                 note=f"admits only {n_held} of {len(self.ratio)} sampled designs "
                      f"(needs {n_min}); too scarce to judge separation",
@@ -236,9 +269,13 @@ class Separation:
         min_held = float(np.nanmin(self.ratio[held]))
         ev = held & np.isfinite(self.exact_ratio)
         min_exact = float(np.nanmin(self.exact_ratio[ev])) if ev.any() else float("nan")
+        spec_held = ev & self.exact_spec
         return SeparationReport(
-            p.id, bool(min_held >= threshold), n_held, min_held, self.min_free,
+            predicate_id, bool(min_held >= threshold), n_held, min_held, self.min_free,
             min_exact_held=min_exact, min_exact_free=self.min_exact_free,
+            n_exact_spec_held=int(spec_held.sum()),
+            min_exact_spec_held=(float(np.nanmin(self.exact_ratio[spec_held]))
+                                 if spec_held.any() else float("nan")),
         )
 
 
@@ -254,3 +291,11 @@ def assess(
 ) -> List[SeparationReport]:
     sep = Separation(num, den, svar, bounds, consts, n, seed)
     return [sep.grade(p) for p in predicates]
+
+
+def assess_joint(
+    predicates: Sequence[Predicate], num, den, svar, bounds, consts,
+    n: int = 1200, seed: int = 0,
+) -> SeparationReport:
+    sep = Separation(num, den, svar, bounds, consts, n, seed)
+    return sep.grade_all(predicates)

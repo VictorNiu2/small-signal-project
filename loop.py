@@ -27,7 +27,7 @@ import numpy as np
 import sympy as sp
 from scipy.optimize import brentq
 
-from acceptance import assess
+from acceptance import Separation
 from derive import raw_tf
 from paths import netlist as netlist_path
 from predicate import Ledger, Predicate
@@ -168,10 +168,11 @@ class _Log:
 
 # --- acceptance test --------------------------------------------------------
 
-# The acceptance criterion lives in acceptance.py and is behavioural: a
-# predicate separates |p_2| from GBW when the designs it admits all keep the
-# non-dominant pole outside the unity-gain frequency, both measured on the exact
-# transfer function. Name-matching would be far too easy to satisfy by accident.
+# The acceptance criterion lives in acceptance.py and is behavioural: an
+# individual predicate or the retained conjunction separates the engine's
+# coefficient-ratio pole and GBW estimates on sampled designs. The physical
+# pole/unity ratio is reported separately. Name-matching would be too easy to
+# satisfy by accident.
 
 
 # --- the loop ---------------------------------------------------------------
@@ -353,19 +354,23 @@ def run_loop(
             # Credit only a predicate from a verified proposal. A guard from
             # an unusable approximation cannot count as loop discovery.
             if discovery is None:
-                sep_now = [r for r in assess(list(ledger.preds.values()), num, den,
-                                             s_raw, BOUNDS, consts,
-                                             n=acceptance_samples, seed=seed + 31)
-                           if r.separates]
-                if sep_now:
+                sep = Separation(num, den, s_raw, BOUNDS, consts,
+                                 n=acceptance_samples, seed=seed + 31, spec=spec)
+                sep_now = [sep.grade(p) for p in ledger.preds.values()]
+                found_now = [r for r in sep_now if r.separates]
+                joint_now = sep.grade_all(list(ledger.preds.values()))
+                if found_now or (len(ledger.preds) > 1 and joint_now.separates):
                     discovery = {
                         "proposal_index": n_proposals,
                         "iteration": iteration,
-                        "predicate_ids": [r.predicate_id for r in sep_now],
+                        "predicate_ids": [r.predicate_id for r in found_now],
+                        "joint_separates": joint_now.separates,
                         "before_any_feedback": n_proposals == 1,
                     }
-                    L(f"\n  >> separating predicate(s) accepted on proposal "
-                      f"#{n_proposals}: {', '.join(discovery['predicate_ids'])}")
+                    label = (", ".join(discovery["predicate_ids"]) if found_now
+                             else "all retained predicates jointly")
+                    L(f"\n  >> separating guard accepted on proposal "
+                      f"#{n_proposals}: {label}")
                     L("     " + ("present on the FIRST proposal, before any loop "
                                  "feedback -- attribution depends on the prompt arm"
                                  if n_proposals == 1 else
@@ -590,8 +595,10 @@ def run_loop(
     L("This is an approximation-domain check; the exact pole/unity ratio is")
     L("reported as a separate physical diagnostic.\n")
 
-    reports = assess(list(ledger.preds.values()), num, den, s_raw, BOUNDS, consts,
-                     n=acceptance_samples, seed=seed + 31)
+    sep = Separation(num, den, s_raw, BOUNDS, consts,
+                     n=acceptance_samples, seed=seed + 31, spec=spec)
+    reports = [sep.grade(p) for p in ledger.preds.values()]
+    joint = sep.grade_all(list(ledger.preds.values()))
     by_id = {r.predicate_id: r for r in reports}
     if reports:
         L(f"  unconstrained, the design space reaches w_p2/w_GBW = "
@@ -612,7 +619,15 @@ def run_loop(
         L(f"    [{p.id}] {p.text}{tag}")
     found = [p for p in ledger.preds.values()
              if by_id.get(p.id) and by_id[p.id].separates]
-    passed = bool(found)
+    joint_passed = len(ledger.preds) > 1 and joint.separates
+    passed = bool(found) or joint_passed
+    if len(ledger.preds) > 1:
+        L(f"  all predicates jointly: {joint.n_held} sampled designs admitted; "
+          f"minimum coefficient ratio {joint.min_ratio_held:.4g}; "
+          f"separates={joint.separates}")
+        L(f"  among {joint.n_exact_spec_held} stable exact-spec admitted designs, "
+          f"minimum physical pole/unity ratio "
+          f"{joint.min_exact_spec_held:.4g}")
     L(f"\n  RESULT: {'PASS' if passed else 'NOT PASSED'}")
     if not passed:
         L(f"  stalled at: {result.stalled_because or result.outcome}")
@@ -644,6 +659,12 @@ def run_loop(
         "passed": passed,
         "criterion": "sampled coefficient-ratio separation (model diagnostic)",
         "separating_predicates": [p.id for p in found],
+        "joint_separates": joint_passed,
+        "joint_predicate_ids": list(ledger.preds) if joint_passed else [],
+        "joint_admitted": joint.n_held,
+        "joint_min_coefficient_ratio": joint.min_ratio_held,
+        "joint_exact_spec_count": joint.n_exact_spec_held,
+        "joint_min_physical_ratio_at_exact_spec": joint.min_exact_spec_held,
         "physical_min_ratios": {
             r.predicate_id: r.min_exact_held for r in reports
             if math.isfinite(r.min_exact_held)
