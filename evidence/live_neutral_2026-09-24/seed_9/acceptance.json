@@ -1,0 +1,54 @@
+{
+  "topology": "MZC",
+  "proposer": "openai[neutral]",
+  "prompt_variant": "neutral",
+  "seed": 9,
+  "outcome": "iteration_cap",
+  "iterations": 5,
+  "acceptance": {
+    "passed": true,
+    "separating_predicates": [
+      "nondominant_pole_above_crossover"
+    ],
+    "outcome": "iteration_cap",
+    "stalled_because": "reached the 5-iteration cap",
+    "prompt_variant": "neutral",
+    "n_proposals": 5,
+    "discovery": {
+      "proposal_index": 5,
+      "iteration": 5,
+      "predicate_ids": [
+        "nondominant_pole_above_crossover"
+      ],
+      "before_any_feedback": false
+    },
+    "credit": "loop_feedback"
+  },
+  "params": {
+    "G_1": 0.00014163684488,
+    "G_2": 0.00046785296275,
+    "G_f": 6.873098315199998e-05,
+    "A_1": 80.0,
+    "A_2": 80.0,
+    "A_f": 80.0,
+    "C_m": 1e-14
+  },
+  "exact_metrics": {
+    "Gain_dB": 74.8204260959985,
+    "GBW_Hz": 20959168.108295362,
+    "PM_deg": 5.664315508140078,
+    "Power_uW": 61.039871170379996
+  },
+  "approx_metrics": {
+    "Gain_dB": 74.820426096,
+    "GBW_Hz": 422554507.36,
+    "PM_deg": 45.0,
+    "Power_uW": 61.03987117
+  },
+  "best_design": {
+    "params": null,
+    "exact_metrics": {},
+    "iteration": null,
+    "predicates_violated_there": null
+  }
+}

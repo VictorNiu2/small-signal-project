@@ -262,9 +262,9 @@ def parse_proposal(raw: str, iteration: int = 0, source: str = "llm",
                    quantities: Optional[Dict[str, sp.Expr]] = None) -> Proposal:
     """Parse a model response into a :class:`Proposal`.
 
-    Predicate expressions are parsed over the engine's named quantities and then
-    substituted, so what gets stored and checked is the engine's algebra rather
-    than the model's transcription of it.
+    Expressions may reference the engine's named quantities. Their algebra is
+    substituted into predicates, metric formulas, and the simplified TF so the
+    model need not transcribe large coefficients by hand.
     """
     text = raw.strip()
     m = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
@@ -282,13 +282,13 @@ def parse_proposal(raw: str, iteration: int = 0, source: str = "llm",
         if field_ not in data:
             raise ProposalError(f"response is missing {field_!r}")
 
+    qsub = {sp.Symbol(k): v for k, v in (quantities or {}).items()}
     metrics = {}
     for k in _METRICS:
         if k not in data["metrics"]:
             raise ProposalError(f"missing metric formula {k!r}")
-        metrics[k] = _sym(data["metrics"][k])
-
-    qsub = {sp.Symbol(k): v for k, v in (quantities or {}).items()}
+        formula = _sym(data["metrics"][k], quantities)
+        metrics[k] = formula.subs(qsub) if qsub else formula
 
     preds = []
     for i, p in enumerate(data["predicates"]):
@@ -313,7 +313,7 @@ def parse_proposal(raw: str, iteration: int = 0, source: str = "llm",
         raise ProposalError("no predicates proposed; every approximation needs a condition")
 
     return Proposal(
-        simplified_tf=_sym(data["simplified_tf"]),
+        simplified_tf=_sym(data["simplified_tf"], quantities).subs(qsub),
         predicates=preds,
         metrics=metrics,
         reasoning=str(data.get("reasoning", "")),
@@ -379,6 +379,8 @@ class OpenAIProposer(Proposer):
 
     def propose(self, num, den, svar, specs, ledger, iteration, feedback="",
                 quantities=None) -> Proposal:
+        import requests
+
         prompt = build_prompt(num, den, svar, specs, ledger, self.variant, quantities)
         if feedback:
             prompt += f"\n# Verification feedback on your previous attempt\n\n{feedback}\n"
@@ -387,13 +389,34 @@ class OpenAIProposer(Proposer):
 
         last = None
         for attempt in range(self.max_retries):
-            raw = self._call(messages)
-            if self.log_dir:
-                self.log_dir.mkdir(parents=True, exist_ok=True)
-                (self.log_dir / f"iter{iteration:02d}_attempt{attempt+1}_prompt.txt"
-                 ).write_text(prompt, encoding="utf-8")
-                (self.log_dir / f"iter{iteration:02d}_attempt{attempt+1}_raw.txt"
-                 ).write_text(raw, encoding="utf-8")
+            prompt_path = (self.log_dir / f"iter{iteration:02d}_attempt{attempt+1}_prompt.txt"
+                           if self.log_dir else None)
+            raw_path = (self.log_dir / f"iter{iteration:02d}_attempt{attempt+1}_raw.txt"
+                        if self.log_dir else None)
+            model_path = (self.log_dir / f"iter{iteration:02d}_attempt{attempt+1}_model.txt"
+                          if self.log_dir else None)
+            if (prompt_path and raw_path and model_path
+                    and prompt_path.exists() and raw_path.exists() and model_path.exists()
+                    and prompt_path.read_text(encoding="utf-8") == prompt
+                    and model_path.read_text(encoding="utf-8") == self.model):
+                # Resume a timed-out run from responses already paid for. The
+                # cache is scoped to this run directory and exact prompt text.
+                raw = raw_path.read_text(encoding="utf-8")
+            else:
+                for network_attempt in range(3):
+                    try:
+                        raw = self._call(messages)
+                        break
+                    except requests.RequestException as exc:
+                        if network_attempt == 2:
+                            raise ProposalError(
+                                f"API request failed after 3 attempts: {exc}"
+                            ) from exc
+                if prompt_path and raw_path and model_path:
+                    self.log_dir.mkdir(parents=True, exist_ok=True)
+                    prompt_path.write_text(prompt, encoding="utf-8")
+                    raw_path.write_text(raw, encoding="utf-8")
+                    model_path.write_text(self.model, encoding="utf-8")
             try:
                 return parse_proposal(
                     raw, iteration, source=f"{self.model}[{self.variant}]",

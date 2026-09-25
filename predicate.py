@@ -3,12 +3,12 @@
 The LLM proposes these alongside each simplification. Checking one is numeric
 substitution -- no second LLM call, no trust required.
 
-Design rule this file enforces: **predicates accumulate, they are never
-replaced.** Swapping approximation sets between iterations can oscillate -- set A
-yields parameters violating A, set B yields parameters violating B, back to A.
-Monotonic growth is what makes the loop terminate. A newly proposed predicate
-that contradicts a retained one is a *conflict to surface*, not something to
-silently resolve.
+Design rule this file enforces: **verified predicates accumulate, they are never
+replaced.** Swapping accepted approximation sets between iterations can
+oscillate -- set A yields parameters violating A, set B yields parameters
+violating B, back to A. A rejected proposal contributes no retained claims.
+A newly proposed predicate that contradicts a retained one is a *conflict to
+surface*, not something to silently resolve.
 """
 from dataclasses import dataclass, field
 from typing import Optional
@@ -66,9 +66,19 @@ class Predicate:
         """
         l = complex(sp.N(self.lhs.subs(values))).real
         r = complex(sp.N(self.rhs.subs(values))).real
-        if r == 0: return True, float('inf')
-        ratio = abs(l) / (self.margin * abs(r))
-        return ratio >= 1.0 - tol, ratio
+        target = self.margin * r
+        scale = max(abs(l), abs(target))
+        holds = l >= target - tol * scale
+        # For the usual positive quantities, retain the familiar lhs/rhs
+        # slack ratio. Signed or zero right-hand sides need a different
+        # diagnostic; absolute values would reverse the inequality.
+        if target > 0:
+            ratio = l / target
+        elif scale == 0:
+            ratio = float("inf")
+        else:
+            ratio = 1.0 + (l - target) / scale
+        return holds, ratio
 
     def evaluable(self, values: dict) -> bool:
         """True when *values* resolves every symbol this predicate refers to."""
@@ -77,11 +87,13 @@ class Predicate:
         return free <= known
 
     def key(self):
-        """Structural identity, so the same claim proposed twice is recognised."""
-        try:
-            return (sp.srepr(sp.simplify(self.lhs)), sp.srepr(sp.simplify(self.rhs)))
-        except Exception:
-            return (sp.srepr(self.lhs), sp.srepr(self.rhs))
+        """Structural identity without expensive algebra on expanded engine terms.
+
+        Parsing already normalizes named quantities with ``sp.together``.
+        ``sp.simplify`` here can spend minutes on a single large predicate and
+        prevents a live proposal from ever reaching verification.
+        """
+        return (sp.srepr(self.lhs), sp.srepr(self.rhs))
 
     def __str__(self):
         if self.as_written:
@@ -163,11 +175,8 @@ class Ledger:
     def _opposes(self, p: Predicate) -> Optional[Predicate]:
         """Detect a proposal asserting the reverse inequality of a retained one."""
         for q in self.preds.values():
-            try:
-                if sp.simplify(p.lhs - q.rhs) == 0 and sp.simplify(p.rhs - q.lhs) == 0:
-                    return q
-            except Exception:
-                continue
+            if p.lhs == q.rhs and p.rhs == q.lhs:
+                return q
         return None
 
     # --- checking -----------------------------------------------------

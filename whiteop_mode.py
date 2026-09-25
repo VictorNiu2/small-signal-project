@@ -19,6 +19,7 @@ solved point.
 
 from __future__ import annotations
 
+import argparse
 import math
 import re
 import sys
@@ -132,9 +133,15 @@ def report(rows, label: str) -> None:
 
 
 def main() -> int:
-    logs = sorted((HERE / "runs").glob("*/run_log.txt"))
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--runs-dir", type=Path, default=HERE / "runs",
+                    help="directory containing run subdirectories with run_log.txt and acceptance.json")
+    ap.add_argument("--expect-live-runs", type=int, default=None)
+    ap.add_argument("--expect-replay-runs", type=int, default=None)
+    args = ap.parse_args()
+    logs = sorted(args.runs_dir.glob("*/run_log.txt"))
     if not logs:
-        print("no run logs under runs/")
+        print(f"no run logs under {args.runs_dir}/")
         return 1
 
     rows, live_rows, replay_rows = [], [], []
@@ -152,6 +159,11 @@ def main() -> int:
 
     print(f"{len(rows)} solved design point(s) across {len(logs)} run(s)")
     print(f"  live LLM runs: {n_live}   replay-fixture runs: {n_replay}\n")
+    complete = (args.expect_live_runs is None or n_live == args.expect_live_runs)
+    complete &= (args.expect_replay_runs is None or n_replay == args.expect_replay_runs)
+    if not complete:
+        print("run archive is incomplete for the requested baseline: expected "
+              f"{args.expect_live_runs} live and {args.expect_replay_runs} replay runs")
 
     # The headline number should stand on live runs alone.
     report(live_rows, "LIVE LLM RUNS ONLY (all points, correlated within a run)")
@@ -201,7 +213,7 @@ def main() -> int:
     print(f"\n  approximate-vs-exact error over all {len(rows)} points:")
     print(f"    PM  (deg): median {q(errs,0.5):.2f}   p90 {q(errs,0.9):.2f}   max {errs[-1]:.2f}")
     print(f"    GBW (rel): median {q(gbw,0.5):.3f}   p90 {q(gbw,0.9):.3f}   max {gbw[-1]:.3f}")
-    return 0
+    return 0 if complete else 1
 
 
 if __name__ == "__main__":

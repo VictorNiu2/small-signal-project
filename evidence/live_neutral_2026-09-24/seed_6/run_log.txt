@@ -1,0 +1,268 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.31s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the usual Miller-compensated two-pole op-amp form. The numerator zero is discarded only when its exact estimated zero frequency is well beyond unity gain. The DC numerator is reduced to the A_1*G_2 path, the low-frequency denominator to the output-conductance term A_f*G_2, the s coefficient to the Miller term A_1*A_2*A_f*C_m*G_2, and the s^2 coefficient to the load-capacitance/Miller product.
+  proposed 13 predicate(s):
+    - [num_zero_far] Drop the numerator s term; the exact zero estimate is at least 10x beyond unity gain.
+        w_z1**2 >= 100*(w_GBW**2)
+    - [a0_main_path] In a_0, the A_1*G_2 forward path dominates the G_f feed-forward path.
+        A_1*G_2 >= 10*(G_f)
+    - [b0_out_g2_over_fb] In b_0, the A_f*G_2 output path dominates the A_2*G_f feedback conductance path.
+        A_f*G_2 >= 10*(A_2*G_f)
+    - [b0_out_g2_over_load] In b_0, the A_f*G_2 output path dominates the finite-load conductance path.
+        A_f*G_2 >= 10*(A_2*A_f/R_L)
+    - [b1_miller_over_fb] In b_1, the Miller term dominates the feedback-conductance capacitance term.
+        A_f*G_2 >= 10*(G_f)
+    - [b1_miller_over_stage1] In b_1, the term containing both A_1 and A_2 dominates the term missing A_2.
+        A_2 >= 10*(1)
+    - [b1_miller_over_g1] In b_1, the Miller/G_2 term dominates the G_1 capacitance term.
+        A_1*G_2 >= 10*(G_1)
+    - [b1_miller_over_load_cond] In b_1, the Miller/G_2 term dominates the finite-load-conductance term.
+        G_2 >= 10*(1/R_L)
+    - [b1_miller_over_cl_g1] In b_1, the Miller term dominates the direct load-capacitance term associated with G_1.
+        A_1*C_m*G_2 >= 10*(C_L*G_1)
+    - [parasitic_input_cap_small] The second-stage input capacitance is small compared with the Miller capacitor.
+        C_m >= 10*(C_prs1)
+    - [b2_load_cap_over_cprs] In b_2, the load capacitance dominates the second-stage input capacitance.
+        C_L >= 10*(C_prs1)
+    - [real_separated_poles] The exact quadratic denominator has two well-separated real poles, so pole estimates and two-pole PM formula are meaningful.
+        b_1**2 >= 10*(4*b_0*b_2)
+    - [dominant_pole_below_unity] Unity gain is at least 10x above the dominant-pole estimate, so the dominant pole contributes approximately -90 deg at crossover.
+        w_GBW >= 10*(w_p1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.9956 (median 0.9356, tolerance 0.34)
+  submitted metric formula error on 141/20 selectable samples: max 0.2372, median 0.01067
+  all-regime formula error (diagnostic): max 0.3716
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 56.889
+       A_2 = 41.4925
+       A_f = 40.0961
+       C_L = 1e-11
+       C_m = 7.07986e-12
+       G_1 = 8.97405e-05
+       G_2 = 0.00068522
+       G_f = 1.84613e-05
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The feedback shows that dropping the feed-forward zero, the load/parasitic terms, or replacing w_GBW by G_1/C_m admits designs with several-degree PM error and large response error. I therefore keep the engine-provided lumped coefficients a_0, a_1, b_0, b_1, b_2 intact and only rewrite the transfer function in normalized second-order/one-zero form. No hand expansion of coefficients is used. The GB
+  proposed 6 predicate(s):
+    - [no_coeff_drop] No individual term inside a_0, a_1, b_0, b_1, or b_2 is dropped; the named exact engine coefficients are retained as lumped quantities.
+        1 >= 1*(1)
+    - [stable_b0] The constant denominator coefficient is positive so the normalized DC denominator is well defined.
+        b_0 >= 1*(0)
+    - [stable_b1] The first-order denominator coefficient is positive, giving positive w_p1 and a physically stable low-frequency pole contribution.
+        b_1 >= 1*(0)
+    - [stable_b2] The second-order denominator coefficient is positive, giving positive w_p2 and a physically stable high-frequency denominator contribution.
+        b_2 >= 1*(0)
+    - [unity_crossing] The magnitude starts above unity at DC, so the positive closed-form root is the op-amp unity-gain crossing.
+        DC_gain**2 >= 10*(1)
+    - [finite_zero] The numerator DC coefficient is nonzero so the zero factor 1 + s*a_1/a_0 is well defined.
+        a_0**2 >= 1*(0)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 3.191e-15 (median 5.975e-16, tolerance 0.34)
+  submitted metric formula error on 26/20 selectable samples: max 0.0002191, median 8.534e-05
+  all-regime formula error (diagnostic): max 0.0002436
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = infeasible
+  -> INFEASIBLE with the current constraint set.
+     start 0: solver found no solution: @error: Solution Not Found
+     start 1: solver found no solution: @error: Solution Not Found
+     start 2: solver found no solution: @error: Solution Not Found
+     start 3: solver found no solution: @error: Solution Not Found
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     this a defect in the proposal, not a design conclusion.
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the exact lumped DC gain and exact lumped coefficient ratios, but replace the denominator by the standard two-real-pole form using the engine pole estimates and drop the numerator zero. No individual terms inside a_0, a_1, b_0, b_1, or b_2 are dropped. The resulting model is intended for the compensated op-amp regime: high DC loop gain, unity crossing well above the dominant pole, below the se
+  proposed 4 predicate(s):
+    - [real_well_separated_poles] The two-pole denominator is treated as two widely separated real poles, so the pole estimates w_p1=b_0/b_1 and w_p2=b_1/b_2 are accurate.
+        b_1**2 >= 10*(4*b_0*b_2)
+    - [zero_far_from_unity] The numerator zero is at least a decade away from the unity-gain frequency, so its magnitude and phase contribution are negligible.
+        w_z1**2 >= 100*(w_GBW**2)
+    - [unity_above_dominant_pole] Unity crossing occurs well above the dominant pole, validating use of w_GBW=a_0/b_1 as the gain-bandwidth frequency.
+        w_GBW >= 10*(w_p1)
+    - [unity_below_second_pole] Unity crossing remains below the second pole, so the second pole does not strongly shift the unity-gain frequency while its phase contribution is still included.
+        w_p2 >= 2*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.9953 (median 0.9668, tolerance 0.34)
+  submitted metric formula error on 129/20 selectable samples: max 0.09704, median 0.02366
+  all-regime formula error (diagnostic): max 0.09865
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 56.3808
+       A_2 = 71.3561
+       A_f = 68.592
+       C_L = 1e-11
+       C_m = 4.98603e-12
+       G_1 = 4.63834e-05
+       G_2 = 0.000937228
+       G_f = 0.000123562
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The previous rejected cases show that lower-order asymptotic reductions are not uniformly valid over the claimed region, especially when C_m/C_prs1 is only moderately large. I therefore make no additional coefficient-term or order drops beyond the already-retained exact lumped coefficients. The finite numerator zero and both denominator dynamic terms are kept. Metrics are evaluated from the retain
+  proposed 1 predicate(s):
+    - [unity_root_real] The exact retained second-order magnitude equation has a real unity-gain solution.
+        -4*b_2**2*(-a_0**2 + b_0**2) + (-a_1**2 - 2*b_0*b_2 + b_1**2)**2 >= 1*(0)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 3.633e-15 (median 5.52e-16, tolerance 0.34)
+  submitted metric formula error on 27/20 selectable samples: max 0.0002027, median 6.516e-05
+  all-regime formula error (diagnostic): max 0.0003872
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = infeasible
+  -> INFEASIBLE with the current constraint set.
+     start 0: solver found no solution: @error: Solution Not Found
+     start 1: solver found no solution: @error: Solution Not Found
+     start 2: solver found no solution: @error: Solution Not Found
+     start 3: solver found no solution: @error: Solution Not Found
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     this a defect in the proposal, not a design conclusion.
+
+==============================================================================
+ITERATION 5
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The previous formulas expanded exact coefficients by hand, which is fragile and also made the optimizer face an unnecessarily complicated unity-root expression. I retain the exact engine coefficients as lumped quantities and make only one physical simplification: the numerator zero is ignored near unity gain. The denominator is kept as the exact second-order lumped denominator, but for compact des
+  proposed 4 predicate(s):
+    - [zero_negligible_at_gbw] The numerator s term is small at the unity-gain frequency, so the zero can be dropped from the simplified transfer function and from the phase-margin formula.
+        a_0**2 >= 100*(a_1**2*w_GBW**2)
+    - [dominant_pole_crossing] The unity-gain crossing is well above the dominant pole, so the gain-bandwidth estimate w_GBW = DC_gain*w_p1 = a_0/b_1 is valid.
+        w_GBW >= 10*(w_p1)
+    - [real_separated_denominator_poles] The second-order denominator has well-separated real poles, making w_p1 = b_0/b_1 and w_p2 = b_1/b_2 accurate pole-magnitude estimates.
+        b_1**2 >= 25*(4*b_0*b_2)
+    - [second_pole_above_crossover] The non-dominant pole is above the unity-gain crossing, so it mainly contributes phase lag and does not strongly shift the gain-bandwidth frequency.
+        w_p2 >= 3*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.9949 (median 0.9579, tolerance 0.34)
+  submitted metric formula error on 121/20 selectable samples: max 0.04933, median 0.01609
+  all-regime formula error (diagnostic): max 0.04933
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 49.2431
+       A_2 = 69.0891
+       A_f = 68.269
+       C_L = 1e-11
+       C_m = 6.69811e-12
+       G_1 = 2.67629e-05
+       G_2 = 0.000653534
+       G_f = 8.34943e-05
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+Stopped: iteration cap (5) reached, not converged
+==============================================================================
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a constraint separating
+|p_2| from GBW.
+Measured behaviourally: a predicate separates them when every design it
+admits keeps w_p2 >= w_GBW. See acceptance.py for why containment is graded
+on the dominant-pole model quantities rather than the exact ones.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.002964 at worst
+  (exact |p_2|/f_unity there: 0.03708)
+  predicates retained: 7
+    [no_coeff_drop] No individual term inside a_0, a_1, b_0, b_1, or b_2 is dropped; the named exact engine coefficients are retained as lumped quantities.  (admits w_p2/w_GBW down to 0.00296; exact 0.0371)
+    [stable_b0] The constant denominator coefficient is positive so the normalized DC denominator is well defined.  (admits w_p2/w_GBW down to 0.00296; exact 0.0371)
+    [stable_b1] The first-order denominator coefficient is positive, giving positive w_p1 and a physically stable low-frequency pole contribution.  (admits w_p2/w_GBW down to 0.00296; exact 0.0371)
+    [stable_b2] The second-order denominator coefficient is positive, giving positive w_p2 and a physically stable high-frequency denominator contribution.  (admits w_p2/w_GBW down to 0.00296; exact 0.0371)
+    [unity_crossing] The magnitude starts above unity at DC, so the positive closed-form root is the op-amp unity-gain crossing.  (admits w_p2/w_GBW down to 0.00296; exact 0.0371)
+    [finite_zero] The numerator DC coefficient is nonzero so the zero factor 1 + s*a_1/a_0 is well defined.  (admits w_p2/w_GBW down to 0.00296; exact 0.0371)
+    [unity_root_real] The exact retained second-order magnitude equation has a real unity-gain solution.  (admits w_p2/w_GBW down to 0.00296; exact 0.0371)
+
+  RESULT: NOT PASSED
+  stalled at: reached the 5-iteration cap
+
+==============================================================================
+Best design found
+==============================================================================
+  none: no iteration produced a design meeting spec on the exact
+  transfer function.
+
+==============================================================================
+Ledger
+==============================================================================
+  [no_coeff_drop] No individual term inside a_0, a_1, b_0, b_1, or b_2 is dropped; the named exact engine coefficients are retained as lumped quantities.
+      1 >= 1*(1)
+      proposed@2  never violated
+  [stable_b0] The constant denominator coefficient is positive so the normalized DC denominator is well defined.
+      G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2) >= 1*(0)
+      proposed@2  never violated
+  [stable_b1] The first-order denominator coefficient is positive, giving positive w_p1 and a physically stable low-frequency pole contribution.
+      10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1 >= 1*(0)
+      proposed@2  never violated
+  [stable_b2] The second-order denominator coefficient is positive, giving positive w_p2 and a physically stable high-frequency denominator contribution.
+      A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2) >= 1*(0)
+      proposed@2  never violated
+  [unity_crossing] The magnitude starts above unity at DC, so the positive closed-form root is the op-amp unity-gain crossing.
+      100000000000000.0*A_2**2*A_f**2*(A_1*G_2 + G_f)**2/(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**2 >= 10*(1)
+      proposed@2  never violated
+  [finite_zero] The numerator DC coefficient is nonzero so the zero factor 1 + s*a_1/a_0 is well defined.
+      100000000000000.0*A_2**2*A_f**2*G_1**2*(A_1*G_2 + G_f)**2 >= 1*(0)
+      proposed@2  never violated
+  [unity_root_real] The exact retained second-order magnitude equation has a real unity-gain solution.
+      -4*A_1**2*A_2**2*A_f**2*G_1**2*(-100000000000000.0*A_2**2*A_f**2*(A_1*G_2 + G_f)**2 + (1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)**2 + (-A_1**2*A_2**2*A_f**2*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)**2 - 2*A_1*A_2*A_f*G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2) + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)**2 >= 1*(0)
+      proposed@4  never violated
+
+Events:
+  - iter 1: proposal rejected, TF error 0.996, formula error 0.237, tolerance 0.34
+  - iter 2: infeasible before any promotion; requesting corrected metric formulas
+  - iter 3: proposal rejected, TF error 0.995, formula error 0.097, tolerance 0.34
+  - iter 4: infeasible before any promotion; requesting corrected metric formulas
+  - iter 5: proposal rejected, TF error 0.995, formula error 0.0493, tolerance 0.34

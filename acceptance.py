@@ -42,7 +42,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import sympy as sp
 
-from predicate import Predicate
+from predicate import SOLVER_TOL, Predicate
 from quantities import derive_quantities
 
 __all__ = ["SeparationReport", "separates_p2_from_gbw", "assess"]
@@ -201,8 +201,9 @@ class Separation:
             with np.errstate(all="ignore"):
                 lhs = np.broadcast_to(np.asarray(fl(*cols), dtype=float), (n,))
                 rhs = np.broadcast_to(np.asarray(fr(*cols), dtype=float), (n,))
-                out = np.abs(lhs) >= p.margin * np.abs(rhs)
-                out |= rhs == 0.0
+                target = p.margin * rhs
+                scale = np.maximum(np.abs(lhs), np.abs(target))
+                out = lhs >= target - SOLVER_TOL * scale
                 out &= np.isfinite(lhs) & np.isfinite(rhs)
         except Exception:
             return np.zeros(n, dtype=bool)

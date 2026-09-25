@@ -110,7 +110,7 @@ def main() -> int:
     print(f"\nwrote {run_dir / 'run_log.txt'}")
     print(f"wrote {run_dir / 'acceptance.json'}")
 
-    return 0 if result.acceptance.get("passed") else 1
+    return 0 if result.outcome == "converged" and result.acceptance.get("passed") else 1
 
 
 if __name__ == "__main__":

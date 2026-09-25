@@ -1,0 +1,233 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.22s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: I kept the exact DC_gain and exact w_GBW rather than replacing them by hand-expanded low-frequency expressions, because the load/output-conductance terms in b_0 and the finite-gain terms in b_1 are not uniformly negligible over all valid designs. The simplification is therefore focused on the dynamic shape: the exact second-order denominator is replaced by two well-separated first-order poles, wit
+  proposed 9 predicate(s):
+    - [real_well_separated_poles] The exact quadratic denominator behaves like two real, well-separated poles, so the denominator may be represented by cascaded first-order pole factors.
+        b_1**2 >= 10*(4*b_0*b_2)
+    - [pole_spacing] The nondominant pole estimate is sufficiently above the dominant pole estimate.
+        w_p2 >= 10*(w_p1)
+    - [rhp_zero_matches_miller_lower] The exact numerator zero magnitude is not significantly smaller than the Miller zero G_2/C_m.
+        -w_z1 >= 0.9*(G_2/C_m)
+    - [rhp_zero_matches_miller_upper] The Miller zero G_2/C_m is not significantly smaller than the exact numerator zero magnitude.
+        G_2/C_m >= 0.9*(-w_z1)
+    - [p2_matches_load_pole_lower] The exact second-pole estimate is not significantly smaller than the load-capacitance pole G_2/C_L.
+        w_p2 >= 0.9*(100000000000.0*G_2)
+    - [p2_matches_load_pole_upper] The load-capacitance pole G_2/C_L is not significantly smaller than the exact second-pole estimate.
+        100000000000.0*G_2 >= 0.9*(w_p2)
+    - [large_dc_loop_gain] The DC gain is large enough that the dominant pole contributes approximately one pole rolloff by the unity-gain region.
+        DC_gain >= 100*(1)
+    - [p2_above_crossover] The nondominant pole is above crossover enough that using w_GBW as the phase-evaluation frequency is reasonable.
+        100000000000.0*G_2 >= 2*(w_GBW)
+    - [zero_above_crossover] The RHP zero is above crossover enough that using w_GBW as the phase-evaluation frequency is reasonable.
+        G_2/C_m >= 2*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: only 22 of 200 requested design points gave usable responses
+  usable points: 22/200
+  most restrictive predicates (fraction of design space admitted):
+    p2_above_crossover                  6.775%
+    rhp_zero_matches_miller_lower      40.475%
+    p2_matches_load_pole_upper         44.575%
+    zero_above_crossover               58.625%
+    rhp_zero_matches_miller_upper      67.900%
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the exact coefficient-ratio quantities supplied by the algebra engine and avoid hand-expanding any polynomial coefficient. The numerator is kept as a single finite zero, because its sign and location materially affect phase margin. The denominator is represented as a dominant-pole plus non-dominant-pole product using the supplied pole estimates; this is valid when the quadratic has real, well-
+  proposed 3 predicate(s):
+    - [real_poles] The denominator quadratic has real poles, so interpreting the second-order denominator as two pole factors is physically meaningful.
+        b_1**2 >= 1*(4*b_0*b_2)
+    - [pole_separation] The non-dominant pole is sufficiently above the dominant pole that w_p1 and w_p2 are good pole-magnitude estimates.
+        w_p2 >= 3*(w_p1)
+    - [unity_above_dominant_pole] The loop has enough low-frequency gain that the gain-bandwidth coefficient ratio represents the unity-gain region rather than the DC plateau.
+        Abs(DC_gain) >= 10*(1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.1098 (median 0.008191, tolerance 0.34)
+  submitted metric formula error on 39/20 selectable samples: max 10.48, median 1.33
+  all-regime formula error (diagnostic): max 19.84
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 44.5909
+       A_2 = 59.9663
+       A_f = 40.2815
+       C_L = 1e-11
+       C_m = 1.21077e-14
+       G_1 = 4.85808e-05
+       G_2 = 0.000148416
+       G_f = 0.000723384
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: I made only one coefficient-level drop: the finite-R_L dc leakage term in b_0. The feedback shows that C_m can be comparable to or smaller than C_prs1, so the usual Miller-only identities such as GBW=G_1/C_m and simple two-pole PM formulas are not safe over the admitted design region. Therefore b_1, b_2, a_0, and a_1 are retained by their exact named coefficients. The metrics use the closed-form u
+  proposed 3 predicate(s):
+    - [drop_b0_RL_leak] The load-conductance contribution to the dc denominator coefficient is negligible compared with the two transconductance feedback paths.
+        Abs(A_2*G_f + A_f*G_2) >= 10*(1.0e-7*Abs(A_2*A_f))
+    - [unity_crossing_exists] The low-frequency gain is well above unity, so the positive closed-form unity-gain crossing used for GBW and PM is meaningful.
+        Abs(a_0) >= 10*(Abs(b_0))
+    - [no_G1_over_Cm_shortcut] The exact b_1 is retained; no assumption is made that C_m dominates C_prs1 or that w_GBW equals G_1/C_m.
+        Abs(b_1) >= 1*(0)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.09353 (median 0.01438, tolerance 0.34)
+  submitted metric formula error on 21/20 selectable samples: max 0.07958, median 0.009372
+  all-regime formula error (diagnostic): max 0.08553
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = infeasible
+  -> INFEASIBLE with the current constraint set.
+     start 0: solver found no solution: @error: Solution Not Found
+     start 1: solver found no solution: @error: Solution Not Found
+     start 2: solver found no solution: @error: Solution Not Found
+     start 3: solver found no solution: @error: Solution Not Found
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     this a defect in the proposal, not a design conclusion.
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The previous failure was consistent with hand-expanded metric algebra rather than with the circuit regime. I therefore keep the exact named denominator coefficients and the exact DC coefficient ratio, make no G_1/C_m shortcut, and introduce only one additional engineering simplification: the numerator zero is ignored for bandwidth and phase calculations. This is justified only when the zero term a
+  proposed 2 predicate(s):
+    - [drop_num_zero_at_unity] The numerator zero term is negligible at the unity crossing used for GBW and PM; its magnitude and phase contribution are below about 10 percent.
+        a_0**2 >= 100*(a_1**2*(2*b_0*b_2 - b_1**2 + sqrt(4*b_2**2*(a_0**2 - b_0**2) + (-2*b_0*b_2 + b_1**2)**2))/(2*b_2**2))
+    - [positive_unity_root] The low-frequency gain of the simplified transfer function is comfortably above unity, so the positive closed-form unity-gain root is the physically relevant crossing.
+        a_0**2 >= 100*(b_0**2)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.9952 (median 0.9619, tolerance 0.34)
+  submitted metric formula error on 21/20 selectable samples: max 0.0001111, median 7.03e-05
+  all-regime formula error (diagnostic): max 0.0001537
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 65.6603
+       A_2 = 55.279
+       A_f = 53.2625
+       C_L = 1e-11
+       C_m = 1.25014e-13
+       G_1 = 9.7009e-05
+       G_2 = 3.6506e-05
+       G_f = 3.0493e-05
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 5
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The previous response error indicates that dynamic terms must not be collapsed into a dominant-pole or G_1/C_m model. I therefore retain the exact numerator and the exact b_1 and b_2 denominator coefficients, including C_prs1, C_m, feedforward, and load-capacitance effects. The only remaining term drop is the dc load-conductance leakage contribution inside b_0, and I tighten its validity requireme
+  proposed 2 predicate(s):
+    - [drop_b0_RL_leak_tight] The omitted load-conductance leakage part of b_0 is at most 1% of the retained dc feedback-path contribution.
+        10000000.0*Abs(G_1*(A_2*G_f + A_f*G_2)) >= 100*(Abs(10000000.0*G_1*(A_2*G_f + A_f*G_2) - b_0))
+    - [well_damped_denominator_for_b0_drop] The second-order denominator is sufficiently overdamped that a small b_0 perturbation does not produce a large resonant pointwise transfer-function error.
+        b_1**2 >= 4*(4*Abs(b_0*b_2))
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 200 point(s) satisfying every predicate
+  max relative error 0.01001 (median 0.006858, tolerance 0.34)
+  submitted metric formula error on 31/20 selectable samples: max 0.009335, median 0.006508
+  all-regime formula error (diagnostic): max 0.009914
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = infeasible
+  -> INFEASIBLE with the current constraint set.
+     start 0: solver found no solution: @error: Solution Not Found
+     start 1: solver found no solution: @error: Solution Not Found
+     start 2: solver found no solution: @error: Solution Not Found
+     start 3: solver found no solution: @error: Solution Not Found
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     this a defect in the proposal, not a design conclusion.
+
+==============================================================================
+Stopped: iteration cap (5) reached, not converged
+==============================================================================
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a constraint separating
+|p_2| from GBW.
+Measured behaviourally: a predicate separates them when every design it
+admits keeps w_p2 >= w_GBW. See acceptance.py for why containment is graded
+on the dominant-pole model quantities rather than the exact ones.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.002792 at worst
+  (exact |p_2|/f_unity there: 0.0359)
+  predicates retained: 5
+    [drop_b0_RL_leak] The load-conductance contribution to the dc denominator coefficient is negligible compared with the two transconductance feedback paths.  (admits w_p2/w_GBW down to 0.00279; exact 0.0359)
+    [unity_crossing_exists] The low-frequency gain is well above unity, so the positive closed-form unity-gain crossing used for GBW and PM is meaningful.  (admits w_p2/w_GBW down to 0.00279; exact 0.0359)
+    [no_G1_over_Cm_shortcut] The exact b_1 is retained; no assumption is made that C_m dominates C_prs1 or that w_GBW equals G_1/C_m.  (admits w_p2/w_GBW down to 0.00279; exact 0.0359)
+    [drop_b0_RL_leak_tight] The omitted load-conductance leakage part of b_0 is at most 1% of the retained dc feedback-path contribution.  (admits w_p2/w_GBW down to 0.00279; exact 0.0359)
+    [well_damped_denominator_for_b0_drop] The second-order denominator is sufficiently overdamped that a small b_0 perturbation does not produce a large resonant pointwise transfer-function error.  (admits w_p2/w_GBW down to 0.00348; exact 0.0359)
+
+  RESULT: NOT PASSED
+  stalled at: reached the 5-iteration cap
+
+==============================================================================
+Best design found
+==============================================================================
+  none: no iteration produced a design meeting spec on the exact
+  transfer function.
+
+==============================================================================
+Ledger
+==============================================================================
+  [drop_b0_RL_leak] The load-conductance contribution to the dc denominator coefficient is negligible compared with the two transconductance feedback paths.
+      Abs(A_2*G_f + A_f*G_2) >= 10*(1.0e-7*Abs(A_2*A_f))
+      proposed@3  never violated
+  [unity_crossing_exists] The low-frequency gain is well above unity, so the positive closed-form unity-gain crossing used for GBW and PM is meaningful.
+      Abs(10000000.0*A_1*A_2*A_f*G_1*G_2 + 10000000.0*A_2*A_f*G_1*G_f) >= 10*(Abs(1.0*A_2*A_f*G_1 + 10000000.0*A_2*G_1*G_f + 10000000.0*A_f*G_1*G_2))
+      proposed@3  never violated
+  [no_G1_over_Cm_shortcut] The exact b_1 is retained; no assumption is made that C_m dominates C_prs1 or that w_GBW equals G_1/C_m.
+      Abs(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1) >= 1*(0)
+      proposed@3  never violated
+  [drop_b0_RL_leak_tight] The omitted load-conductance leakage part of b_0 is at most 1% of the retained dc feedback-path contribution.
+      10000000.0*Abs(G_1*(A_2*G_f + A_f*G_2)) >= 100*(Abs(1.0*A_2*A_f*G_1 + 10000000.0*A_2*G_1*G_f + 10000000.0*A_f*G_1*G_2 - 10000000.0*G_1*(A_2*G_f + A_f*G_2)))
+      proposed@5  never violated
+  [well_damped_denominator_for_b0_drop] The second-order denominator is sufficiently overdamped that a small b_0 perturbation does not produce a large resonant pointwise transfer-function error.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 >= 4*(4*Abs((1.0*A_2*A_f*G_1 + 10000000.0*A_2*G_1*G_f + 10000000.0*A_f*G_1*G_2)*(0.00796178343949045*A_1*A_2*A_f*C_m*G_2 + 0.0001*A_1*A_2*A_f*C_m + 7.96178343949045e-14*A_1*A_2*A_f*G_2)))
+      proposed@5  never violated
+
+Events:
+  - iter 1: claimed regime insufficiently sampled; fed back as unverifiable
+  - iter 2: proposal rejected, TF error 0.11, formula error 10.5, tolerance 0.34
+  - iter 3: infeasible before any promotion; requesting corrected metric formulas
+  - iter 4: proposal rejected, TF error 0.995, formula error 0.000111, tolerance 0.34
+  - iter 5: infeasible before any promotion; requesting corrected metric formulas
