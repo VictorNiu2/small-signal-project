@@ -1,0 +1,52 @@
+{
+  "reasoning": "Use a light-touch engineering model: keep the exact DC gain and exact coefficient-ratio zero/GBW/pole estimates by name, and avoid hand-expanding the symbolic coefficients. The only transfer-function simplification is to replace the exact quadratic denominator by a separated two-pole product using w_p1 and w_p2; this drops the small 1/w_p2 contribution to the linear denominator coefficient when w_p2 is well above w_p1. The numerator zero is retained because it can materially affect phase margin. Metrics use exact named coefficient ratios wherever possible, so the claimed region is wider than a fully Miller-reduced G_1/C_m, G_2/C_L, A_1*A_2 model.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan(w_GBW/w_z1) - atan(w_GBW/w_p1) - atan(w_GBW/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "pole_sep",
+      "text": "The denominator may be represented as two separated first-order pole factors using the coefficient-ratio pole estimates; the neglected contribution of the second pole to the s coefficient is small.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10.0,
+      "origin": "replace normalized denominator by (1 + s/w_p1)*(1 + s/w_p2)"
+    },
+    {
+      "id": "gbw_above_dom_pole",
+      "text": "The unity-gain estimate lies well above the dominant pole, so the dominant-pole asymptote is valid at crossover.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10.0,
+      "origin": "use w_GBW as the unity-gain frequency estimate"
+    },
+    {
+      "id": "unity_mag_lower",
+      "text": "At the estimated crossover, the exact coefficient-form magnitude is not far below unity; this bounds error from using w_GBW instead of solving the exact crossing.",
+      "lhs": "a_0**2 + (a_1*w_GBW)**2",
+      "rhs": "(b_0 - b_2*w_GBW**2)**2 + (b_1*w_GBW)**2",
+      "margin": 0.25,
+      "origin": "use w_GBW in GBW_Hz and PM_deg"
+    },
+    {
+      "id": "unity_mag_upper",
+      "text": "At the estimated crossover, the exact coefficient-form magnitude is not far above unity; together with unity_mag_lower this keeps the estimated and true crossings close enough for screening.",
+      "lhs": "(b_0 - b_2*w_GBW**2)**2 + (b_1*w_GBW)**2",
+      "rhs": "a_0**2 + (a_1*w_GBW)**2",
+      "margin": 0.25,
+      "origin": "use w_GBW in GBW_Hz and PM_deg"
+    },
+    {
+      "id": "real_pole_check",
+      "text": "The quadratic denominator has real poles or is at least on the real-pole side of the second-order boundary; this licenses interpreting w_p1 and w_p2 as dominant and nondominant pole magnitudes.",
+      "lhs": "discriminant",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "interpret PM_deg using two arctangent pole phase terms"
+    }
+  ]
+}

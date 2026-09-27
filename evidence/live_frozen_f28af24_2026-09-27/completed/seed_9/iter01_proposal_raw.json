@@ -1,0 +1,52 @@
+{
+  "reasoning": "Use the engine-defined coefficient ratios rather than hand-expanding coefficients. The simplified model keeps the finite numerator zero because its sign determines whether it is LHP phase lead or RHP phase lag, but replaces the exact quadratic denominator by the standard separated-pole product using the dominant-pole estimates w_p1 and w_p2. The GBW metric uses the coefficient-ratio estimate w_GBW, not the further G_1/C_m approximation. The predicates enforce high DC gain, dominant-pole behavior, real/well-separated poles, crossover below the second pole, and a zero far enough from crossover that the coefficient-ratio GBW is not badly shifted by numerator magnitude.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain), 10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180/pi*(pi + atan(w_GBW/w_z1) - atan(w_GBW/w_p1) - atan(w_GBW/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "high_dc_gain",
+      "text": "DC gain is large enough that the unity-gain crossing is far above the dominant pole and a GBW concept is meaningful.",
+      "lhs": "DC_gain**2",
+      "rhs": "1",
+      "margin": 100,
+      "origin": "use of coefficient-ratio GBW and phase-margin estimate"
+    },
+    {
+      "id": "dominant_pole_crossing",
+      "text": "Unity-gain estimate is at least one decade above the dominant pole estimate.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "dominant-pole GBW approximation"
+    },
+    {
+      "id": "real_separated_poles",
+      "text": "Quadratic denominator has real, well-separated poles so w_p1 and w_p2 are meaningful pole-magnitude estimates.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "replacement of exact second-order denominator by separated-pole product"
+    },
+    {
+      "id": "second_pole_not_below_crossing",
+      "text": "The second pole is not below the estimated unity-gain frequency.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 1,
+      "origin": "phase-margin estimate evaluated at w_GBW"
+    },
+    {
+      "id": "zero_not_setting_gbw",
+      "text": "The numerator zero is far enough from crossover that it does not strongly move the unity-gain frequency magnitude; its phase is still retained in PM.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 9,
+      "origin": "GBW_Hz = w_GBW/(2*pi)"
+    }
+  ]
+}

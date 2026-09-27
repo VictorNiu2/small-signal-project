@@ -1,0 +1,36 @@
+{
+  "reasoning": "To avoid the prior large TF error and poor conditioning, I do not drop any internal coefficient terms. The retained transfer function is the exact coefficient-ratio normalized second-order model, written using named exact quantities rather than expanded polynomials. The only engineering approximations are in the metrics: the unity crossing is estimated by w_GBW=a_0/b_1, and PM is evaluated at that estimated crossing using the retained numerator zero and second-order denominator phase. The predicates require the b_1*s term to dominate b_0 at unity, the b_2*s**2 term to remain a bounded correction, and the numerator zero not to move the unity crossing appreciably.",
+  "simplified_tf": "DC_gain*(1 + a_1*s/a_0)/(1 + s/w_p1 + s**2/(w_p1*w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180*(pi + atan(a_1*w_GBW/a_0) - atan2(w_GBW/w_p1, 1 - w_GBW**2/(w_p1*w_p2)))/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "gbw_above_dom_pole",
+      "text": "At the estimated unity crossing, the b_1*s denominator term dominates b_0, so w_GBW is well above the dominant pole and a_0/b_1 is a valid unity-crossing estimate.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "using w_GBW=a_0/b_1 instead of solving the exact unity-gain equation"
+    },
+    {
+      "id": "gbw_below_nd_pole",
+      "text": "At the estimated unity crossing, the b_2*s**2 denominator term is still a bounded correction relative to b_1*s, so the second pole does not strongly shift the unity crossing.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 5,
+      "origin": "using w_GBW=a_0/b_1 for GBW while retaining second-order phase only in PM"
+    },
+    {
+      "id": "zero_does_not_set_crossing",
+      "text": "At the estimated unity crossing, the numerator constant term dominates the numerator s term in magnitude, so the zero affects phase but does not materially move the unity crossing.",
+      "lhs": "a_0**2",
+      "rhs": "(a_1*w_GBW)**2",
+      "margin": 25,
+      "origin": "using w_GBW from denominator coefficient ratio while evaluating zero phase separately"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "reasoning": "Use the classical Miller-compensated two-pole/one-RHP-zero form. The retained terms are: a_0 dominated by A_1*G_2, a_1 dominated by -C_m*G_1, b_0 dominated by A_2*G_f, b_1 dominated by A_1*A_2*A_f*C_m*G_2, and b_2 dominated by the C_L*C_m load-capacitance product term. This gives DC gain approximately A_1*A_f*G_2/G_f, unity-gain estimate approximately G_1/C_m, an RHP zero at G_2/C_m, dominant pole at G_1*G_f/(A_1*A_f*C_m*G_2), and nondominant pole at G_2/C_L with C_L = 1e-11. The predicates below must hold before using these reduced expressions.",
+  "simplified_tf": "(10000000.0*A_1*A_2*A_f*G_1*(G_2 - C_m*s))/(10000000.0*A_2*G_1*G_f + 10000000.0*A_1*A_2*A_f*C_m*G_2*s + 0.0001*A_1*A_2*A_f*C_m*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log(abs(A_1*A_f*G_2/G_f), 10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "180 + (180/pi)*(atan(-G_1/G_2) - atan(A_1*A_f*G_2/G_f) - atan(1.0e-11*G_1/(C_m*G_2)))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "a0_dom",
+      "text": "In a_0, the A_1*G_2 term dominates the G_f term.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "a_0 -> 10000000.0*A_1*A_2*A_f*G_1*G_2"
+    },
+    {
+      "id": "a1_dom",
+      "text": "In a_1, the Miller feedforward term C_m*G_1 dominates the feedback and second-stage input-capacitance terms.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 10,
+      "origin": "a_1 -> -10000000.0*A_1*A_2*A_f*C_m*G_1"
+    },
+    {
+      "id": "b0_dom",
+      "text": "In b_0, the A_2*G_f term dominates the load-conductance and second-stage output-conductance terms.",
+      "lhs": "A_2*G_f",
+      "rhs": "1.0e-7*A_2*A_f + A_f*G_2",
+      "margin": 10,
+      "origin": "b_0 -> 10000000.0*G_1*A_2*G_f"
+    },
+    {
+      "id": "b1_dom",
+      "text": "In b_1, the Miller term A_1*A_2*A_f*C_m*G_2 dominates the sum of all other b_1 terms.",
+      "lhs": "A_1*A_2*A_f*C_m*G_2",
+      "rhs": "b_1/10000000.0 - A_1*A_2*A_f*C_m*G_2",
+      "margin": 10,
+      "origin": "b_1 -> 10000000.0*A_1*A_2*A_f*C_m*G_2"
+    },
+    {
+      "id": "b2_dom",
+      "text": "In b_2, the load-capacitance times Miller-capacitance term dominates the C_prs1-related and C_L*G_2 terms.",
+      "lhs": "0.01256*C_m",
+      "rhs": "C_m*G_2 + 1.0e-11*G_2",
+      "margin": 10,
+      "origin": "b_2 -> 0.0001*A_1*A_2*A_f*C_m"
+    },
+    {
+      "id": "real_poles",
+      "text": "The second-order denominator has real poles, so the dominant/nondominant pole interpretation is meaningful.",
+      "lhs": "discriminant",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "use of w_p1 and w_p2 as pole magnitudes"
+    },
+    {
+      "id": "pole_separation",
+      "text": "The nondominant pole is well above the dominant pole, validating the coefficient-ratio pole estimates.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "w_p1 = b_0/b_1 and w_p2 = b_1/b_2 estimates"
+    },
+    {
+      "id": "unity_above_p1",
+      "text": "The unity-gain estimate is well above the dominant pole, validating the single-dominant-pole GBW interpretation.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "GBW_Hz -> G_1/(2*pi*C_m)"
+    },
+    {
+      "id": "gbw_classic",
+      "text": "The classical transconductance-over-compensation-capacitance GBW approximation is licensed by the dominant a_0 and b_1 terms.",
+      "lhs": "G_1/C_m",
+      "rhs": "w_GBW",
+      "margin": 0.8,
+      "origin": "w_GBW approximately G_1/C_m"
+    }
+  ]
+}

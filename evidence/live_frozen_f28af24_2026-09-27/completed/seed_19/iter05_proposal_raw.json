@@ -1,0 +1,44 @@
+{
+  "reasoning": "To widen the usable region, I am not making any optional dominant-term substitutions inside the exact coefficients. The retained engineering model is the normalized one-zero/two-pole form using the exact named coefficient ratios. The only approximations are the engineering interpretation of the coefficient-ratio pole/zero form and the use of its closed-form unity-crossing phase metrics; therefore the added predicates only guard high-gain unity crossing and separated dominant-pole interpretation, without adding narrow coefficient-level dominance assumptions.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/(1 + s/w_p1 + s**2/(w_p1*w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "high_gain_unity_branch",
+      "text": "Use the positive unity-gain crossing branch only in the high-loop-gain region; this tightens the existing unity-exists requirement but remains much weaker than the 60 dB gain specification.",
+      "lhs": "Abs(DC_gain)",
+      "rhs": "1",
+      "margin": 10.0,
+      "origin": "closed-form unity-crossing GBW_Hz and PM_deg branch selection"
+    },
+    {
+      "id": "dominant_pole_ordering",
+      "text": "The coefficient-ratio pole labels are interpreted as dominant first pole and higher-frequency second pole only when the second pole estimate is above the first.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 2.0,
+      "origin": "normalized one-zero/two-pole engineering interpretation"
+    },
+    {
+      "id": "unity_above_dominant_pole",
+      "text": "The unity-gain point is assumed to lie well above the dominant pole, as expected for a high-gain compensated amplifier.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10.0,
+      "origin": "using the dominant-pole coefficient-ratio model for GBW and PM metrics"
+    },
+    {
+      "id": "second_pole_not_far_below_unity",
+      "text": "The second pole estimate must not be far below the unity-gain region; otherwise the selected PM expression is not a useful compensated-amplifier metric.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 0.05,
+      "origin": "phase-margin evaluation of the retained two-pole model"
+    }
+  ]
+}

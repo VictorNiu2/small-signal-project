@@ -1,0 +1,116 @@
+{
+  "reasoning": "Assuming positive physical design variables, I reduced the exact second-order/one-zero transfer function to the standard Miller-compensated two-stage form. The retained behavior is DC gain A_1*A_2, dominant pole G_1/(A_1*A_2*C_m), non-dominant load pole G_2/C_L, and the Miller RHP zero G_2/C_m. Terms associated with feedback conductance G_f, finite R_L feedthrough, second-stage input parasitic C_prs1, and loading/feedforward corrections are dropped only when the predicates below pass. The PM formula uses the coefficient-ratio unity-gain estimate G_1/C_m and includes both the second pole and the RHP zero phase lag.",
+  "simplified_tf": "A_1*A_2*(1 - s*C_m/G_2)/((1 + s*A_1*A_2*C_m/G_1)*(1 + s*C_L/G_2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(A_1*A_2), 10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "90 - 180/pi*(atan(G_1*C_L/(C_m*G_2)) + atan(G_1/G_2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "a0_drop_Gf",
+      "text": "The A_1*G_2 contribution dominates the G_f contribution in the numerator DC coefficient, allowing DC numerator gain to be approximated by the forward high-gain path.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "DC gain A_1*A_2; drop G_f term in a_0"
+    },
+    {
+      "id": "a1_zero_dominance",
+      "text": "The C_m*G_1 term dominates the omitted feedback and parasitic terms in the numerator s coefficient, giving a RHP zero near G_2/C_m.",
+      "lhs": "(C_m*G_1)**2",
+      "rhs": "((-a_1)/(R_L*A_1*A_2*A_f) - C_m*G_1)**2",
+      "margin": 100,
+      "origin": "zero approximation w_z1 ≈ -G_2/C_m"
+    },
+    {
+      "id": "b0_forward_output_path",
+      "text": "The A_f*G_2 term dominates the omitted feedback and load-leakage terms in b_0.",
+      "lhs": "(A_f*G_2)**2",
+      "rhs": "(b_0/(R_L*G_1) - A_f*G_2)**2",
+      "margin": 100,
+      "origin": "DC gain and dominant-pole approximation"
+    },
+    {
+      "id": "b1_miller_path",
+      "text": "The A_1*A_2*A_f*C_m*G_2 term dominates the omitted b_1 terms.",
+      "lhs": "(A_1*A_2*A_f*C_m*G_2)**2",
+      "rhs": "(b_1/R_L - A_1*A_2*A_f*C_m*G_2)**2",
+      "margin": 100,
+      "origin": "GBW ≈ G_1/C_m and p1 ≈ G_1/(A_1*A_2*C_m)"
+    },
+    {
+      "id": "b2_load_cap_dominance",
+      "text": "The load-capacitance contribution dominates the omitted b_2 terms, so the non-dominant pole is approximated by G_2/C_L.",
+      "lhs": "(R_L*C_L*A_1*A_2*A_f*C_m)**2",
+      "rhs": "(b_2 - R_L*C_L*A_1*A_2*A_f*C_m)**2",
+      "margin": 100,
+      "origin": "p2 ≈ G_2/C_L"
+    },
+    {
+      "id": "dc_gain_check",
+      "text": "The simplified DC gain A_1*A_2 is close to the exact coefficient-ratio DC_gain.",
+      "lhs": "(A_1*A_2)**2",
+      "rhs": "(DC_gain - A_1*A_2)**2",
+      "margin": 100,
+      "origin": "Gain_dB formula"
+    },
+    {
+      "id": "gbw_check",
+      "text": "The simplified unity-gain estimate G_1/C_m is close to the exact coefficient-ratio estimate w_GBW.",
+      "lhs": "(G_1/C_m)**2",
+      "rhs": "(w_GBW - G_1/C_m)**2",
+      "margin": 100,
+      "origin": "GBW_Hz formula and PM crossover frequency"
+    },
+    {
+      "id": "p1_check",
+      "text": "The simplified dominant-pole estimate G_1/(A_1*A_2*C_m) is close to w_p1.",
+      "lhs": "(G_1/(A_1*A_2*C_m))**2",
+      "rhs": "(w_p1 - G_1/(A_1*A_2*C_m))**2",
+      "margin": 100,
+      "origin": "dominant pole in simplified_tf"
+    },
+    {
+      "id": "p2_check",
+      "text": "The simplified non-dominant load-pole estimate G_2/C_L is close to w_p2.",
+      "lhs": "(G_2/C_L)**2",
+      "rhs": "(w_p2 - G_2/C_L)**2",
+      "margin": 100,
+      "origin": "second pole in simplified_tf and PM_deg formula"
+    },
+    {
+      "id": "rhp_zero_check",
+      "text": "The signed zero estimate w_z1 is close to -G_2/C_m, confirming a RHP zero of magnitude G_2/C_m.",
+      "lhs": "(G_2/C_m)**2",
+      "rhs": "(w_z1 + G_2/C_m)**2",
+      "margin": 100,
+      "origin": "RHP zero in simplified_tf and PM_deg formula"
+    },
+    {
+      "id": "real_separated_poles",
+      "text": "The denominator poles are real enough for coefficient-ratio pole estimates to be meaningful.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 2,
+      "origin": "use of w_p1 and w_p2 as pole estimates"
+    },
+    {
+      "id": "dominant_pole_separation",
+      "text": "The non-dominant pole is well above the dominant pole.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "dominant-pole GBW and PM approximations"
+    },
+    {
+      "id": "unity_above_p1",
+      "text": "The estimated unity-gain frequency is well above the dominant pole, allowing the first pole to contribute approximately 90 degrees of lag at crossover.",
+      "lhs": "G_1/C_m",
+      "rhs": "G_1/(A_1*A_2*C_m)",
+      "margin": 10,
+      "origin": "PM_deg formula"
+    }
+  ]
+}

@@ -1,0 +1,297 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.21s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the standard Miller-compensated two-pole, one-RHP-zero form. Keep the exact DC gain through DC_gain = a_0/b_0, but approximate the unity-gain frequency by G_1/C_m, the nondominant pole by G_2/C_L, and the RHP zero by G_2/C_m. The dominant pole is then inferred from gain-bandwidth conservation as (G_1/C_m)/DC_gain. This is appropriate only when the Miller b_1 term dominates, the numerator zero 
+  proposed 14 predicate(s):
+    - [num_a1_main] The Miller feed-forward numerator term proportional to C_m*G_1 dominates the feedback/feedthrough corrections in a_1, giving a RHP zero.
+        C_m*G_1 >= 10*(G_f*(C_m + C_prs1))
+    - [num_a0_main] The high-gain second-stage transconductance contribution in a_0 dominates the direct feedback conductance contribution.
+        A_1*G_2 >= 10*(G_f)
+    - [zero_ratio_check_low] The exact coefficient-ratio zero estimate agrees with the simplified RHP zero frequency from below within about 10%.
+        -w_z1 >= 0.9*(G_2/C_m)
+    - [zero_ratio_check_high] The simplified RHP zero frequency agrees with the exact coefficient-ratio zero estimate from below within about 10%.
+        G_2/C_m >= 0.9*(-w_z1)
+    - [b1_miller_dominant] The main Miller term in b_1 dominates the sum of all other b_1 contributions.
+        A_1*A_2*A_f*C_m*G_2*R_L >= 10*(-A_1*A_2*A_f*C_m*G_2*R_L + b_1)
+    - [gbw_ratio_check_low] The exact coefficient-ratio GBW estimate is not more than about 10% below G_1/C_m.
+        w_GBW >= 0.9*(G_1/C_m)
+    - [gbw_ratio_check_high] The simplified G_1/C_m GBW estimate is not more than about 10% below the exact coefficient-ratio GBW estimate.
+        G_1/C_m >= 0.9*(w_GBW)
+    - [b2_loadcap_over_cprs1] The load-capacitance Miller product dominates the input-parasitic part of b_2 associated with C_prs1.
+        C_L >= 10*(C_prs1)
+    - [b2_loadcap_over_feedthrough] The compensation capacitance is large compared with the second-stage input capacitance, so the C_L*C_m part of b_2 dominates the C_L*C_prs1 feedthrough part.
+        C_m >= 10*(C_prs1)
+    - [p2_ratio_check_low] The exact coefficient-ratio nondominant pole estimate is not more than about 10% below G_2/C_L.
+        w_p2 >= 0.9*(G_2/C_L)
+    - [p2_ratio_check_high] The simplified G_2/C_L nondominant pole estimate is not more than about 10% below the exact coefficient-ratio nondominant pole estimate.
+        G_2/C_L >= 0.9*(w_p2)
+    - [real_separated_poles] The denominator poles are real and well separated, so coefficient-ratio pole estimates and dominant-pole gain-bandwidth reasoning are valid.
+        b_1**2 >= 10*(4*b_0*b_2)
+    - [unity_below_p2] The nondominant pole is above the estimated unity-gain frequency, so the unity crossing is close to G_1/C_m while its phase lag can be included perturbatively.
+        G_2/C_L >= 2*(G_1/C_m)
+    - [unity_below_rhp_zero] The RHP zero is above the estimated unity-gain frequency, so it mainly contributes phase lag without strongly moving the crossing frequency.
+        G_2/C_m >= 2*(G_1/C_m)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: only 20 of 200 requested design points gave usable responses
+  usable points: 20/200
+  most restrictive predicates (fraction of design space admitted):
+    unity_below_p2                      6.675%
+    num_a1_main                         8.375%
+    b1_miller_dominant                 16.950%
+    gbw_ratio_check_low                23.975%
+    b2_loadcap_over_feedthrough        35.850%
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The previous coefficient-level dominance assumptions made the valid region too small, so I do not drop any coefficient-internal terms. The retained macromodel is the complete two-pole/one-zero coefficient form using the exact named coefficients. Metrics use the closed-form unity-gain crossing of this retained second-order/first-order model rather than the looser w_GBW estimate; therefore no Miller
+  proposed 3 predicate(s):
+    - [dc_gain_above_unity] A unity-gain crossing exists above DC only if the low-frequency loop gain is comfortably above one.
+        Abs(DC_gain) >= 1.05*(1)
+    - [unity_root_real] The quadratic in omega squared used for the closed-form unity-gain crossing must have a real solution.
+        -4*b_2**2*(-a_0**2 + b_0**2) + (-a_1**2 - 2*b_0*b_2 + b_1**2)**2 >= 1*(0)
+    - [unity_root_positive] The selected principal unity-gain root must correspond to positive omega squared.
+        a_1**2 + 2*b_0*b_2 - b_1**2 + sqrt(-4*b_2**2*(-a_0**2 + b_0**2) + (-a_1**2 - 2*b_0*b_2 + b_1**2)**2) >= 1*(0)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 4.412e-15 (median 5.486e-16, tolerance 0.34)
+  submitted metric formula error on 14/20 selectable samples: max 0.0001885, median 6.523e-05
+  all-regime formula error (diagnostic): max 0.000238
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 76.0816
+       A_2 = 56.0925
+       A_f = 57.6033
+       C_L = 1e-11
+       C_m = 1.34372e-12
+       G_1 = 0.000803184
+       G_2 = 4.08998e-05
+       G_f = 0.000813326
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: To widen the valid design region, I do not make the usual aggressive Miller approximations such as GBW = G_1/C_m, dropping the numerator zero, or dropping the second pole. Those approximations are often what exclude otherwise valid sampled designs near the PM limits. The simplified transfer function is therefore the compact one-zero/two-pole coefficient-ratio form using the exact named coefficient
+  proposed 3 predicate(s):
+    - [dc_above_unity] The open-loop DC gain is well above unity, so a unity-gain bandwidth and phase margin are meaningful.
+        DC_gain**2 >= 100*(1)
+    - [unity_root_real] The closed-form unity-gain equation of the retained one-zero/two-pole model has a real solution.
+        -4*b_2**2*(-a_0**2 + b_0**2) + (-a_1**2 - 2*b_0*b_2 + b_1**2)**2 >= 1*(0)
+    - [dominant_pole_order] The coefficient-ratio pole labels are ordered with w_p1 as the dominant-pole estimate and w_p2 as the higher-frequency pole estimate.
+        w_p2 >= 1*(w_p1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 1.586e-15 (median 5.997e-16, tolerance 0.34)
+  submitted metric formula error on 21/20 selectable samples: max 0.0001921, median 6e-05
+  all-regime formula error (diagnostic): max 0.0005874
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = solver_failed
+  -> SOLVER_FAILED with the current constraint set.
+     start 0: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i6=((((180)*(((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*(((
+ -(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i0))
+     start 1: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i15=((((180)*(((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*((
+ (-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i9)
+     start 2: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i24=((((180)*(((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*((
+ (-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i18
+     start 3: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i33=((((180)*(((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*((
+ (-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i27
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     This is a solver failure, not proof the design is infeasible.
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Retain the exact DC gain and the exact coefficient-ratio zero estimate, because the Miller/feed-forward zero can materially affect phase margin. Simplify the denominator to a separated real two-pole form using the coefficient-ratio pole estimates. For unity-crossing metrics, replace the dominant pole by its integrator asymptote, but keep the second-pole magnitude rolloff and the zero magnitude/pha
+  proposed 3 predicate(s):
+    - [real_separated_poles] The denominator poles are real and well separated, so the coefficient-ratio pole estimates may be used as the two physical pole magnitudes.
+        b_1**2 >= 10*(4*b_0*b_2)
+    - [strong_pole_separation] The non-dominant pole is far above the dominant pole, so adding the small 1/w_p2 term in the factored two-pole denominator is negligible.
+        w_p2 >= 100*(w_p1)
+    - [dominant_pole_integrator_at_unity] Unity gain occurs far above the dominant pole, so the dominant-pole factor contributes approximately an integrator magnitude w_GBW/omega in the GBW formula.
+        w_GBW >= 100*(w_p1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.02437 (median 0.003568, tolerance 0.34)
+  submitted metric formula error on 34/20 selectable samples: max 0.0001359, median 0.0001013
+  all-regime formula error (diagnostic): max 0.0003935
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  12/12 starts converged; status = ok
+  best design:
+    G_1   = 2.01677e-05
+    G_2   = 1.00486e-05
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 53.7521
+    A_f   = 80
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 60
+    GBW_Hz    = 4.54153e+06
+    PM_deg    = 45
+    Power_uW  = 3.61947
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 60
+    GBW_Hz    = 4.54367e+06
+    PM_deg    = 44.9461
+    Power_uW  = 3.61947
+  approximate/exact GBW ratio = 0.9995   PM error = +0.05 deg
+    [OK  ] dc_above_unity: The open-loop DC gain is well above unity, so a unity-gain bandwidth and phase margin are meaningful.
+           slack ratio = 1e+04
+    [OK  ] unity_root_real: The closed-form unity-gain equation of the retained one-zero/two-pole model has a real solution.
+           slack ratio = 2
+    [OK  ] dominant_pole_order: The coefficient-ratio pole labels are ordered with w_p1 as the dominant-pole estimate and w_p2 as the higher-frequency pole estimate.
+           slack ratio = 710.4
+    [OK  ] real_separated_poles: The denominator poles are real and well separated, so the coefficient-ratio pole estimates may be used as the two physical pole magnitudes.
+           slack ratio = 17.76
+    [OK  ] dominant_pole_integrator_at_unity: Unity gain occurs far above the dominant pole, so the dominant-pole factor contributes approximately an integrator magnitude w_GBW/omega in the GBW formula.
+           slack ratio = 10
+
+  specs (exact): MISSED -> PM 44.95 deg outside [45, 90]
+  submitted formula error at solved design = 6.653e-07
+
+[6] Diagnosis
+  cause: successful starts disagree widely; likely a local minimum.
+  re-running multi-start with different seeds before concluding.
+  re-running did not help; the miss is not a local-minimum artifact.
+  All retained predicates hold and the solve converged, yet the exact
+  transfer function misses spec. The approximation set does not
+  describe this design point: a condition is missing.
+
+==============================================================================
+ITERATION 5
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: I keep the retained one-zero/two-pole form and do not expand any exact coefficient. The previous failure is a boundary-sensitivity problem: PM was evaluated with the coefficient-ratio unity estimate while the design placed unity too close to the non-dominant pole/phase-rolloff region, so a sub-0.1 degree phase error changed pass/fail. The revised set therefore uses the closed-form unity crossing o
+  proposed 1 predicate(s):
+    - [unity_below_nondominant_pole_guard] The unity-gain region must not sit on top of the non-dominant pole. This excludes the previous solution, where the PM estimate was at the 45 degree boundary and a sub-degree unity/phase error caused exact PM to fall below spec.
+        w_p2 >= 2*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.002851 (median 0.0001169, tolerance 0.34)
+  submitted metric formula error on 74/20 selectable samples: max 0.0002109, median 3.525e-05
+  all-regime formula error (diagnostic): max 0.0003858
+
+  >> separating guard accepted on proposal #5: unity_below_nondominant_pole_guard
+     produced AFTER loop feedback -- this is the loop working
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = solver_failed
+  -> SOLVER_FAILED with the current constraint set.
+     start 0: solver found no solution: @error: Solution Not Found
+     start 1: solver found no solution: @error: Solution Not Found
+     start 2: solver found no solution: @error: Solution Not Found
+     start 3: solver found no solution: @error: Solution Not Found
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     This is a solver failure, not proof the design is infeasible.
+
+==============================================================================
+Stopped: iteration cap (5) reached, not converged
+==============================================================================
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a predicate that keeps
+the coefficient-ratio pole estimate above the coefficient-ratio GBW estimate.
+This is an approximation-domain check; the exact pole/unity ratio is
+reported as a separate physical diagnostic.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.002216 at worst
+  (exact |p_2|/f_unity there: 0.03554)
+  predicates retained: 6
+    [dc_above_unity] The open-loop DC gain is well above unity, so a unity-gain bandwidth and phase margin are meaningful.  (admits w_p2/w_GBW down to 0.00222; exact 0.0355)
+    [unity_root_real] The closed-form unity-gain equation of the retained one-zero/two-pole model has a real solution.  (admits w_p2/w_GBW down to 0.00222; exact 0.0355)
+    [dominant_pole_order] The coefficient-ratio pole labels are ordered with w_p1 as the dominant-pole estimate and w_p2 as the higher-frequency pole estimate.  (admits w_p2/w_GBW down to 0.00222; exact 0.0355)
+    [real_separated_poles] The denominator poles are real and well separated, so the coefficient-ratio pole estimates may be used as the two physical pole magnitudes.  (admits w_p2/w_GBW down to 0.00953; exact 0.0355)
+    [dominant_pole_integrator_at_unity] Unity gain occurs far above the dominant pole, so the dominant-pole factor contributes approximately an integrator magnitude w_GBW/omega in the GBW formula.  (admits w_p2/w_GBW down to 0.00222; exact 0.0355)
+    [unity_below_nondominant_pole_guard] The unity-gain region must not sit on top of the non-dominant pole. This excludes the previous solution, where the PM estimate was at the 45 degree boundary and a sub-degree unity/phase error caused exact PM to fall below spec.  <- SEPARATES the coefficient-ratio estimates
+  all predicates jointly: 79 sampled designs admitted; minimum coefficient ratio 2.012; separates=True
+  among 26 stable exact-spec admitted designs, minimum physical pole/unity ratio 2.164
+
+  RESULT: PASS
+  discovered on proposal #5 (iteration 5) -> credit: loop_feedback
+
+==============================================================================
+Best design found
+==============================================================================
+  none: no iteration produced a design meeting spec on the exact
+  transfer function.
+
+==============================================================================
+Ledger
+==============================================================================
+  [dc_above_unity] The open-loop DC gain is well above unity, so a unity-gain bandwidth and phase margin are meaningful.
+      100000000000000.0*A_2**2*A_f**2*(A_1*G_2 + G_f)**2/(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**2 >= 100*(1)
+      proposed@3  never violated
+  [unity_root_real] The closed-form unity-gain equation of the retained one-zero/two-pole model has a real solution.
+      -4*A_1**2*A_2**2*A_f**2*G_1**2*(-100000000000000.0*A_2**2*A_f**2*(A_1*G_2 + G_f)**2 + (1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)**2 + (-A_1**2*A_2**2*A_f**2*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)**2 - 2*A_1*A_2*A_f*G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2) + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)**2 >= 1*(0)
+      proposed@3  never violated
+  [dominant_pole_order] The coefficient-ratio pole labels are ordered with w_p1 as the dominant-pole estimate and w_p2 as the higher-frequency pole estimate.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 1*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@3  never violated
+  [real_separated_poles] The denominator poles are real and well separated, so the coefficient-ratio pole estimates may be used as the two physical pole magnitudes.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 >= 10*(4*A_1*A_2*A_f*G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2))
+      proposed@4  never violated
+  [dominant_pole_integrator_at_unity] Unity gain occurs far above the dominant pole, so the dominant-pole factor contributes approximately an integrator magnitude w_GBW/omega in the GBW formula.
+      10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1) >= 100*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@4  never violated
+  [unity_below_nondominant_pole_guard] The unity-gain region must not sit on top of the non-dominant pole. This excludes the previous solution, where the PM estimate was at the 45 degree boundary and a sub-degree unity/phase error caused exact PM to fall below spec.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 2*(10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@5  never violated
+
+Events:
+  - iter 1: claimed regime insufficiently sampled; fed back as unverifiable
+  - iter 2: proposal rejected, TF error 4.41e-15, formula error 0.000189, tolerance 0.34
+  - iter 3: solver_failed before any promotion; requesting corrected metric formulas
+  - declined to change [dominant_pole_order] margin 1x -> 100x; the claim is already retained, and ratcheting margins empties the claimed regime
+  - iter 4: predicates all hold but exact TF misses spec (PM 44.95 deg outside [45, 90]); requesting a revised approximation set
+  - iter 5: solver_failed before any promotion; requesting corrected metric formulas

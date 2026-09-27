@@ -1,0 +1,84 @@
+{
+  "reasoning": "Use the standard dominant-Miller two-pole/one-RHP-zero form. The kept numerator terms give DC gain approximately A_1 and the Miller feed-forward RHP zero at G_2/C_m. The kept denominator terms give the dominant pole, the coefficient-ratio GBW approximately G_1/C_m, and the non-dominant pole approximately omega_t. Terms associated with feedback conductance feedthrough, finite R_L, C_L, and the second-stage input capacitance are dropped only when the listed dominance predicates pass.",
+  "simplified_tf": "A_1*G_1*(G_2 - C_m*s)/(G_1*G_2 + A_1*C_m*G_2*s + A_1*C_m*G_2*s**2/omega_t)",
+  "metrics": {
+    "Gain_dB": "20*log10(abs(A_1))",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "180 - (180/pi)*(atan(A_1) + atan(G_1/(C_m*omega_t)) + atan(G_1/G_2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "a1_miller_term_dominates",
+      "text": "The numerator s-term is dominated by the Miller term proportional to C_m*G_1; feedback-conductance and second-stage input capacitance feedthrough terms are negligible.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 10,
+      "origin": "licenses a_1 ≈ -1e7*A_1*A_2*A_f*C_m*G_1 and the RHP-zero form"
+    },
+    {
+      "id": "a0_forward_gain_dominates",
+      "text": "The DC numerator is dominated by the A_1*G_2 forward path rather than the direct feedback-conductance path.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "licenses a_0 ≈ 1e7*A_1*A_2*A_f*G_1*G_2"
+    },
+    {
+      "id": "b2_load_pole_term_dominates",
+      "text": "The denominator s^2 coefficient is dominated by the C_m*G_2 term; finite C_L and omega_t-related residual terms are negligible.",
+      "lhs": "C_m*G_2",
+      "rhs": "C_L*omega_t*C_m + C_L*G_2",
+      "margin": 10,
+      "origin": "licenses b_2 ≈ A_1*A_2*A_f*C_m*G_2/omega_t"
+    },
+    {
+      "id": "b1_miller_term_dominates",
+      "text": "The denominator s coefficient is dominated by the main Miller term A_1*A_2*A_f*C_m*G_2; finite R_L, C_L, C_prs1, feedback, and finite-gain side paths are negligible.",
+      "lhs": "A_1*A_2*A_f*C_m*G_2",
+      "rhs": "A_1*A_2*A_f*C_m/R_L + A_1*A_2*A_f*C_prs1/R_L + A_1*A_2*C_m*G_f + A_1*A_2*C_prs1*G_f + A_1*A_f*C_m*G_2 + A_1*A_f*C_prs1*G_2 + A_2*A_f*C_m*G_1 + A_2*A_f*C_L*G_1",
+      "margin": 10,
+      "origin": "licenses b_1 ≈ 1e7*A_1*A_2*A_f*C_m*G_2 and therefore w_GBW ≈ G_1/C_m"
+    },
+    {
+      "id": "b0_output_conductance_term_dominates",
+      "text": "The DC denominator is dominated by the A_2*A_f*G_2 path; finite R_L and feedback-conductance terms are negligible.",
+      "lhs": "A_2*A_f*G_2",
+      "rhs": "A_2*A_f/R_L + A_2*G_f",
+      "margin": 10,
+      "origin": "licenses b_0 ≈ 1e7*A_2*A_f*G_1*G_2 and DC_gain ≈ A_1"
+    },
+    {
+      "id": "real_well_separated_poles",
+      "text": "The quadratic denominator has real, well-separated poles, so coefficient-ratio pole estimates are meaningful.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "licenses use of w_p1 and w_p2 as dominant and non-dominant pole estimates"
+    },
+    {
+      "id": "unity_above_dominant_pole",
+      "text": "The unity-gain estimate is well above the dominant pole, so the gain-bandwidth approximation is valid.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "licenses GBW_Hz ≈ G_1/(2*pi*C_m) and the dominant-pole phase contribution in PM_deg"
+    },
+    {
+      "id": "non_dominant_pole_not_below_unity",
+      "text": "The non-dominant pole is not below the estimated unity-gain frequency, avoiding large unity-crossing error.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 2,
+      "origin": "licenses evaluating phase margin at w ≈ G_1/C_m"
+    },
+    {
+      "id": "zero_not_below_unity",
+      "text": "The RHP zero is not below the estimated unity-gain frequency, avoiding large unity-crossing error from zero magnitude peaking.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 4,
+      "origin": "licenses evaluating the RHP-zero phase contribution at w ≈ G_1/C_m"
+    }
+  ]
+}

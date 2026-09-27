@@ -1,0 +1,52 @@
+{
+  "reasoning": "The previous feedback shows that finite second-pole and finite-zero effects are not safely negligible over the claimed region; in particular, using w_GBW or G_1/C_m as the unity-crossing estimate can under-predict the phase margin and shift GBW. Therefore I keep the exact one-zero/two-pole coefficient-level macromodel and do not hand-expand or hand-drop any internal coefficient terms. The simplification is the normalized macromodel form using the exact named coefficients. Gain is the exact DC coefficient ratio. GBW_Hz is computed as the positive closed-form unity-gain crossing of the retained quadratic magnitude equation, not as w_GBW and not as G_1/C_m. PM is then evaluated from the retained numerator and denominator phase at that same crossing.",
+  "simplified_tf": "DC_gain*(1 + (a_1/a_0)*s)/(1 + (b_1/b_0)*s + (b_2/b_0)*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "(180/pi)*(pi + atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "dc_above_unity",
+      "text": "The amplifier must have a well-defined 0-dB crossing above DC; this also prevents using a GBW/PM number when the low-frequency gain is too small.",
+      "lhs": "a_0**2",
+      "rhs": "b_0**2",
+      "margin": 100,
+      "origin": "licenses reporting a unity-gain GBW and PM from the closed-form crossing"
+    },
+    {
+      "id": "real_dominant_poles",
+      "text": "The denominator poles are real rather than a strongly complex pair, so the pole-ratio quantities w_p1 and w_p2 are meaningful engineering descriptors.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 1.2,
+      "origin": "licenses the one-zero/two-real-pole interpretation of the retained quadratic denominator"
+    },
+    {
+      "id": "pole_separation",
+      "text": "The second pole is sufficiently above the dominant pole that w_p1 is the dominant-pole estimate and w_p2 is the non-dominant-pole estimate.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 3,
+      "origin": "licenses dominant-first pole labeling only; the transfer function and metrics still retain b_2"
+    },
+    {
+      "id": "do_not_use_G1_over_Cm_without_check",
+      "text": "If the additional textbook approximation w_GBW approximately equals G_1/C_m is used externally, it is valid only when the coefficient-ratio GBW is close to G_1/C_m.",
+      "lhs": "w_GBW",
+      "rhs": "G_1/C_m",
+      "margin": 0.8,
+      "origin": "guardrail for the optional G_1/C_m GBW approximation, which is not used in the submitted GBW_Hz formula"
+    },
+    {
+      "id": "prs_cap_not_dominant_over_cm",
+      "text": "The Miller capacitor is comfortably larger than the second-stage input capacitance, avoiding the regime where C_prs1 strongly perturbs the compensation estimates.",
+      "lhs": "C_m",
+      "rhs": "C_prs1",
+      "margin": 10,
+      "origin": "guardrail against reducing the exact coefficient model to a pure Miller-only hand model"
+    }
+  ]
+}

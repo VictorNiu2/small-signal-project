@@ -1,0 +1,132 @@
+{
+  "reasoning": "Use the Miller-dominated two-pole, one-RHP-zero op-amp model. The retained behavior is DC_gain ≈ A_1*A_2, dominant pole set by Miller multiplication, GBW ≈ G_1/C_m, non-dominant pole ≈ omega_t, and RHP zero ≈ G_2/C_m. The feedback conductance G_f, load leakage through R_L, and parasitic capacitance terms are dropped only when the predicates below show they are small with margin. Pole/PM formulas assume a high-gain dominant-pole crossing and well-separated real poles.",
+  "simplified_tf": "A_1*A_2*(1 - s*C_m/G_2)/((1 + s*A_1*A_2*C_m/G_1)*(1 + s/omega_t))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(A_1*A_2), 10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "90 - (180/pi)*(atan(G_1/G_2) + atan(G_1/(C_m*omega_t)))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "dcgain_exact_to_A1A2",
+      "text": "The exact DC gain is close to the retained low-frequency gain A_1*A_2.",
+      "lhs": "1",
+      "rhs": "Abs(DC_gain/(A_1*A_2) - 1)",
+      "margin": 20,
+      "origin": "Use Gain_dB ≈ 20*log10(|A_1*A_2|) and simplified_tf DC gain A_1*A_2."
+    },
+    {
+      "id": "a0_drop_Gf",
+      "text": "The numerator DC term is dominated by the A_1*G_2 path, so the G_f feed-forward contribution is negligible.",
+      "lhs": "Abs(A_1*G_2)",
+      "rhs": "Abs(G_f)",
+      "margin": 20,
+      "origin": "Numerator DC simplification leading to DC_gain ≈ A_1*A_2 and GBW ≈ G_1/C_m."
+    },
+    {
+      "id": "a1_drop_CmGf",
+      "text": "In the numerator s coefficient, the Miller transconductance term from G_1 dominates the C_m*G_f term.",
+      "lhs": "Abs(C_m*G_1)",
+      "rhs": "Abs(C_m*G_f)",
+      "margin": 20,
+      "origin": "RHP-zero simplification w_z1 ≈ -G_2/C_m."
+    },
+    {
+      "id": "a1_drop_Cprs1Gf",
+      "text": "In the numerator s coefficient, the Miller transconductance term from G_1 dominates the C_prs1*G_f parasitic feed-forward term.",
+      "lhs": "Abs(C_m*G_1)",
+      "rhs": "Abs(C_prs1*G_f)",
+      "margin": 20,
+      "origin": "RHP-zero simplification w_z1 ≈ -G_2/C_m."
+    },
+    {
+      "id": "zero_exact_to_G2Cm",
+      "text": "The exact signed zero estimate is close to the retained RHP-zero value -G_2/C_m.",
+      "lhs": "1",
+      "rhs": "Abs(w_z1/(-G_2/C_m) - 1)",
+      "margin": 20,
+      "origin": "Use numerator factor 1 - s*C_m/G_2 and PM zero phase -atan(G_1/G_2)."
+    },
+    {
+      "id": "b0_drop_RL_leak",
+      "text": "The low-frequency denominator term is dominated by the A_f*G_2 path rather than the R_L leakage path.",
+      "lhs": "Abs(A_f*G_2)",
+      "rhs": "Abs(A_2*A_f/R_L)",
+      "margin": 20,
+      "origin": "Denominator DC simplification giving DC_gain ≈ A_1*A_2."
+    },
+    {
+      "id": "b0_drop_Gf_path",
+      "text": "The low-frequency denominator term is dominated by the A_f*G_2 path rather than the A_2*G_f path.",
+      "lhs": "Abs(A_f*G_2)",
+      "rhs": "Abs(A_2*G_f)",
+      "margin": 20,
+      "origin": "Denominator DC simplification giving DC_gain ≈ A_1*A_2."
+    },
+    {
+      "id": "gbw_exact_to_G1Cm",
+      "text": "The exact coefficient-ratio GBW estimate is close to the retained Miller value G_1/C_m.",
+      "lhs": "1",
+      "rhs": "Abs(w_GBW/(G_1/C_m) - 1)",
+      "margin": 20,
+      "origin": "Use GBW_Hz ≈ G_1/(2*pi*C_m)."
+    },
+    {
+      "id": "p2_exact_to_omegat",
+      "text": "The second-pole coefficient-ratio estimate is close to omega_t.",
+      "lhs": "1",
+      "rhs": "Abs(w_p2/omega_t - 1)",
+      "margin": 20,
+      "origin": "Use denominator factor 1 + s/omega_t and PM second-pole phase -atan(G_1/(C_m*omega_t))."
+    },
+    {
+      "id": "b2_drop_CL_input_cap",
+      "text": "The b_2 energy-storage term is dominated by C_m with G_2 rather than the load capacitance contribution with G_2.",
+      "lhs": "Abs(C_m*G_2)",
+      "rhs": "Abs(C_L*G_2)",
+      "margin": 20,
+      "origin": "Second-pole simplification w_p2 ≈ omega_t."
+    },
+    {
+      "id": "b2_drop_CL_omegat_term",
+      "text": "The b_2 energy-storage term is dominated by C_m*G_2 rather than the C_m*C_L*omega_t parasitic/load term.",
+      "lhs": "Abs(C_m*G_2)",
+      "rhs": "Abs(C_m*C_L*omega_t)",
+      "margin": 20,
+      "origin": "Second-pole simplification w_p2 ≈ omega_t."
+    },
+    {
+      "id": "real_separated_poles",
+      "text": "The two denominator poles are real and well separated, so coefficient-ratio pole estimates are meaningful.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "Use w_p1 and w_p2 style dominant/non-dominant pole interpretation."
+    },
+    {
+      "id": "dominant_pole_below_crossing",
+      "text": "The unity-gain crossing is far above the dominant pole, so the dominant pole contributes approximately -90 degrees at crossover.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "PM formula uses a 90-degree dominant-pole baseline."
+    },
+    {
+      "id": "crossing_below_second_pole",
+      "text": "The GBW estimate remains below the second pole enough that a two-pole PM estimate is useful.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 2,
+      "origin": "PM formula based on evaluating second-pole phase at the GBW estimate."
+    },
+    {
+      "id": "high_loop_gain",
+      "text": "The DC gain is high enough that the unity-gain frequency is well approximated by the coefficient-ratio GBW.",
+      "lhs": "Abs(DC_gain)",
+      "rhs": "1",
+      "margin": 20,
+      "origin": "Use GBW_Hz and PM_deg evaluated at w_GBW ≈ G_1/C_m."
+    }
+  ]
+}

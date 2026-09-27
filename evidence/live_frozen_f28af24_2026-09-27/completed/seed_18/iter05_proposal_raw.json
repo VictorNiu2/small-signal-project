@@ -1,0 +1,20 @@
+{
+  "reasoning": "I keep the retained one-zero/two-pole form and do not expand any exact coefficient. The previous failure is a boundary-sensitivity problem: PM was evaluated with the coefficient-ratio unity estimate while the design placed unity too close to the non-dominant pole/phase-rolloff region, so a sub-0.1 degree phase error changed pass/fail. The revised set therefore uses the closed-form unity crossing of the retained one-zero/two-pole model for GBW and PM, and adds a non-dominant-pole separation guard. The new guard would reject the reported design point because it was sized with PM essentially exactly at 45 degrees while the exact transfer function gives 44.946 degrees.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "180 + (atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_z1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p2))*180/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "unity_below_nondominant_pole_guard",
+      "text": "The unity-gain region must not sit on top of the non-dominant pole. This excludes the previous solution, where the PM estimate was at the 45 degree boundary and a sub-degree unity/phase error caused exact PM to fall below spec.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 2.0,
+      "origin": "licenses using the retained coefficient-ratio pole model for phase-margin sizing without boundary-sensitive PM error"
+    }
+  ]
+}

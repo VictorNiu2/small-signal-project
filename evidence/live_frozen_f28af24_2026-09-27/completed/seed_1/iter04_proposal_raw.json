@@ -1,0 +1,44 @@
+{
+  "reasoning": "Use the exact numerator and DC gain, but replace the exact second-order denominator roots by the standard widely separated real-pole estimates w_p1=b_0/b_1 and w_p2=b_1/b_2. For sizing metrics, use the coefficient-ratio unity estimate w_GBW=a_0/b_1 rather than the exact unity quadratic; this is well conditioned and is valid when the dominant pole is far below unity and the second pole and numerator zero do not materially change the unity-crossing magnitude. The zero and second pole are still retained in the PM expression as phase contributors evaluated at w_GBW.",
+  "simplified_tf": "(a_0 + a_1*s)/(b_0*(1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "90 + (180/pi)*(atan2(a_1*w_GBW, a_0) - atan(w_GBW/w_p2))",
+    "Power_uW": "90000.0*(G_1 + G_2 + G_f)"
+  },
+  "predicates": [
+    {
+      "id": "real_well_split_poles",
+      "text": "The exact quadratic denominator may be represented by the real pole estimates w_p1=b_0/b_1 and w_p2=b_1/b_2 only when the poles are real and widely separated.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 25,
+      "origin": "replace exact denominator roots by w_p1 and w_p2 in simplified_tf and PM_deg"
+    },
+    {
+      "id": "second_pole_not_setting_unity_magnitude",
+      "text": "The second pole is high enough above the coefficient-ratio unity estimate that it mainly contributes phase and only weakly perturbs the unity-crossing magnitude.",
+      "lhs": "w_p2**2",
+      "rhs": "w_GBW**2",
+      "margin": 9,
+      "origin": "use GBW_Hz=w_GBW/(2*pi) instead of solving the unity-gain quadratic"
+    },
+    {
+      "id": "zero_not_setting_unity_magnitude",
+      "text": "The numerator zero is far enough from the coefficient-ratio unity estimate that its magnitude contribution does not materially move the unity crossing; its phase is still retained.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 9,
+      "origin": "use GBW_Hz=w_GBW/(2*pi) while retaining zero phase in PM_deg"
+    },
+    {
+      "id": "dominant_pole_already_asymptotic",
+      "text": "At the unity estimate the dominant pole is well past its corner, so its phase contribution is approximated as 90 degrees in the compact phase-margin expression.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 2000,
+      "origin": "replace atan(w_GBW/w_p1) by 90 degrees in PM_deg"
+    }
+  ]
+}

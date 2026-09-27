@@ -1,0 +1,52 @@
+{
+  "reasoning": "Use the exact aggregate coefficient names and do not hand-expand or hand-drop individual monomials inside a_0, a_1, b_0, b_1, or b_2. The simplification is the usual separated-pole engineering form: retain the exact DC gain and exact zero coefficient ratio, but replace the exact quadratic pole roots by the dominant-pole estimates w_p1 = b_0/b_1 and w_p2 = b_1/b_2. This avoids the overly narrow crude substitutions DC_gain ~= A_1*A_2 and w_GBW ~= G_1/C_m; those are not used as metrics. GBW and PM are computed from the retained biquad coefficient form using the closed-form unity-gain frequency and exact coefficient phase at that frequency, which widens the selectable region while still being directly checkable against the exact transfer function.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "real_separated_poles",
+      "text": "The second-order denominator has real, reasonably separated poles, so the coefficient-ratio pole estimates w_p1 and w_p2 are valid engineering pole locations.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 1.25,
+      "origin": "Replacing the exact quadratic pole roots by w_p1 and w_p2 in the simplified transfer function"
+    },
+    {
+      "id": "dominant_pole_unity_region",
+      "text": "Unity gain occurs well above the dominant pole, so the gain-bandwidth interpretation based on the dominant-pole rolloff is meaningful.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10.0,
+      "origin": "Using a dominant-pole gain-bandwidth picture for the simplified transfer function"
+    },
+    {
+      "id": "finite_zero_not_at_dominant_pole",
+      "text": "The zero is not collapsed onto the dominant pole, so it should be retained explicitly rather than hidden inside the dominant-pole approximation.",
+      "lhs": "w_z1**2",
+      "rhs": "w_p1**2",
+      "margin": 4.0,
+      "origin": "Keeping the explicit numerator factor 1 + s/w_z1 in the simplified transfer function"
+    },
+    {
+      "id": "unity_crossing_exists",
+      "text": "The low-frequency gain is above unity, so the closed-form positive unity-gain crossing used for GBW and PM is physically meaningful.",
+      "lhs": "DC_gain**2",
+      "rhs": "1",
+      "margin": 1.0,
+      "origin": "Closed-form GBW_Hz and PM_deg formulas"
+    },
+    {
+      "id": "stable_denominator_coefficients",
+      "text": "The retained denominator coefficients are positive, giving stable left-half-plane pole estimates for positive design variables.",
+      "lhs": "b_0*b_1*b_2",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "Interpreting w_p1 and w_p2 as positive pole magnitudes"
+    }
+  ]
+}

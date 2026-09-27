@@ -12,8 +12,8 @@ Scope: MZC topology, behavioral level, inner loop only. Built on
 ## Reproducibility status
 
 The current live figures come from the tracked
-[frozen cohort](evidence/live_frozen_f28af24_2026-09-24/manifest.json). Its
-12 completed runs can be re-scored from this checkout; 18 additional attempts
+[frozen cohort](evidence/live_frozen_f28af24_2026-09-27/manifest.json). Its
+24 completed runs can be re-scored from this checkout; six additional attempts
 were interrupted by exhausted API credits. The older 30-run archive (12 live
 runs, 18 replay runs) is unavailable. Its 76% and 7/9 claims cannot be
 recalculated from the selected examples.
@@ -46,24 +46,23 @@ corrected cohort below.
 
 The [frozen live cohort](LIVE_COHORT.md) used commit `f28af24`, a neutral
 prompt, `gpt-5.5`, five iterations, 12 solver starts, and 200 verification
-points per run. **12 of 30 attempted runs completed.** The other 18 received
-an API `no credits remaining` response and are excluded from rates. The
-completed sample is too small, and credit censoring too uneven, to establish a
-30-run accuracy estimate.
+points per run. **24 of 30 attempted runs completed.** Credits ran out twice;
+the remaining six received an API `no credits remaining` response and are
+excluded from rates. Credit censoring still prevents a full 30-run estimate.
 
-| Outcome among 12 completed runs | Count | Wilson 95% interval |
+| Outcome among 24 completed runs | Count | Wilson 95% interval |
 |---|---:|---:|
-| Converged with exact specs and predicates satisfied | 4/12 | 14–61% |
-| Found an exact-spec design at any iteration | 9/12 | 47–91% |
-| Verified coefficient-ratio guard retained | 5/12 | 19–68% |
-| Both converged and retained a guard | 1/12 | 1–35% |
+| Converged with exact specs and predicates satisfied | 8/24 | 18–53% |
+| Found an exact-spec design at any iteration | 15/24 | 43–79% |
+| Verified coefficient-ratio guard retained | 10/24 | 24–61% |
+| Both converged and retained a guard | 2/24 | 2–26% |
 
-The proposer's formulas declared a design good in nine completed runs. At the
+The proposer's formulas declared a design good in 18 completed runs. At the
 first such design per run, the exact behavioral transfer function disagreed in
-**6/9** (Wilson 95% interval 35–88%). Across all 24 correlated solved points,
-the disagreement was 6/24. These are measurements of the completed subset, not
+**13/18** (Wilson 95% interval 49–88%). Across all 39 correlated solved points,
+the disagreement was 13/39. These are measurements of the completed subset, not
 rates for the intended 30-run cohort. [Run-level records and the failure
-manifest](evidence/live_frozen_f28af24_2026-09-24/manifest.json) are tracked.
+manifest](evidence/live_frozen_f28af24_2026-09-27/manifest.json) are tracked.
 
 The previously quoted **76%** over 34 points and **7/9** per run are historical
 claims from the unavailable original archive. They cannot be independently
@@ -135,9 +134,10 @@ python run_loop.py --proposer replay --replay replay/whiteop_mzc_patched.json
 python run_loop.py --proposer openai --prompt neutral      # live
 
 # current, completed live subset and independent behavioral AC check
-python scripts/summarize_live_cohort.py evidence/live_frozen_f28af24_2026-09-24/completed --expect 12
-python whiteop_mode.py --runs-dir evidence/live_frozen_f28af24_2026-09-24/completed --expect-live-runs 12 --expect-replay-runs 0
+python scripts/summarize_live_cohort.py evidence/live_frozen_f28af24_2026-09-27/completed --expect 24
+python whiteop_mode.py --runs-dir evidence/live_frozen_f28af24_2026-09-27/completed --expect-live-runs 24 --expect-replay-runs 0
 python scripts/crosscheck_ngspice.py  # requires ngspice executable
+python scripts/audit_live_ngspice.py evidence/live_frozen_f28af24_2026-09-27/completed --expect 15
 
 # regressions and checks
 python -m pytest -q
@@ -214,6 +214,9 @@ between solver failure, predicate violation, over-constraint, and harness bugs.
   published designs and one optimized replay: maximum complex-response
   relative error `1.1e-8`, unity-frequency agreement within 0.002%, and
   phase-margin agreement within 0.04°
+- independent ngspice AC checks of all 15 exact-spec designs saved by the
+  completed live cohort: all 15 matched within `1.06e-8` maximum complex
+  response error; see the [per-design audit](evidence/live_frozen_f28af24_2026-09-27/ngspice.json)
 - three 300-point holdout verification draws and 3,000 nearby perturbations
   for recorded proposals; see [validation results](LIVE_COHORT.md)
 
@@ -237,10 +240,10 @@ design's formulas, it converges at iteration 4 for each of seeds 0–4. At seed 
 the exact result is 74.62 dB, 0.939 MHz, 66.79°, and 14.63 µW. This replay
 uses a guard added by hand and does not demonstrate discovery by the loop.
 
-**Current live subset.** Twelve `gpt-5.5` neutral-prompt runs completed on
-commit `f28af24`. Four converged, five retained a separating coefficient-ratio
-guard, and one did both. The proposer’s first self-declared success was wrong
-in six of nine runs that reached one. The other 18 attempts ended with an API
+**Current live subset.** Twenty-four `gpt-5.5` neutral-prompt runs completed on
+commit `f28af24`. Eight converged, ten retained a separating coefficient-ratio
+guard, and two did both. The proposer’s first self-declared success was wrong
+in 13 of 18 runs that reached one. The other six attempts ended with an API
 credit error, so these figures are not a full 30-run estimate.
 
 **Historical, pending raw records.** The older 76% and 7/9 claims predate the

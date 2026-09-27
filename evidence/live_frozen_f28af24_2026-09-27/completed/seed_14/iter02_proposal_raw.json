@@ -1,0 +1,52 @@
+{
+  "reasoning": "The previous verification shows that the numerator zero and the second-pole term are not safely negligible in the claimed design region; in particular, C_m/C_prs1 can be only single-digit and the zero can materially change both magnitude and phase near unity gain. Therefore I do not drop any of the exact a_0, a_1, b_0, b_1, or b_2 coefficient-ratio terms. The simplified form is the canonical one-zero/two-pole normalized form using the named exact coefficient ratios. This avoids hand-expanding coefficients and preserves the load, finite R_L, C_prs1, Miller, and feedforward effects already embedded in the named quantities. The predicates below are guards for interpreting w_p1 and w_p2 as a dominant-pole pair and for using the unity-gain/phase-margin metrics in the intended high-gain, low-power op-amp regime.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/(1 + s/w_p1 + s**2/(w_p1*w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain, 10)",
+    "GBW_Hz": "sqrt((a_1**2 + 2*b_0*b_2 - b_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((a_1**2 + 2*b_0*b_2 - b_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((a_1**2 + 2*b_0*b_2 - b_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*(sqrt((a_1**2 + 2*b_0*b_2 - b_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)))**2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "high_dc_gain",
+      "text": "The op-amp is evaluated in the high-loop-gain region corresponding to the 60 dB gain target.",
+      "lhs": "a_0**2",
+      "rhs": "b_0**2",
+      "margin": 1000000,
+      "origin": "licenses use of unity-gain and phase-margin metrics as op-amp figures of merit"
+    },
+    {
+      "id": "dominant_pole_separation",
+      "text": "The second pole estimate is at least one decade above the dominant pole estimate.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "licenses interpreting w_p1 and w_p2 as dominant-first pole estimates"
+    },
+    {
+      "id": "real_pole_guard",
+      "text": "The denominator is in the real-pole, non-oscillatory regime with margin over the quadratic discriminant boundary.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 1.25,
+      "origin": "licenses dominant-pole engineering interpretation of the second-order denominator"
+    },
+    {
+      "id": "power_budget",
+      "text": "The design is inside the stated 250 uW power budget.",
+      "lhs": "250",
+      "rhs": "0.09*(G_1 + G_2 + G_f)*1e6",
+      "margin": 1,
+      "origin": "target-regime selection, not a coefficient drop"
+    },
+    {
+      "id": "prs_cap_visible",
+      "text": "The Miller capacitor is not assumed infinitely larger than the second-stage input capacitance; C_prs1 effects are retained through the named exact coefficients.",
+      "lhs": "C_m + C_prs1",
+      "rhs": "C_prs1",
+      "margin": 1,
+      "origin": "prevents dropping C_prs1-sensitive terms from the transfer function"
+    }
+  ]
+}

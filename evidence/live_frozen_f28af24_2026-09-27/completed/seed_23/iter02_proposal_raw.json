@@ -1,0 +1,28 @@
+{
+  "reasoning": "Use the exact DC gain and exact first-order numerator zero, but replace the exact second-order denominator by the standard separated-pole product using the coefficient-ratio pole estimates. This avoids dropping the zero or forcing the second pole and zero to be far above unity gain; their phase and magnitude effects are retained in the GBW and PM formulas. The only material dynamic approximation is that the two pole estimates behave as separated real poles, so the omitted denominator cross-error is of order w_p1/w_p2.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log10(abs(DC_gain))",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_z1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "separated_real_poles",
+      "text": "The denominator may be represented as two separated real pole factors using w_p1 and w_p2; the relative middle-coefficient error introduced by the product form is at most about 1/margin.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "Replacing the exact second-order denominator by (1 + s/w_p1)*(1 + s/w_p2)."
+    },
+    {
+      "id": "unity_above_dominant_pole",
+      "text": "The unity-gain frequency is well above the dominant pole, so gain crossover and phase margin are governed by the high-gain rolloff rather than by the DC plateau.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "Using the simplified pole-zero model to compute GBW_Hz and PM_deg at the unity-gain crossing."
+    }
+  ]
+}

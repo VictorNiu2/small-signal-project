@@ -1,0 +1,36 @@
+{
+  "reasoning": "Use the exact low-frequency gain and exact coefficient-ratio zero, and replace the exact quadratic denominator by the usual separated-pole product using the coefficient-ratio pole estimates. No hand expansion of the symbolic coefficients is used. The numerator zero is retained rather than discarded, so no narrow zero-far-away predicate is required. The only engineering approximations are that the amplifier is in the high-gain regime and that the nondominant pole is not far below the gain-bandwidth scale, which together make the coefficient-ratio pole model meaningful over the unity-crossing region.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "(180/pi)*(pi + atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_z1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "high_gain_regime",
+      "text": "The amplifier has large positive low-frequency gain, so there is a meaningful unity-gain crossing well above the dominant pole.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 100.0,
+      "origin": "licenses use of the high-gain compensated-op-amp pole/GBW picture"
+    },
+    {
+      "id": "nondominant_pole_near_or_above_unity_scale",
+      "text": "The nondominant pole is not far below the coefficient-ratio GBW scale; otherwise the coefficient-ratio pole product would be extrapolated beyond its useful unity-crossing range.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 0.3,
+      "origin": "licenses using w_p1 and w_p2 in the simplified two-pole denominator and in the closed-form unity-frequency/phase-margin formulas"
+    },
+    {
+      "id": "real_or_well_damped_quadratic",
+      "text": "The denominator quadratic is not an underdamped complex-pole pair; the coefficient-ratio dominant and nondominant pole estimates are meaningful.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 1.0,
+      "origin": "licenses replacing the exact second-order denominator by separated real pole factors"
+    }
+  ]
+}

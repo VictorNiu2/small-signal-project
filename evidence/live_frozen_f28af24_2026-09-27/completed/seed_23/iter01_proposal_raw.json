@@ -1,0 +1,92 @@
+{
+  "reasoning": "Use the canonical compensated two-pole/one-RHP-zero form, but retain DC_gain as the exact coefficient-ratio DC gain because the low-frequency loading/feedthrough terms need not have a universally dominant term. The numerator zero is simplified to the Miller RHP zero G_2/C_m when the a_0 term proportional to A_1*G_2 dominates G_f and the a_1 term proportional to C_m*G_1 dominates the feedforward/parasitic terms. The dominant pole is set by approximate unity frequency divided by exact DC gain, with unity frequency further approximated as G_1/C_m only under a two-sided check against w_GBW. The non-dominant pole is simplified to the load pole G_2/C_L only under a two-sided check against w_p2. Phase margin is evaluated at omega_u = G_1/C_m and includes the dominant pole, the load pole, and the RHP zero phase lag.",
+  "simplified_tf": "DC_gain*(1 - s*C_m/G_2)/((1 + s*C_m*DC_gain/G_1)*(1 + s*C_L/G_2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "180 - (180/pi)*(atan((G_1/C_m)/(G_1/(C_m*DC_gain))) + atan((G_1/C_m)/(G_2/C_L)) + atan((G_1/C_m)/(G_2/C_m)))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "a0_main",
+      "text": "The numerator constant term is dominated by the forward second-stage transconductance path, so the G_f contribution to a_0 is negligible.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "licenses the numerator zero simplification w_z ~= G_2/C_m"
+    },
+    {
+      "id": "a1_main_rhp",
+      "text": "The Miller feed-forward zero coefficient is dominated by C_m*G_1, making the zero RHP and allowing the G_f and C_prs1 terms in a_1 to be dropped.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 10,
+      "origin": "licenses the RHP numerator factor 1 - s*C_m/G_2"
+    },
+    {
+      "id": "gbw_gmcm_low",
+      "text": "The coefficient-ratio unity-gain estimate w_GBW is not more than about 11 percent below G_1/C_m.",
+      "lhs": "w_GBW",
+      "rhs": "G_1/C_m",
+      "margin": 0.9,
+      "origin": "licenses GBW_Hz ~= G_1/(2*pi*C_m)"
+    },
+    {
+      "id": "gbw_gmcm_high",
+      "text": "The coefficient-ratio unity-gain estimate w_GBW is not more than about 11 percent above G_1/C_m.",
+      "lhs": "G_1/C_m",
+      "rhs": "w_GBW",
+      "margin": 0.9,
+      "origin": "licenses GBW_Hz ~= G_1/(2*pi*C_m)"
+    },
+    {
+      "id": "real_separated_poles",
+      "text": "The second-order denominator has two well-separated real poles, so coefficient-ratio pole estimates are meaningful.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "licenses use of dominant/non-dominant pole form"
+    },
+    {
+      "id": "dominant_pole_low",
+      "text": "The dominant pole is far below the unity-gain frequency, so the op-amp behaves as a dominant-pole amplifier up to crossover.",
+      "lhs": "G_1/C_m",
+      "rhs": "G_1/(C_m*DC_gain)",
+      "margin": 10,
+      "origin": "licenses p_1 ~= (G_1/C_m)/DC_gain"
+    },
+    {
+      "id": "p2_load_low",
+      "text": "The exact second-pole estimate w_p2 is not more than about 25 percent below the simplified load-pole estimate G_2/C_L.",
+      "lhs": "w_p2",
+      "rhs": "G_2/C_L",
+      "margin": 0.8,
+      "origin": "licenses p_2 ~= G_2/C_L"
+    },
+    {
+      "id": "p2_load_high",
+      "text": "The exact second-pole estimate w_p2 is not more than about 25 percent above the simplified load-pole estimate G_2/C_L.",
+      "lhs": "G_2/C_L",
+      "rhs": "w_p2",
+      "margin": 0.8,
+      "origin": "licenses p_2 ~= G_2/C_L"
+    },
+    {
+      "id": "p2_above_unity",
+      "text": "The non-dominant load pole is above the approximate unity-gain frequency, so it is a phase-margin correction rather than the main bandwidth-setting pole.",
+      "lhs": "G_2/C_L",
+      "rhs": "G_1/C_m",
+      "margin": 2,
+      "origin": "licenses evaluating PM at omega_u ~= G_1/C_m"
+    },
+    {
+      "id": "zero_above_unity",
+      "text": "The RHP zero is above the approximate unity-gain frequency, so it mainly contributes phase lag near crossover without strongly moving the crossover frequency.",
+      "lhs": "G_2/C_m",
+      "rhs": "G_1/C_m",
+      "margin": 2,
+      "origin": "licenses evaluating PM at omega_u ~= G_1/C_m with RHP-zero phase correction"
+    }
+  ]
+}

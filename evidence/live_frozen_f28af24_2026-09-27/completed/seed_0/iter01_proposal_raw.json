@@ -1,0 +1,68 @@
+{
+  "reasoning": "I keep the exact DC coefficient ratio and the exact first-order numerator coefficient ratio, but replace the exact quadratic denominator roots by the usual two real, well-separated pole estimates. Thus the simplified model preserves low-frequency gain and the RHP-zero coefficient ratio while dropping the exact second-order pole-root corrections. The unity-crossing/GBW metric uses the coefficient-ratio estimate w_GBW; this is acceptable only when the dominant pole is far below crossover and the non-dominant pole/RHP-zero magnitude factors do not move the crossing too much. The PM expression evaluates the phase of the simplified two-pole/one-RHP-zero model at w_GBW.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log10(DC_gain)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 - (180/pi)*(atan(w_GBW/w_p1) + atan(w_GBW/w_p2) + atan(w_GBW/(-w_z1)))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "real_poles",
+      "text": "The second-order denominator must have real poles before replacing the exact roots by two pole magnitudes.",
+      "lhs": "discriminant",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "Use of real-pole product form in simplified_tf"
+    },
+    {
+      "id": "pole_separation",
+      "text": "The non-dominant pole must be well above the dominant pole for coefficient-ratio pole estimates to be valid.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "Drop exact quadratic pole-root corrections"
+    },
+    {
+      "id": "dominant_pole_below_unity",
+      "text": "Unity gain must occur well above the dominant pole so that w_GBW is a valid single-pole coefficient-ratio crossing estimate.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "Use w_GBW for GBW_Hz and PM_deg evaluation"
+    },
+    {
+      "id": "rhp_zero_sign",
+      "text": "The numerator zero is treated as a RHP zero; the Miller feed-forward term must dominate the feedback/feed-through zero terms.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 2,
+      "origin": "Use of numerator factor 1 + s/w_z1 with RHP-zero phase lag in PM_deg"
+    },
+    {
+      "id": "crossover_shift_low",
+      "text": "The RHP-zero magnitude boost must not be much smaller than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far below w_GBW.",
+      "lhs": "1 + w_GBW**2/w_z1**2",
+      "rhs": "1 + w_GBW**2/w_p2**2",
+      "margin": 0.5,
+      "origin": "Use w_GBW instead of solving the simplified transfer function for the exact unity crossing"
+    },
+    {
+      "id": "crossover_shift_high",
+      "text": "The RHP-zero magnitude boost must not be much larger than the non-dominant-pole attenuation at w_GBW; otherwise the true unity crossing is far above w_GBW.",
+      "lhs": "1 + w_GBW**2/w_p2**2",
+      "rhs": "1 + w_GBW**2/w_z1**2",
+      "margin": 0.5,
+      "origin": "Use w_GBW instead of solving the simplified transfer function for the exact unity crossing"
+    },
+    {
+      "id": "high_dc_gain",
+      "text": "The amplifier must have high enough DC gain that a unity-gain crossing exists and the GBW concept is meaningful.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 100,
+      "origin": "Use of Gain_dB and GBW_Hz as op-amp loop metrics"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "reasoning": "Use the exact low-frequency gain and exact numerator zero coefficient ratio, but replace the exact quadratic denominator by the usual separated-pole product using the named pole estimates w_p1 and w_p2. This drops the small contribution of the nondominant pole to the first-order denominator coefficient, which is valid only when the pole-ratio is large enough. The unity-gain frequency and phase margin are then computed from this simplified one-zero/two-pole model rather than forcing the cruder w_GBW estimate, so no separate requirement that w_p2 or w_z1 be far above w_GBW is imposed.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_z1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "separated_real_poles",
+      "text": "The denominator poles are real and sufficiently separated, so the exact quadratic denominator may be represented by the dominant and nondominant pole estimates w_p1 and w_p2.",
+      "lhs": "b_1**2",
+      "rhs": "b_0*b_2",
+      "margin": 4.0,
+      "origin": "licenses replacing the exact second-order denominator by (1 + s/w_p1)*(1 + s/w_p2)"
+    },
+    {
+      "id": "nondominant_reciprocal_small",
+      "text": "The reciprocal contribution of the nondominant pole is small compared with that of the dominant pole in the first-order denominator coefficient.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 4.0,
+      "origin": "licenses dropping the small 1/w_p2 term when interpreting the denominator coefficient ratio as the dominant-pole term"
+    },
+    {
+      "id": "high_open_loop_gain",
+      "text": "The low-frequency gain is large enough that a unity-gain crossing exists well above the dominant pole and the phase-margin expression is meaningful.",
+      "lhs": "DC_gain**2",
+      "rhs": "1",
+      "margin": 100.0,
+      "origin": "licenses using the positive unity-gain solution of the simplified open-loop transfer function"
+    },
+    {
+      "id": "unity_root_real",
+      "text": "The closed-form unity-gain solution of the simplified one-zero/two-pole magnitude equation is real.",
+      "lhs": "(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "licenses the square-root expression used for GBW_Hz and PM_deg"
+    }
+  ]
+}

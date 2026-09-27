@@ -1,0 +1,77 @@
+{
+  "topology": "MZC",
+  "proposer": "openai[neutral]",
+  "prompt_variant": "neutral",
+  "seed": 18,
+  "outcome": "iteration_cap",
+  "iterations": 5,
+  "acceptance": {
+    "passed": true,
+    "criterion": "sampled coefficient-ratio separation (model diagnostic)",
+    "separating_predicates": [
+      "unity_below_nondominant_pole_guard"
+    ],
+    "joint_separates": true,
+    "joint_predicate_ids": [
+      "dc_above_unity",
+      "unity_root_real",
+      "dominant_pole_order",
+      "real_separated_poles",
+      "dominant_pole_integrator_at_unity",
+      "unity_below_nondominant_pole_guard"
+    ],
+    "joint_admitted": 79,
+    "joint_min_coefficient_ratio": 2.011777378248803,
+    "joint_exact_spec_count": 26,
+    "joint_min_physical_ratio_at_exact_spec": 2.1636031973858803,
+    "physical_min_ratios": {
+      "dc_above_unity": 0.03554404598706741,
+      "unity_root_real": 0.03554404598706741,
+      "dominant_pole_order": 0.03554404598706741,
+      "real_separated_poles": 0.03554404598706741,
+      "dominant_pole_integrator_at_unity": 0.03554404598706741,
+      "unity_below_nondominant_pole_guard": 0.04330721541242298
+    },
+    "outcome": "iteration_cap",
+    "stalled_because": "reached the 5-iteration cap",
+    "prompt_variant": "neutral",
+    "n_proposals": 5,
+    "discovery": {
+      "proposal_index": 5,
+      "iteration": 5,
+      "predicate_ids": [
+        "unity_below_nondominant_pole_guard"
+      ],
+      "joint_separates": true,
+      "before_any_feedback": false
+    },
+    "credit": "loop_feedback"
+  },
+  "params": {
+    "G_1": 2.0167733312e-05,
+    "G_2": 1.0048576807999999e-05,
+    "G_f": 9.999999999999999e-06,
+    "A_1": 40.0,
+    "A_2": 53.75206839,
+    "A_f": 80.0,
+    "C_m": 1e-14
+  },
+  "exact_metrics": {
+    "Gain_dB": 60.0000000001496,
+    "GBW_Hz": 4543666.858762584,
+    "PM_deg": 44.946095845475725,
+    "Power_uW": 3.6194679107999996
+  },
+  "approx_metrics": {
+    "Gain_dB": 60.0,
+    "GBW_Hz": 4541527.7534,
+    "PM_deg": 45.0,
+    "Power_uW": 3.6194679108
+  },
+  "best_design": {
+    "params": null,
+    "exact_metrics": {},
+    "iteration": null,
+    "predicates_violated_there": null
+  }
+}

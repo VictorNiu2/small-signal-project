@@ -1,0 +1,36 @@
+{
+  "reasoning": "The previous validation failures are consistent with a model that was too aggressive: using G_1/C_m for bandwidth and/or dropping the zero and second pole admits cases where the unity crossing is already affected by the second pole and the finite numerator zero. Therefore I retain the exact one-zero/two-pole coefficient form and only use closed-form evaluation of the unity crossing and phase from that retained form. No internal coefficient terms are hand-expanded or re-derived.",
+  "simplified_tf": "(a_0 + a_1*s)/(b_0 + b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain), 10)",
+    "GBW_Hz": "sqrt((-b_1**2 + 2*b_0*b_2 + a_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((-b_1**2 + 2*b_0*b_2 + a_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-b_1**2 + 2*b_0*b_2 + a_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-b_1**2 + 2*b_0*b_2 + a_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "real_poles_optional",
+      "text": "If pole estimates w_p1 and w_p2 are interpreted as physical pole locations, the denominator roots should be real; this is not required for the retained transfer function itself.",
+      "lhs": "discriminant",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "licenses interpreting w_p1 and w_p2 as real-pole estimates only, not the retained coefficient-form transfer function"
+    },
+    {
+      "id": "unity_exists",
+      "text": "The low-frequency gain must exceed unity so that the positive closed-form unity-gain crossing used in GBW_Hz and PM_deg is meaningful.",
+      "lhs": "Abs(DC_gain)",
+      "rhs": "1",
+      "margin": 1.05,
+      "origin": "licenses the positive-root unity-crossing formula used in GBW_Hz and PM_deg"
+    },
+    {
+      "id": "no_G1_over_Cm_drop",
+      "text": "No replacement of w_GBW by G_1/C_m is made; if that further shortcut is desired, require the coefficient-ratio estimate to dominate the error in the G_1/C_m approximation.",
+      "lhs": "G_1/C_m",
+      "rhs": "w_GBW",
+      "margin": 0.8,
+      "origin": "documents that the simplified transfer function and metrics do not rely on the crude G_1/C_m bandwidth approximation"
+    }
+  ]
+}

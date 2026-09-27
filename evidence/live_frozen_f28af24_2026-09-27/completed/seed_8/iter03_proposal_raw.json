@@ -1,0 +1,44 @@
+{
+  "reasoning": "Use the exact symbolic coefficients only through the named coefficient ratios. The numerator is kept as its single finite zero, because its sign can change the phase margin materially. The denominator is reduced to the standard real, well-separated two-pole form using w_p1=b_0/b_1 and w_p2=b_1/b_2; this is licensed by the already-retained real-pole and pole-separation assumptions, with an added tighter separation predicate for numerical accuracy. The unity crossing is approximated by the coefficient-ratio GBW w_GBW=a_0/b_1, not by solving the exact magnitude equation; this is valid when the dominant-pole asymptote is established and the zero and second pole do not strongly move the crossing. PM is then evaluated from the simplified zero/two-pole phase at w_GBW.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan(w_GBW/w_z1) - atan(w_GBW/w_p1) - atan(w_GBW/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "tight_den_sep",
+      "text": "The denominator poles are sufficiently separated that the coefficient-ratio pole estimates w_p1 and w_p2 accurately represent the exact real poles.",
+      "lhs": "b_1**2",
+      "rhs": "b_0*b_2",
+      "margin": 20,
+      "origin": "replace the exact quadratic denominator by (1+s/w_p1)*(1+s/w_p2)"
+    },
+    {
+      "id": "dominant_asymptote",
+      "text": "The DC gain is large enough that the unity crossing lies on the dominant-pole asymptote rather than near the dominant pole corner.",
+      "lhs": "Abs(DC_gain)",
+      "rhs": "1",
+      "margin": 20,
+      "origin": "use w_GBW=a_0/b_1 as the unity-gain frequency estimate"
+    },
+    {
+      "id": "second_pole_above_gbw",
+      "text": "The non-dominant pole is sufficiently above the unity-gain estimate that it mainly contributes phase and does not strongly shift the crossing frequency.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 3,
+      "origin": "evaluate GBW as w_GBW and PM at w_GBW"
+    },
+    {
+      "id": "zero_not_crossing_setting",
+      "text": "The finite zero is far enough from the unity-gain estimate that it does not strongly shift the magnitude crossing; its phase contribution is still retained in PM.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 9,
+      "origin": "evaluate GBW as w_GBW while retaining the zero phase in PM"
+    }
+  ]
+}

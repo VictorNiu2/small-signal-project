@@ -1,0 +1,273 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.21s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the standard Miller-compensated two-pole form while retaining the exact low-frequency gain as DC_gain. The numerator zero is approximated as the RHP Miller zero at G_2/C_m. The unity-gain estimate is reduced from w_GBW to G_1/C_m. The dominant pole is then inferred from gain-bandwidth as (G_1/C_m)/DC_gain, and the nondominant pole is approximated by omega_t. These approximations are only valid
+  proposed 8 predicate(s):
+    - [real_separated_poles] The denominator pole estimates w_p1 and w_p2 are meaningful only if the second-order denominator has real, well-separated poles.
+        b_1**2 >= 10*(4*b_0*b_2)
+    - [high_dc_gain] The unity-gain crossing must lie well above the dominant pole so that the gain-bandwidth estimate represents the crossing region.
+        w_GBW >= 10*(w_p1)
+    - [gbw_to_gm1_over_cm] The exact coefficient-ratio GBW estimate must be close to G_1/C_m.
+        G_1**2/C_m**2 >= 100*((w_GBW - G_1/C_m)**2)
+    - [rhp_zero_to_gm2_over_cm] The exact numerator zero must be close to the RHP Miller zero at G_2/C_m.
+        G_2**2/C_m**2 >= 100*((w_z1 + G_2/C_m)**2)
+    - [zero_sign_rhp] The feedforward-related terms in the numerator s coefficient must be small enough that the Miller zero remains RHP.
+        C_m*G_1 >= 10*(C_m*G_f + C_prs1*G_f)
+    - [p2_to_omegat] The nondominant pole estimate must be close to omega_t.
+        omega_t**2 >= 100*((-omega_t + w_p2)**2)
+    - [unity_below_zero] The unity-gain frequency should be below the RHP zero so the GBW estimate is not strongly shifted in magnitude.
+        G_2/C_m >= 3*(G_1/C_m)
+    - [unity_below_p2] The unity-gain frequency should be below the nondominant pole so the GBW estimate is not strongly shifted in magnitude.
+        omega_t >= 3*(G_1/C_m)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: no sampled point satisfied all predicates; the claimed regime may be empty within the design bounds
+  usable points: 0/200
+  most restrictive predicates (fraction of design space admitted):
+    p2_to_omegat                        0.000%
+    rhp_zero_to_gm2_over_cm             6.475%
+    zero_sign_rhp                       8.050%
+    gbw_to_gm1_over_cm                 23.450%
+    unity_below_zero                   30.350%
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the exact coefficient-ratio quantities rather than hand-expanded coefficient terms. The numerator is kept as its exact first-order zero form, so no RHP/LHP zero approximation such as G_2/C_m is claimed. The denominator is simplified to a two-real-pole product using the coefficient-ratio pole estimates w_p1 and w_p2; this drops the small pole-interaction error that is negligible when the pole e
+  proposed 3 predicate(s):
+    - [real_denominator_poles] The exact second-order denominator is not a complex pole pair, so a real two-pole interpretation is valid.
+        b_1**2 >= 1*(4*b_0*b_2)
+    - [separated_pole_estimates] The coefficient-ratio pole estimates are sufficiently separated that the added first-order coefficient error of the product form is small.
+        w_p2 >= 10*(w_p1)
+    - [high_dc_gain_for_unity_crossing] The loop has a well-defined high-gain unity crossing, so the positive closed-form crossing of the simplified pole-zero model is the relevant GBW point.
+        DC_gain >= 10*(1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.0905 (median 0.007736, tolerance 0.34)
+  submitted metric formula error on 21/20 selectable samples: max 0.0002042, median 9.458e-05
+  all-regime formula error (diagnostic): max 0.0002375
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = solver_failed
+  -> SOLVER_FAILED with the current constraint set.
+     start 0: solver found no solution: @error: Solution Not Found
+     start 1: solver found no solution: @error: Solution Not Found
+     start 2: solver found no solution: @error: Solution Not Found
+     start 3: solver found no solution: @error: Solution Not Found
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     This is a solver failure, not proof the design is infeasible.
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the exact DC gain and the exact coefficient-ratio frequency names to avoid ill-conditioned expanded algebra. The already-retained predicates license a real, well-separated two-pole interpretation, so the denominator is written as two first-order pole factors using w_p1 and w_p2. The numerator zero is retained in signed form through w_z1, because a Miller RHP zero can affect phase even when its
+  proposed 2 predicate(s):
+    - [unity_below_p2] The nondominant pole is sufficiently above the estimated unity crossing that w_GBW is not significantly shifted by second-pole magnitude rolloff.
+        w_p2 >= 3*(w_GBW)
+    - [rhp_zero_high] The signed zero is the usual RHP Miller zero and is at least a decade above the estimated unity crossing, so its gain peaking has negligible effect on GBW while its phase contribution is still retained in PM.
+        -w_z1 >= 10*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.001432 (median 7.431e-05, tolerance 0.34)
+  submitted metric formula error on 150/20 selectable samples: max 0.04813, median 0.01535
+  all-regime formula error (diagnostic): max 0.04813
+
+  >> separating guard accepted on proposal #3: unity_below_p2
+     produced AFTER loop feedback -- this is the loop working
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  12/12 starts converged; status = ok
+  best design:
+    G_1   = 0.000141637
+    G_2   = 0.000467853
+    G_f   = 6.8731e-05
+    A_1   = 80
+    A_2   = 80
+    A_f   = 80
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 74.8204
+    GBW_Hz    = 4.22555e+08
+    PM_deg    = 45
+    Power_uW  = 61.0399
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 74.8204
+    GBW_Hz    = 2.09592e+07
+    PM_deg    = 5.66431
+    Power_uW  = 61.0399
+  approximate/exact GBW ratio = 20.16   PM error = +39.34 deg
+    [OK  ] real_denominator_poles: The exact second-order denominator is not a complex pole pair, so a real two-pole interpretation is valid.
+           slack ratio = 3.387
+    [OK  ] separated_pole_estimates: The coefficient-ratio pole estimates are sufficiently separated that the added first-order coefficient error of the product form is small.
+           slack ratio = 1.355
+    [OK  ] high_dc_gain_for_unity_crossing: The loop has a well-defined high-gain unity crossing, so the positive closed-form crossing of the simplified pole-zero model is the relevant GBW point.
+           slack ratio = 550.8
+    [FAIL] unity_below_p2: The nondominant pole is sufficiently above the estimated unity crossing that w_GBW is not significantly shifted by second-pole magnitude rolloff.
+           slack ratio = 0.00082   <- violated by 1220x
+    [FAIL] rhp_zero_high: The signed zero is the usual RHP Miller zero and is at least a decade above the estimated unity crossing, so its gain peaking has negligible effect on GBW while its phase contribution is still retained in PM.
+           slack ratio = -0.1005   <- violated by -10x
+
+  specs (exact): MISSED -> PM 5.66 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (2 of 5).
+  promoting the worst one, [rhp_zero_high], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[4] GEKKO multi-start solve (12 starts), 1 promoted constraint(s)
+    constraint: -w_z1 >= 10*(w_GBW)   [rhp_zero_high] enforced at 1x
+  1/12 starts converged; status = ok
+  best design:
+    G_1   = 2.98276e-05
+    G_2   = 1e-05
+    G_f   = 1.02779e-05
+    A_1   = 40
+    A_2   = 80
+    A_f   = 80
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 61.2944
+    GBW_Hz    = 6.43162e+06
+    PM_deg    = 45.3825
+    Power_uW  = 4.5095
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 61.2944
+    GBW_Hz    = 5.11621e+06
+    PM_deg    = 52.0108
+    Power_uW  = 4.5095
+  approximate/exact GBW ratio = 1.257   PM error = -6.63 deg
+    [OK  ] real_denominator_poles: The exact second-order denominator is not a complex pole pair, so a real two-pole interpretation is valid.
+           slack ratio = 302.5
+    [OK  ] separated_pole_estimates: The coefficient-ratio pole estimates are sufficiently separated that the added first-order coefficient error of the product form is small.
+           slack ratio = 121
+    [OK  ] high_dc_gain_for_unity_crossing: The loop has a well-defined high-gain unity crossing, so the positive closed-form crossing of the simplified pole-zero model is the relevant GBW point.
+           slack ratio = 116.1
+    [FAIL] unity_below_p2: The nondominant pole is sufficiently above the estimated unity crossing that w_GBW is not significantly shifted by second-pole magnitude rolloff.
+           slack ratio = 0.3475   <- violated by 3x
+    [OK  ] rhp_zero_high: The signed zero is the usual RHP Miller zero and is at least a decade above the estimated unity crossing, so its gain peaking has negligible effect on GBW while its phase contribution is still retained in PM.
+           slack ratio = 6.66
+
+  specs (exact): MET
+  -> recorded as the best spec-meeting design so far (1 predicate(s) still violated)
+
+[6] Diagnosis
+  cause: predicate violated (1 of 5).
+  promoting the worst one, [unity_below_p2], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 5
+==============================================================================
+
+[4] GEKKO multi-start solve (12 starts), 2 promoted constraint(s)
+    constraint: w_p2 >= 3*(w_GBW)   [unity_below_p2] enforced at 1x
+    constraint: -w_z1 >= 10*(w_GBW)   [rhp_zero_high] enforced at 1x
+  0/12 starts converged; status = solver_failed
+  -> SOLVER_FAILED with the current constraint set.
+     start 0: solver found no solution: @error: Solution Not Found
+     start 1: solver found no solution: @error: Solution Not Found
+     start 2: solver found no solution: @error: Solution Not Found
+     start 3: solver found no solution: @error: Solution Not Found
+     Promoted constraints are active; their joint feasibility is
+     unproven after the failed solver starts.
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a predicate that keeps
+the coefficient-ratio pole estimate above the coefficient-ratio GBW estimate.
+This is an approximation-domain check; the exact pole/unity ratio is
+reported as a separate physical diagnostic.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.00201 at worst
+  (exact |p_2|/f_unity there: 0.03419)
+  predicates retained: 5
+    [real_denominator_poles] The exact second-order denominator is not a complex pole pair, so a real two-pole interpretation is valid.  (admits w_p2/w_GBW down to 0.00201; exact 0.0342)
+    [separated_pole_estimates] The coefficient-ratio pole estimates are sufficiently separated that the added first-order coefficient error of the product form is small.  (admits w_p2/w_GBW down to 0.00313; exact 0.0342)
+    [high_dc_gain_for_unity_crossing] The loop has a well-defined high-gain unity crossing, so the positive closed-form crossing of the simplified pole-zero model is the relevant GBW point.  (admits w_p2/w_GBW down to 0.00201; exact 0.0342)
+    [unity_below_p2] The nondominant pole is sufficiently above the estimated unity crossing that w_GBW is not significantly shifted by second-pole magnitude rolloff.  <- SEPARATES the coefficient-ratio estimates
+    [rhp_zero_high] The signed zero is the usual RHP Miller zero and is at least a decade above the estimated unity crossing, so its gain peaking has negligible effect on GBW while its phase contribution is still retained in PM.  (admits w_p2/w_GBW down to 0.00583; exact 0.0716)
+  all predicates jointly: 16 sampled designs admitted; minimum coefficient ratio nan; separates=False
+  among 0 stable exact-spec admitted designs, minimum physical pole/unity ratio nan
+
+  RESULT: PASS
+  discovered on proposal #3 (iteration 3) -> credit: loop_feedback
+
+==============================================================================
+Best design found
+==============================================================================
+  from iteration 4  (1 predicate(s) still violated there)
+    G_1   = 2.98276e-05
+    G_2   = 1e-05
+    G_f   = 1.02779e-05
+    A_1   = 40
+    A_2   = 80
+    A_f   = 80
+    C_m   = 1e-14
+  exact metrics:
+    Gain_dB   = 61.2944
+    GBW_Hz    = 5.11621e+06
+    PM_deg    = 52.0108
+    Power_uW  = 4.5095
+
+  The run ended 'solver_failed', but this design meets every
+  spec against the exact transfer function and is kept regardless.
+
+==============================================================================
+Ledger
+==============================================================================
+  [real_denominator_poles] The exact second-order denominator is not a complex pole pair, so a real two-pole interpretation is valid.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 >= 1*(4*A_1*A_2*A_f*G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2))
+      proposed@2  never violated
+  [separated_pole_estimates] The coefficient-ratio pole estimates are sufficiently separated that the added first-order coefficient error of the product form is small.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 10*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@2  never violated
+  [high_dc_gain_for_unity_crossing] The loop has a well-defined high-gain unity crossing, so the positive closed-form crossing of the simplified pole-zero model is the relevant GBW point.
+      10000000.0*A_2*A_f*(A_1*G_2 + G_f)/(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2) >= 10*(1)
+      proposed@2  never violated
+  [unity_below_p2] The nondominant pole is sufficiently above the estimated unity crossing that w_GBW is not significantly shifted by second-pole magnitude rolloff.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 3*(10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@3  violated@[3, 4]  PROMOTED@4
+  [rhp_zero_high] The signed zero is the usual RHP Miller zero and is at least a decade above the estimated unity crossing, so its gain peaking has negligible effect on GBW while its phase contribution is still retained in PM.
+      -10000000.0*G_1*(A_1*G_2 + G_f)/(A_1*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)) >= 10*(10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@3  violated@[3]  PROMOTED@3
+
+Events:
+  - iter 1: claimed regime insufficiently sampled; fed back as unverifiable
+  - iter 2: solver_failed before any promotion; requesting corrected metric formulas
+  - promoted [rhp_zero_high] as a constraint at margin 1x (asks 10x) -- The signed zero is the usual RHP Miller zero and is at least a decade above the estimated unity crossing, so its gain peaking has negligible effect on GBW while its phase contribution is still retained in PM.
+  - iter 3: promoted [rhp_zero_high] after it failed at the solution
+  - promoted [unity_below_p2] as a constraint at margin 1x (asks 3x) -- The nondominant pole is sufficiently above the estimated unity crossing that w_GBW is not significantly shifted by second-pole magnitude rolloff.
+  - iter 4: promoted [unity_below_p2] after it failed at the solution

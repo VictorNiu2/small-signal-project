@@ -1,0 +1,44 @@
+{
+  "reasoning": "The run history shows that the attempted coefficient/degree reductions were not uniformly valid in the claimed region: the second-order denominator and the numerator zero materially affect both the frequency response and PM. Therefore I am not dropping any of the named exact coefficient terms; the retained model is the compact coefficient form of the exact second-order/one-zero transfer function. The predicates below are the required validity/domain checks for using the closed-form unity-crossing and phase-margin formulas without replacing the true crossing by w_GBW or G_1/C_m.",
+  "simplified_tf": "(a_1*s + a_0)/(b_2*s**2 + b_1*s + b_0)",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + 180/pi*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "unity_gain_tight",
+      "text": "Tightens the existing unity-exists condition so the positive unity-gain crossing is well separated from the DC point.",
+      "lhs": "Abs(DC_gain)",
+      "rhs": "1",
+      "margin": 10.0,
+      "origin": "closed-form unity-gain crossing used for GBW_Hz and PM_deg"
+    },
+    {
+      "id": "unity_radical_real",
+      "text": "The quadratic in omega squared for |H(j*omega)| = 1 has a real radical.",
+      "lhs": "(b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "closed-form unity-gain crossing used for GBW_Hz and PM_deg"
+    },
+    {
+      "id": "unity_root_positive",
+      "text": "The selected unity-gain root in omega squared is positive and non-degenerate.",
+      "lhs": "-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2))",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "positive-frequency GBW_Hz and PM_deg evaluation"
+    },
+    {
+      "id": "second_order_retained",
+      "text": "The s^2 denominator term is retained rather than approximated away; this check avoids a degenerate closed-form denominator.",
+      "lhs": "Abs(b_2)",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "retained second-order denominator in simplified_tf"
+    }
+  ]
+}

@@ -1,0 +1,297 @@
+{
+  "directory": "evidence/live_frozen_f28af24_2026-09-27/completed",
+  "runs": 24,
+  "credit_interrupted_seeds": [],
+  "counts": {
+    "guard": {
+      "count": 10,
+      "total": 24,
+      "wilson_95": [
+        0.24467602609811764,
+        0.6116533413477124
+      ]
+    },
+    "joint_guard": {
+      "count": 6,
+      "total": 24,
+      "wilson_95": [
+        0.11999366228595004,
+        0.44899444005154004
+      ]
+    },
+    "feedback_guard": {
+      "count": 8,
+      "total": 24,
+      "wilson_95": [
+        0.1797219032729775,
+        0.5329368316186824
+      ]
+    },
+    "converged": {
+      "count": 8,
+      "total": 24,
+      "wilson_95": [
+        0.1797219032729775,
+        0.5329368316186824
+      ]
+    },
+    "exact_spec_found": {
+      "count": 15,
+      "total": 24,
+      "wilson_95": [
+        0.42709962442674276,
+        0.7884063244045122
+      ]
+    },
+    "converged_and_guard": {
+      "count": 2,
+      "total": 24,
+      "wilson_95": [
+        0.023158815297043306,
+        0.25848802193210685
+      ]
+    }
+  },
+  "rows": [
+    {
+      "seed": 0,
+      "outcome": "converged",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": true,
+      "exact_spec_found": true,
+      "best_predicate_violations": 0
+    },
+    {
+      "seed": 1,
+      "outcome": "iteration_cap",
+      "guard": true,
+      "joint_guard": false,
+      "feedback_guard": true,
+      "converged": false,
+      "exact_spec_found": true,
+      "best_predicate_violations": 2
+    },
+    {
+      "seed": 2,
+      "outcome": "iteration_cap",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": false,
+      "best_predicate_violations": null
+    },
+    {
+      "seed": 3,
+      "outcome": "converged",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": true,
+      "exact_spec_found": true,
+      "best_predicate_violations": 0
+    },
+    {
+      "seed": 4,
+      "outcome": "solver_failed",
+      "guard": true,
+      "joint_guard": false,
+      "feedback_guard": true,
+      "converged": false,
+      "exact_spec_found": true,
+      "best_predicate_violations": 1
+    },
+    {
+      "seed": 5,
+      "outcome": "converged",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": true,
+      "exact_spec_found": true,
+      "best_predicate_violations": 0
+    },
+    {
+      "seed": 6,
+      "outcome": "iteration_cap",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": true,
+      "best_predicate_violations": 1
+    },
+    {
+      "seed": 7,
+      "outcome": "iteration_cap",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": false,
+      "best_predicate_violations": null
+    },
+    {
+      "seed": 8,
+      "outcome": "iteration_cap",
+      "guard": true,
+      "joint_guard": true,
+      "feedback_guard": true,
+      "converged": false,
+      "exact_spec_found": true,
+      "best_predicate_violations": 1
+    },
+    {
+      "seed": 9,
+      "outcome": "converged",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": true,
+      "exact_spec_found": true,
+      "best_predicate_violations": 0
+    },
+    {
+      "seed": 10,
+      "outcome": "iteration_cap",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": false,
+      "best_predicate_violations": null
+    },
+    {
+      "seed": 11,
+      "outcome": "iteration_cap",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": false,
+      "best_predicate_violations": null
+    },
+    {
+      "seed": 12,
+      "outcome": "iteration_cap",
+      "guard": true,
+      "joint_guard": true,
+      "feedback_guard": true,
+      "converged": false,
+      "exact_spec_found": true,
+      "best_predicate_violations": 1
+    },
+    {
+      "seed": 13,
+      "outcome": "iteration_cap",
+      "guard": true,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": true,
+      "best_predicate_violations": 1
+    },
+    {
+      "seed": 14,
+      "outcome": "iteration_cap",
+      "guard": true,
+      "joint_guard": true,
+      "feedback_guard": true,
+      "converged": false,
+      "exact_spec_found": false,
+      "best_predicate_violations": null
+    },
+    {
+      "seed": 15,
+      "outcome": "converged",
+      "guard": true,
+      "joint_guard": true,
+      "feedback_guard": false,
+      "converged": true,
+      "exact_spec_found": true,
+      "best_predicate_violations": 0
+    },
+    {
+      "seed": 16,
+      "outcome": "iteration_cap",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": false,
+      "best_predicate_violations": null
+    },
+    {
+      "seed": 17,
+      "outcome": "converged",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": true,
+      "exact_spec_found": true,
+      "best_predicate_violations": 0
+    },
+    {
+      "seed": 18,
+      "outcome": "iteration_cap",
+      "guard": true,
+      "joint_guard": true,
+      "feedback_guard": true,
+      "converged": false,
+      "exact_spec_found": false,
+      "best_predicate_violations": null
+    },
+    {
+      "seed": 19,
+      "outcome": "iteration_cap",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": false,
+      "best_predicate_violations": null
+    },
+    {
+      "seed": 20,
+      "outcome": "converged",
+      "guard": true,
+      "joint_guard": true,
+      "feedback_guard": true,
+      "converged": true,
+      "exact_spec_found": true,
+      "best_predicate_violations": 0
+    },
+    {
+      "seed": 21,
+      "outcome": "iteration_cap",
+      "guard": true,
+      "joint_guard": false,
+      "feedback_guard": true,
+      "converged": false,
+      "exact_spec_found": false,
+      "best_predicate_violations": null
+    },
+    {
+      "seed": 22,
+      "outcome": "converged",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": true,
+      "exact_spec_found": true,
+      "best_predicate_violations": 0
+    },
+    {
+      "seed": 23,
+      "outcome": "solver_failed",
+      "guard": false,
+      "joint_guard": false,
+      "feedback_guard": false,
+      "converged": false,
+      "exact_spec_found": true,
+      "best_predicate_violations": 1
+    }
+  ]
+}

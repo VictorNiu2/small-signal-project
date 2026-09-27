@@ -1,0 +1,44 @@
+{
+  "reasoning": "Use a dominant-pole/two-pole op-amp model and drop only the numerator zero term. This avoids coefficient-level residual domination assumptions, which were too restrictive. The denominator is kept in coefficient-ratio form using the exact named pole estimates, so no internal b-coefficient subterms are discarded. The GBW estimate is the exact named coefficient ratio w_GBW, not further reduced to G_1/C_m. The phase-margin formula evaluates the standard dominant-pole plus non-dominant-pole phase at w_GBW; the zero is ignored only when its magnitude is several times above the unity-gain estimate.",
+  "simplified_tf": "DC_gain/(1 + s/w_p1 + s**2/(w_p1*w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "90 - 180*atan(w_GBW/w_p2)/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "zero_far_from_unity",
+      "text": "The numerator zero is far enough beyond the unity-gain estimate that the numerator can be approximated as constant over the crossover region.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 9.0,
+      "origin": "drop the numerator factor 1 + s/w_z1"
+    },
+    {
+      "id": "unity_above_dominant_pole",
+      "text": "The unity-gain estimate is well above the dominant pole, so the first pole contributes approximately -90 degrees and w_GBW is a meaningful crossover estimate.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 5.0,
+      "origin": "licenses GBW_Hz = w_GBW/(2*pi) and the dominant-pole phase approximation"
+    },
+    {
+      "id": "real_denominator_poles",
+      "text": "The second-order denominator has real poles, so the named pole estimates can be interpreted as dominant and non-dominant pole magnitudes.",
+      "lhs": "discriminant",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "licenses the two-real-pole interpretation of the simplified denominator"
+    },
+    {
+      "id": "non_dominant_after_dominant",
+      "text": "The second pole estimate is above the dominant pole estimate, preserving the dominant-pole ordering used in the phase-margin formula.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 3.0,
+      "origin": "licenses treating w_p1 as dominant and w_p2 as the non-dominant pole"
+    }
+  ]
+}

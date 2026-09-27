@@ -1,0 +1,68 @@
+{
+  "reasoning": "I keep the classical Miller-compensated two-stage structure: DC gain is approximated as A_1*A_2, the numerator zero is the RHP Miller zero at G_2/C_m, the dominant pole is GBW/Gain = G_1/(A_1*A_2*C_m), and the nondominant output pole is G_2/C_L with C_L = 1.0e-11. Terms involving G_f, load conductance 1/R_L, and the second-stage input parasitic C_prs1 are dropped only when the predicates below hold. The exact named coefficients are used in the predicates wherever coefficient-level dominance is being checked, to avoid relying on hand-expanded algebra.",
+  "simplified_tf": "A_1*A_2*(1 - s*C_m/G_2)/((1 + s*A_1*A_2*C_m/G_1)*(1 + s*1.0e-11/G_2))",
+  "metrics": {
+    "Gain_dB": "20*log(A_1*A_2)/log(10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "180 - (180/pi)*(atan(A_1*A_2) + atan(1.0e-11*G_1/(C_m*G_2)) + atan(G_1/G_2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "a0_forward_gain_dom",
+      "text": "In a_0, the A_1*G_2 forward-gain term dominates the direct G_f term, allowing the numerator DC term to reduce consistently toward the A_1*A_2 gain form.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "DC gain approximation Gain ≈ A_1*A_2 and zero-location approximation"
+    },
+    {
+      "id": "a1_miller_zero_dom",
+      "text": "In a_1, the C_m*G_1 Miller feed-forward term dominates the feedback and parasitic-input-capacitance terms, giving a RHP zero near G_2/C_m.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 10,
+      "origin": "Numerator approximation 1 - s*C_m/G_2"
+    },
+    {
+      "id": "b0_output_path_dom",
+      "text": "In b_0, the A_f*G_2 output-conductance path dominates the G_f path and the finite R_L conductance path.",
+      "lhs": "A_f*G_2",
+      "rhs": "A_2*G_f + 1.0e-7*A_2*A_f",
+      "margin": 10,
+      "origin": "DC gain approximation Gain ≈ A_1*A_2 and dominant-pole estimate"
+    },
+    {
+      "id": "b1_miller_cap_dom",
+      "text": "The main Miller term in b_1 dominates the sum of all remaining exact b_1 terms.",
+      "lhs": "10000000.0*A_1*A_2*A_f*C_m*G_2",
+      "rhs": "b_1 - 10000000.0*A_1*A_2*A_f*C_m*G_2",
+      "margin": 10,
+      "origin": "GBW approximation w_u ≈ G_1/C_m and dominant-pole approximation"
+    },
+    {
+      "id": "b2_load_cap_dom",
+      "text": "In b_2, the C_L*C_m output-load-capacitance term dominates the parasitic second-stage input-capacitance terms.",
+      "lhs": "0.01256*C_m",
+      "rhs": "C_m*G_2 + 1.0e-11*G_2",
+      "margin": 10,
+      "origin": "Nondominant-pole approximation w_p2 ≈ G_2/C_L"
+    },
+    {
+      "id": "real_well_separated_poles",
+      "text": "The exact denominator has real, well-separated poles, so the coefficient-ratio pole estimates are meaningful.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "Replacement of the exact second-order denominator by two first-order pole factors"
+    },
+    {
+      "id": "unity_above_dominant_pole",
+      "text": "The loop gain is high enough that the unity crossing is far above the dominant pole, licensing the GBW estimate.",
+      "lhs": "DC_gain**2",
+      "rhs": "1",
+      "margin": 100,
+      "origin": "Using GBW_Hz ≈ G_1/(2*pi*C_m) and PM evaluated near that crossing"
+    }
+  ]
+}

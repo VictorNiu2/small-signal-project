@@ -1,0 +1,36 @@
+{
+  "reasoning": "Use the exact low-frequency gain and the coefficient-ratio GBW, but simplify the dynamics to a dominant-pole compensated two-pole form. The numerator zero term is dropped because it is required to be at least a decade away from the unity-gain region. The denominator is represented by the dominant and non-dominant pole estimates; the existing real-pole and pole-separation predicates remain in force, and I add a tighter separation check plus a check that the second pole is above the unity-gain estimate. I do not use the further G_1/C_m textbook GBW approximation.",
+  "simplified_tf": "DC_gain/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "90 - 180*atan(w_GBW/w_p2)/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "zero_far_for_drop",
+      "text": "The numerator zero is far from the unity-gain region, so the a_1*s numerator term can be neglected for gain-bandwidth and phase-margin estimates.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 100.0,
+      "origin": "drop numerator zero term: a_0 + a_1*s -> a_0"
+    },
+    {
+      "id": "second_pole_above_unity",
+      "text": "The non-dominant pole is above the coefficient-ratio unity-gain estimate, so w_GBW is a usable crossing estimate and the PM can be evaluated at w_GBW.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 2.0,
+      "origin": "GBW_Hz = w_GBW/(2*pi) and PM evaluated at w_GBW"
+    },
+    {
+      "id": "tight_pole_separation",
+      "text": "Tightened pole separation so the denominator may be interpreted as a dominant pole followed by a well-separated second pole.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10.0,
+      "origin": "denominator approximation as (1 + s/w_p1)*(1 + s/w_p2)"
+    }
+  ]
+}

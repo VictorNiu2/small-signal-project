@@ -1,0 +1,44 @@
+{
+  "reasoning": "Use the exact DC gain and exact signed first-order numerator zero, but model the denominator as two well-separated coefficient-ratio poles. No individual parasitic coefficient terms are discarded; this avoids compounding many narrow residual-domination predicates. The only material engineering approximation is that the quadratic denominator is interpreted as a dominant pole followed by a nondominant pole using w_p1 and w_p2, which is valid when the pole estimates are well separated. The unity-gain frequency and phase margin are then computed from this retained two-pole/one-zero simplified model.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_z1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "real_denominator_poles",
+      "text": "The exact quadratic denominator has real pole estimates, so the dominant and nondominant pole interpretation is meaningful.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 1,
+      "origin": "Interpreting the exact second-order denominator as two real pole factors."
+    },
+    {
+      "id": "separated_poles",
+      "text": "The nondominant pole is sufficiently above the dominant pole that coefficient-ratio pole estimates are accurate for engineering metrics.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 5,
+      "origin": "Replacing the exact quadratic roots by the coefficient-ratio estimates w_p1 and w_p2."
+    },
+    {
+      "id": "unity_crossing_real",
+      "text": "The two-pole/one-zero magnitude equation has a real positive unity-gain solution.",
+      "lhs": "(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "Closed-form GBW_Hz and PM_deg from the simplified two-pole/one-zero unity-gain crossing."
+    },
+    {
+      "id": "loop_gain_above_unity",
+      "text": "The low-frequency loop gain is comfortably above unity, so gain crossover and phase margin are meaningful.",
+      "lhs": "DC_gain**2",
+      "rhs": "1",
+      "margin": 100,
+      "origin": "Using a unity-gain crossing to define GBW_Hz and PM_deg."
+    }
+  ]
+}

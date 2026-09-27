@@ -1,0 +1,41 @@
+{
+  "topology": "MZC",
+  "proposer": "openai[neutral]",
+  "prompt_variant": "neutral",
+  "seed": 11,
+  "outcome": "iteration_cap",
+  "iterations": 5,
+  "acceptance": {
+    "passed": false,
+    "criterion": "sampled coefficient-ratio separation (model diagnostic)",
+    "separating_predicates": [],
+    "joint_separates": false,
+    "joint_predicate_ids": [],
+    "joint_admitted": 801,
+    "joint_min_coefficient_ratio": 0.0027189609425662146,
+    "joint_exact_spec_count": 121,
+    "joint_min_physical_ratio_at_exact_spec": 0.05792707101307969,
+    "physical_min_ratios": {
+      "dc_gain_target_regime": 0.04405253051521694,
+      "unity_root_real": 0.037266895352609866,
+      "unity_root_positive": 0.037266895352609866,
+      "second_order_active": 0.037266895352609866,
+      "zero_retained": 0.037266895352609866
+    },
+    "outcome": "iteration_cap",
+    "stalled_because": "reached the 5-iteration cap",
+    "prompt_variant": "neutral",
+    "n_proposals": 5,
+    "discovery": null,
+    "credit": "none"
+  },
+  "params": null,
+  "exact_metrics": {},
+  "approx_metrics": {},
+  "best_design": {
+    "params": null,
+    "exact_metrics": {},
+    "iteration": null,
+    "predicates_violated_there": null
+  }
+}

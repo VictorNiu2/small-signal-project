@@ -1,0 +1,28 @@
+{
+  "reasoning": "I keep the exact dc gain and the exact numerator zero coefficient ratio, and simplify only the pole description and the unity-crossing evaluation. The retained real-separated-poles predicate justifies replacing the exact quadratic denominator roots by the coefficient-ratio pole estimates. I then use the standard dominant-pole midband approximation only for GBW and PM, but I compute the unity crossing of the resulting one-zero/one-nondominant-pole expression rather than forcing it to equal w_GBW. This avoids the ill-conditioned exact crossing formula from the previous attempt while still accounting for the retained zero and the second pole.",
+  "simplified_tf": "DC_gain*(1 + (a_1/a_0)*s)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt(0.5*w_p2**2*(w_GBW**2*(a_1/a_0)**2 - 1 + sqrt((1 - w_GBW**2*(a_1/a_0)**2)**2 + 4*w_GBW**2/w_p2**2)))/(2*pi)",
+    "PM_deg": "180*(pi/2 + atan2(sqrt(0.5*w_p2**2*(w_GBW**2*(a_1/a_0)**2 - 1 + sqrt((1 - w_GBW**2*(a_1/a_0)**2)**2 + 4*w_GBW**2/w_p2**2)))*a_1, a_0) - atan(sqrt(0.5*w_p2**2*(w_GBW**2*(a_1/a_0)**2 - 1 + sqrt((1 - w_GBW**2*(a_1/a_0)**2)**2 + 4*w_GBW**2/w_p2**2)))/w_p2))/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "pole_ratio_model",
+      "text": "The two denominator poles are sufficiently separated that the exact quadratic denominator may be represented by the coefficient-ratio pole product using w_p1 and w_p2.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 20,
+      "origin": "replace exact denominator quadratic by coefficient-ratio pole product"
+    },
+    {
+      "id": "unity_midband_dominant_pole",
+      "text": "At the simplified unity crossing, the dominant pole is far enough below the crossing that its factor may be replaced by an integrator for GBW and PM evaluation.",
+      "lhs": "sqrt(0.5*w_p2**2*(w_GBW**2*(a_1/a_0)**2 - 1 + sqrt((1 - w_GBW**2*(a_1/a_0)**2)**2 + 4*w_GBW**2/w_p2**2)))",
+      "rhs": "w_p1",
+      "margin": 20,
+      "origin": "replace the dominant-pole factor by w_p1/s when computing unity crossing and phase margin"
+    }
+  ]
+}

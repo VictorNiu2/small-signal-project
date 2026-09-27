@@ -1,0 +1,44 @@
+{
+  "reasoning": "Use the exact aggregate coefficients as primitives and avoid hand expansion. The retained small-signal model keeps the numerator zero, but replaces the quadratic denominator by the standard separated-pole engineering form. Metrics are deliberately conditioned: DC gain is exact from the coefficient ratio, GBW is the coefficient-ratio estimate w_GBW/(2*pi), and PM is evaluated at w_GBW using the retained zero and the exact second-order denominator phase. The predicates ensure pole separation and ensure that evaluating unity crossover at w_GBW is not badly shifted by the zero or by the real part of the denominator.",
+  "simplified_tf": "DC_gain*(1 + a_1*s/a_0)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*w_GBW, a_0) - atan2(b_1*w_GBW, b_0 - b_2*w_GBW**2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "sep_poles",
+      "text": "The two denominator poles are well separated, so replacing the exact quadratic by the product of the dominant-pole and second-pole estimates is valid.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 20,
+      "origin": "denominator approximation in simplified_tf using w_p1 and w_p2"
+    },
+    {
+      "id": "num_zero_not_gbw_shifting",
+      "text": "The retained numerator zero may affect phase, but its magnitude contribution at the coefficient-ratio unity estimate is small enough that GBW_Hz = w_GBW/(2*pi) remains valid.",
+      "lhs": "Abs(a_0)",
+      "rhs": "Abs(a_1*w_GBW)",
+      "margin": 2,
+      "origin": "GBW_Hz coefficient-ratio estimate while retaining a_1 in the PM formula"
+    },
+    {
+      "id": "den_imag_dominates_at_gbw",
+      "text": "At the estimated unity crossing, the denominator magnitude is dominated by the b_1*s term, so w_GBW is a valid unity-gain frequency estimate.",
+      "lhs": "Abs(b_1*w_GBW)",
+      "rhs": "Abs(b_0 - b_2*w_GBW**2)",
+      "margin": 2,
+      "origin": "GBW_Hz coefficient-ratio estimate and PM evaluation at w_GBW"
+    },
+    {
+      "id": "high_gain_asymptote",
+      "text": "The unity crossing is well above the dominant pole, so the gain-bandwidth product interpretation of w_GBW is valid.",
+      "lhs": "Abs(DC_gain)",
+      "rhs": "1",
+      "margin": 100,
+      "origin": "GBW_Hz = w_GBW/(2*pi) and dominant-pole asymptotic interpretation"
+    }
+  ]
+}
