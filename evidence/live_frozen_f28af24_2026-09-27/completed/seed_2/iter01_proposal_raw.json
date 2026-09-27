@@ -1,0 +1,84 @@
+{
+  "reasoning": "Use the usual Miller-compensated, two-pole/RHP-zero macromodel. The kept terms are the forward transconductance path for DC gain, the Miller capacitance term for the dominant pole/GBW, the load-capacitance term for the nondominant pole, and the Miller feedforward numerator term for the RHP zero. The simplified model is intended only when the listed dominance and pole-separation predicates hold; otherwise the exact transfer function should be evaluated.",
+  "simplified_tf": "A_1*A_2*(1 - s*C_m/G_2)/((1 + s*A_1*A_2*C_m/G_1)*(1 + s*1.0e-11/G_2))",
+  "metrics": {
+    "Gain_dB": "20*log10(abs(A_1*A_2))",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "90 - (180/pi)*atan((G_1*1.0e-11)/(G_2*C_m)) - (180/pi)*atan(G_1/G_2)",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "N0_forward_gain",
+      "text": "In a_0, the A_1*G_2 forward path dominates the G_f feedforward term, giving numerator DC term proportional to A_1*A_2.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "DC numerator simplification: a_0 kept as the forward-gain term"
+    },
+    {
+      "id": "D0_load_path",
+      "text": "In b_0, the A_f*G_2 output/load path dominates the direct A_2*G_f and finite-R_L terms, giving DC gain approximately A_1*A_2.",
+      "lhs": "A_f*G_2",
+      "rhs": "A_2*G_f + 1.0e-7*A_2*A_f",
+      "margin": 10,
+      "origin": "DC denominator simplification: b_0 kept as the A_f*G_2 term"
+    },
+    {
+      "id": "N1_miller_zero",
+      "text": "In a_1, the Miller current term C_m*G_1 dominates the G_f and C_prs1-associated terms, so the numerator zero is a RHP Miller zero near G_2/C_m.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 10,
+      "origin": "Numerator s-term simplification: zero term approximated by 1 - s*C_m/G_2"
+    },
+    {
+      "id": "B1_miller_dominant",
+      "text": "In b_1, the dominant Miller term is much larger than all discarded b_1 contributions.",
+      "lhs": "abs(1.0e7*A_1*A_2*A_f*C_m*G_2)",
+      "rhs": "abs(b_1 - 1.0e7*A_1*A_2*A_f*C_m*G_2)",
+      "margin": 10,
+      "origin": "Dominant-pole and GBW simplification: b_1 dominated by the Miller capacitance term"
+    },
+    {
+      "id": "B2_load_cap_dominant",
+      "text": "In b_2, the load-capacitance product dominates the second-stage input capacitance products.",
+      "lhs": "1.0e-4*C_m",
+      "rhs": "C_m*C_prs1 + 1.0e-11*C_prs1",
+      "margin": 10,
+      "origin": "Second-pole simplification: nondominant pole approximated by G_2/C_L"
+    },
+    {
+      "id": "pole_separation_real",
+      "text": "The two denominator poles are real and well separated, so coefficient-ratio pole estimates and first-order pole phase contributions are meaningful.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "Use of separated-pole transfer function and PM formula"
+    },
+    {
+      "id": "dominant_pole_below_unity",
+      "text": "The dominant pole is far below the estimated unity-gain frequency, allowing its phase contribution to be approximated as 90 degrees at unity gain.",
+      "lhs": "G_1/C_m",
+      "rhs": "G_1/(abs(A_1*A_2)*C_m)",
+      "margin": 10,
+      "origin": "PM formula baseline of 90 degrees and GBW approximation"
+    },
+    {
+      "id": "p2_not_too_close_to_unity",
+      "text": "The nondominant pole is not below the estimated unity-gain frequency, so using G_1/C_m as the unity-crossing estimate remains reasonable.",
+      "lhs": "G_2/1.0e-11",
+      "rhs": "G_1/C_m",
+      "margin": 2,
+      "origin": "GBW_Hz and PM_deg formulas evaluated at the estimated unity-gain frequency"
+    },
+    {
+      "id": "zero_not_too_close_to_unity",
+      "text": "The RHP zero is not below the estimated unity-gain frequency, so its main effect is captured as an arctangent phase-lag correction at G_1/C_m.",
+      "lhs": "G_2/C_m",
+      "rhs": "G_1/C_m",
+      "margin": 2,
+      "origin": "PM_deg formula RHP-zero phase correction"
+    }
+  ]
+}

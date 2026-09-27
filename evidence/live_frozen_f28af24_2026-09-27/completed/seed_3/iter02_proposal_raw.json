@@ -1,0 +1,28 @@
+{
+  "reasoning": "I avoid dropping individual terms inside a_0, a_1, b_0, b_1, or b_2 because the previous coefficient-residual predicates made the valid region empty. The simplified model keeps the exact DC coefficient ratio, the exact first-order numerator zero ratio, and the exact denominator coefficient-ratio pole estimates. The only engineering simplification is replacing the exact quadratic denominator roots by the usual well-separated two-pole form using w_p1 and w_p2. The unity-gain frequency and phase margin are then computed from this two-pole/one-zero model rather than further assuming w_u = w_GBW, so no extra predicates are needed to force the second pole or zero far away from unity.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log10(Abs(DC_gain))",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 + 4*(DC_gain**2 - 1)/(w_p1**2*w_p2**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan((sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 + 4*(DC_gain**2 - 1)/(w_p1**2*w_p2**2)))/(2/(w_p1**2*w_p2**2))))/w_z1) - atan((sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 + 4*(DC_gain**2 - 1)/(w_p1**2*w_p2**2)))/(2/(w_p1**2*w_p2**2))))/w_p1) - atan((sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 + 4*(DC_gain**2 - 1)/(w_p1**2*w_p2**2)))/(2/(w_p1**2*w_p2**2))))/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "real_moderately_separated_poles",
+      "text": "The denominator quadratic has real poles with enough separation that the coefficient-ratio estimates w_p1 and w_p2 are useful as dominant and nondominant pole magnitudes.",
+      "lhs": "discriminant",
+      "rhs": "4*b_0*b_2",
+      "margin": 1.0,
+      "origin": "Replace the exact quadratic denominator roots by the two real pole factors (1 + s/w_p1)*(1 + s/w_p2)."
+    },
+    {
+      "id": "loop_gain_above_unity",
+      "text": "The low-frequency loop gain is comfortably above unity, so a unity-gain crossing and phase margin are meaningful for the simplified open-loop response.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 10.0,
+      "origin": "Use the positive unity-gain root of the simplified two-pole/one-zero magnitude equation for GBW_Hz and PM_deg."
+    }
+  ]
+}

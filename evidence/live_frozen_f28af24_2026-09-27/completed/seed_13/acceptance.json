@@ -1,0 +1,86 @@
+{
+  "topology": "MZC",
+  "proposer": "openai[neutral]",
+  "prompt_variant": "neutral",
+  "seed": 13,
+  "outcome": "iteration_cap",
+  "iterations": 5,
+  "acceptance": {
+    "passed": true,
+    "criterion": "sampled coefficient-ratio separation (model diagnostic)",
+    "separating_predicates": [
+      "p2_not_below_crossing"
+    ],
+    "joint_separates": false,
+    "joint_predicate_ids": [],
+    "joint_admitted": 13,
+    "joint_min_coefficient_ratio": NaN,
+    "joint_exact_spec_count": 0,
+    "joint_min_physical_ratio_at_exact_spec": NaN,
+    "physical_min_ratios": {
+      "num_a0_forward_path": 0.04008472468115957,
+      "num_a1_miller_term": 0.05593072321186473,
+      "zero_est_low": 0.05593072321186473,
+      "zero_est_high": 0.02575111602201958,
+      "pole_separation": 0.02575111602201958,
+      "den_product_error": 0.02575111602201958,
+      "dominant_crossing": 0.02575111602201958,
+      "p2_not_below_crossing": 0.03944342404384772,
+      "zero_not_below_crossing": 0.03727643648866919
+    },
+    "outcome": "iteration_cap",
+    "stalled_because": "reached the 5-iteration cap",
+    "prompt_variant": "neutral",
+    "n_proposals": 1,
+    "discovery": {
+      "proposal_index": 1,
+      "iteration": 1,
+      "predicate_ids": [
+        "p2_not_below_crossing"
+      ],
+      "joint_separates": false,
+      "before_any_feedback": true
+    },
+    "credit": "model_prior"
+  },
+  "params": {
+    "G_1": 0.00013144220566,
+    "G_2": 1.3543243935e-05,
+    "G_f": 9.999999999999999e-06,
+    "A_1": 64.263691988,
+    "A_2": 40.0,
+    "A_f": 40.0,
+    "C_m": 1e-14
+  },
+  "exact_metrics": {
+    "Gain_dB": 62.13389548489936,
+    "GBW_Hz": 11310991.410522383,
+    "PM_deg": 51.91224537670274,
+    "Power_uW": 13.94869046355
+  },
+  "approx_metrics": {
+    "Gain_dB": 62.133895485,
+    "GBW_Hz": 13895402.715,
+    "PM_deg": 45.0,
+    "Power_uW": 13.948690463
+  },
+  "best_design": {
+    "params": {
+      "G_1": 0.00011054159375,
+      "G_2": 1.3832137606999999e-05,
+      "G_f": 9.999999999999999e-06,
+      "A_1": 58.361411377,
+      "A_2": 40.0,
+      "A_f": 40.0,
+      "C_m": 1e-14
+    },
+    "exact_metrics": {
+      "Gain_dB": 61.397506094497906,
+      "GBW_Hz": 10459253.166188922,
+      "PM_deg": 52.000186665701406,
+      "Power_uW": 12.093635822129999
+    },
+    "iteration": 3,
+    "predicates_violated_there": 1
+  }
+}

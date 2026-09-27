@@ -1,0 +1,36 @@
+{
+  "reasoning": "Use the retained real/moderately-separated-pole regime to replace the denominator by two first-order pole factors at the coefficient-ratio pole estimates. Drop the numerator zero term so the response is a two-pole dominant-pole compensated form. Metrics are kept deliberately well-conditioned: exact DC_gain for gain, coefficient-ratio w_GBW for unity-gain bandwidth, and the standard dominant-pole phase-margin estimate with the first pole contributing approximately 90 degrees and the second pole contributing atan(w_GBW/w_p2). The added predicates check that the dropped zero is far beyond crossover, that the dominant pole is well below crossover, and that the second pole is not close enough to make w_GBW a poor unity-crossing estimate.",
+  "simplified_tf": "DC_gain/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "90 - 180*atan(w_GBW/w_p2)/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "zero_far_above_gbw",
+      "text": "The numerator s term is negligible at unity-gain crossover, so the zero can be dropped from the simplified transfer function and from the phase-margin estimate.",
+      "lhs": "a_0**2",
+      "rhs": "(a_1*w_GBW)**2",
+      "margin": 400,
+      "origin": "drop numerator zero: a_0 + a_1*s -> a_0"
+    },
+    {
+      "id": "dominant_pole_well_below_gbw",
+      "text": "The dominant pole is far below crossover, so its phase contribution at crossover is approximately 90 degrees.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 20,
+      "origin": "PM approximation: atan(w_GBW/w_p1) -> pi/2"
+    },
+    {
+      "id": "second_pole_above_gbw",
+      "text": "The nondominant pole is sufficiently above the coefficient-ratio crossover that w_GBW remains a useful unity-gain bandwidth estimate and the simple second-pole phase correction is valid.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 2,
+      "origin": "GBW_Hz = w_GBW/(2*pi) and PM second-pole correction atan(w_GBW/w_p2)"
+    }
+  ]
+}

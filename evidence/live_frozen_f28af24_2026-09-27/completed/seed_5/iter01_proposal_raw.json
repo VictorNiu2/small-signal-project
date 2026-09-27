@@ -1,0 +1,68 @@
+{
+  "reasoning": "Use the standard compensated two-pole plus RHP-zero form. The DC gain is kept as the exact coefficient ratio DC_gain. The numerator zero is approximated by the Miller feed-forward RHP zero G_2/C_m after requiring the desired a_0 and a_1 terms to dominate. The unity-gain estimate w_GBW is further reduced to G_1/C_m only when the dominant b_1 term and the dominant a_0 term are large enough. The denominator is represented by a dominant pole at approximately (G_1/C_m)/DC_gain and the second pole estimate w_p2; this requires the second-order denominator to have well-separated real poles. GBW and PM are evaluated at omega_u = G_1/C_m, so the second pole and RHP zero must not strongly perturb the magnitude crossing.",
+  "simplified_tf": "DC_gain*(1 - s*C_m/G_2)/((1 + s*DC_gain*C_m/G_1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log10(DC_gain)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "180 - (180/pi)*(atan(DC_gain) + atan((G_1/C_m)/w_p2) + atan(G_1/G_2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "a0_dom",
+      "text": "The A_1*G_2 part of a_0 dominates the G_f part, so a_0 may be approximated by its main forward-gain term.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "licenses a_0 simplification used in w_GBW ~= G_1/C_m and zero estimate"
+    },
+    {
+      "id": "a1_miller_dom",
+      "text": "The C_m*G_1 term in a_1 dominates the feedback and parasitic feedthrough terms, making the zero a RHP Miller zero near G_2/C_m.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 10,
+      "origin": "licenses numerator replacement by 1 - s*C_m/G_2"
+    },
+    {
+      "id": "b1_dom",
+      "text": "The main Miller-compensation term dominates b_1, so w_GBW = a_0/b_1 may be reduced to G_1/C_m.",
+      "lhs": "A_1*A_2*A_f*C_m*G_2",
+      "rhs": "b_1/1.0e7 - A_1*A_2*A_f*C_m*G_2",
+      "margin": 10,
+      "origin": "licenses GBW_Hz = G_1/(2*pi*C_m) and dominant-pole estimate"
+    },
+    {
+      "id": "real_separated_poles",
+      "text": "The second-order denominator has real, well-separated poles, so the coefficient-ratio pole estimates are meaningful.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "licenses denominator approximation by two first-order factors"
+    },
+    {
+      "id": "p2_above_unity",
+      "text": "The second pole is sufficiently above the estimated unity-gain frequency, so the unity crossing is still close to G_1/C_m.",
+      "lhs": "w_p2",
+      "rhs": "G_1/C_m",
+      "margin": 3,
+      "origin": "licenses evaluating GBW and PM at omega_u = G_1/C_m"
+    },
+    {
+      "id": "zero_above_unity",
+      "text": "The RHP zero is sufficiently above the estimated unity-gain frequency that it mainly contributes phase and does not strongly move the magnitude crossing.",
+      "lhs": "G_2/C_m",
+      "rhs": "G_1/C_m",
+      "margin": 3,
+      "origin": "licenses GBW_Hz = G_1/(2*pi*C_m) while retaining zero phase in PM"
+    },
+    {
+      "id": "high_dc_gain",
+      "text": "The DC gain is high enough that the dominant pole lies far below the unity-gain region.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 100,
+      "origin": "licenses dominant-pole form with p1 ~= (G_1/C_m)/DC_gain"
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.21s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: I keep the classical Miller-compensated two-stage structure: DC gain is approximated as A_1*A_2, the numerator zero is the RHP Miller zero at G_2/C_m, the dominant pole is GBW/Gain = G_1/(A_1*A_2*C_m), and the nondominant output pole is G_2/C_L with C_L = 1.0e-11. Terms involving G_f, load conductance 1/R_L, and the second-stage input parasitic C_prs1 are dropped only when the predicates below hol
+  proposed 7 predicate(s):
+    - [a0_forward_gain_dom] In a_0, the A_1*G_2 forward-gain term dominates the direct G_f term, allowing the numerator DC term to reduce consistently toward the A_1*A_2 gain form.
+        A_1*G_2 >= 10*(G_f)
+    - [a1_miller_zero_dom] In a_1, the C_m*G_1 Miller feed-forward term dominates the feedback and parasitic-input-capacitance terms, giving a RHP zero near G_2/C_m.
+        C_m*G_1 >= 10*(C_m*G_f + C_prs1*G_f)
+    - [b0_output_path_dom] In b_0, the A_f*G_2 output-conductance path dominates the G_f path and the finite R_L conductance path.
+        A_f*G_2 >= 10*(1.0e-7*A_2*A_f + A_2*G_f)
+    - [b1_miller_cap_dom] The main Miller term in b_1 dominates the sum of all remaining exact b_1 terms.
+        10000000.0*A_1*A_2*A_f*C_m*G_2 >= 10*(-10000000.0*A_1*A_2*A_f*C_m*G_2 + b_1)
+    - [b2_load_cap_dom] In b_2, the C_L*C_m output-load-capacitance term dominates the parasitic second-stage input-capacitance terms.
+        0.01256*C_m >= 10*(C_m*G_2 + 1.0e-11*G_2)
+    - [real_well_separated_poles] The exact denominator has real, well-separated poles, so the coefficient-ratio pole estimates are meaningful.
+        b_1**2 >= 10*(4*b_0*b_2)
+    - [unity_above_dominant_pole] The loop gain is high enough that the unity crossing is far above the dominant pole, licensing the GBW estimate.
+        DC_gain**2 >= 100*(1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: only 126 of 200 requested design points gave usable responses
+  usable points: 126/200
+  most restrictive predicates (fraction of design space admitted):
+    a1_miller_zero_dom                  8.500%
+    b0_output_path_dom                 10.875%
+    b1_miller_cap_dom                  16.125%
+    b2_load_cap_dom                    35.500%
+    real_well_separated_poles          79.025%
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use a dominant-pole/two-pole op-amp model and drop only the numerator zero term. This avoids coefficient-level residual domination assumptions, which were too restrictive. The denominator is kept in coefficient-ratio form using the exact named pole estimates, so no internal b-coefficient subterms are discarded. The GBW estimate is the exact named coefficient ratio w_GBW, not further reduced to G_1
+  proposed 4 predicate(s):
+    - [zero_far_from_unity] The numerator zero is far enough beyond the unity-gain estimate that the numerator can be approximated as constant over the crossover region.
+        w_z1**2 >= 9*(w_GBW**2)
+    - [unity_above_dominant_pole] The unity-gain estimate is well above the dominant pole, so the first pole contributes approximately -90 degrees and w_GBW is a meaningful crossover estimate.
+        w_GBW >= 5*(w_p1)
+    - [real_denominator_poles] The second-order denominator has real poles, so the named pole estimates can be interpreted as dominant and non-dominant pole magnitudes.
+        discriminant >= 1*(0)
+    - [non_dominant_after_dominant] The second pole estimate is above the dominant pole estimate, preserving the dominant-pole ordering used in the phase-margin formula.
+        w_p2 >= 3*(w_p1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.9996 (median 0.9637, tolerance 0.34)
+  submitted metric formula error on 32/20 selectable samples: max 0.1763, median 0.0531
+  all-regime formula error (diagnostic): max 16.42
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 55.7623
+       A_2 = 46.4084
+       A_f = 46.4993
+       C_L = 1e-11
+       C_m = 3.97586e-12
+       G_1 = 1.64862e-05
+       G_2 = 0.000218886
+       G_f = 8.78116e-05
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The previous feedback shows that finite second-pole and finite-zero effects are not safely negligible over the claimed region; in particular, using w_GBW or G_1/C_m as the unity-crossing estimate can under-predict the phase margin and shift GBW. Therefore I keep the exact one-zero/two-pole coefficient-level macromodel and do not hand-expand or hand-drop any internal coefficient terms. The simplifi
+  proposed 5 predicate(s):
+    - [dc_above_unity] The amplifier must have a well-defined 0-dB crossing above DC; this also prevents using a GBW/PM number when the low-frequency gain is too small.
+        a_0**2 >= 100*(b_0**2)
+    - [real_dominant_poles] The denominator poles are real rather than a strongly complex pair, so the pole-ratio quantities w_p1 and w_p2 are meaningful engineering descriptors.
+        b_1**2 >= 1.2*(4*b_0*b_2)
+    - [pole_separation] The second pole is sufficiently above the dominant pole that w_p1 is the dominant-pole estimate and w_p2 is the non-dominant-pole estimate.
+        w_p2 >= 3*(w_p1)
+    - [do_not_use_G1_over_Cm_without_check] If the additional textbook approximation w_GBW approximately equals G_1/C_m is used externally, it is valid only when the coefficient-ratio GBW is close to G_1/C_m.
+        w_GBW >= 0.8*(G_1/C_m)
+    - [prs_cap_not_dominant_over_cm] The Miller capacitor is comfortably larger than the second-stage input capacitance, avoiding the regime where C_prs1 strongly perturbs the compensation estimates.
+        C_m >= 10*(C_prs1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 3.726e-15 (median 6.653e-16, tolerance 0.34)
+  submitted metric formula error on 38/20 selectable samples: max 0.0002154, median 6.556e-05
+  all-regime formula error (diagnostic): max 0.000339
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = solver_failed
+  -> SOLVER_FAILED with the current constraint set.
+     start 0: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i6=((((180)*(((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*(((
+ -(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i0))
+     start 1: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i15=((((180)*(((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*((
+ (-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i9)
+     start 2: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i24=((((180)*(((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*((
+ (-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i18
+     start 3: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i33=((((180)*(((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*((
+ (-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i27
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     This is a solver failure, not proof the design is infeasible.
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the exact low-frequency gain and the coefficient-ratio GBW, but simplify the dynamics to a dominant-pole compensated two-pole form. The numerator zero term is dropped because it is required to be at least a decade away from the unity-gain region. The denominator is represented by the dominant and non-dominant pole estimates; the existing real-pole and pole-separation predicates remain in force
+  proposed 3 predicate(s):
+    - [zero_far_for_drop] The numerator zero is far from the unity-gain region, so the a_1*s numerator term can be neglected for gain-bandwidth and phase-margin estimates.
+        w_z1**2 >= 100*(w_GBW**2)
+    - [second_pole_above_unity] The non-dominant pole is above the coefficient-ratio unity-gain estimate, so w_GBW is a usable crossing estimate and the PM can be evaluated at w_GBW.
+        w_p2 >= 2*(w_GBW)
+    - [tight_pole_separation] Tightened pole separation so the denominator may be interpreted as a dominant pole followed by a well-separated second pole.
+        w_p2 >= 10*(w_p1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.9949 (median 0.9597, tolerance 0.34)
+  submitted metric formula error on 142/20 selectable samples: max 0.09952, median 0.02067
+  all-regime formula error (diagnostic): max 0.09952
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 68.5815
+       A_2 = 72.958
+       A_f = 55.4002
+       C_L = 1e-11
+       C_m = 9.72684e-12
+       G_1 = 1.16464e-05
+       G_2 = 0.000184314
+       G_f = 2.93078e-05
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 5
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The previous response evidently dropped too much dynamics. I am no longer using the textbook G_1/C_m GBW approximation, and I am not dropping the numerator zero. The numerator is retained exactly through a_0 and a_1, and the DC gain is retained exactly through DC_gain. The only transfer-function simplification is to replace the exact quadratic denominator by the product of the coefficient-ratio do
+  proposed 2 predicate(s):
+    - [tight_pole_ratio_for_product_den] The denominator is represented as the product of the dominant and non-dominant coefficient-ratio pole estimates. This requires the non-dominant pole estimate to be far above the dominant pole estimate, so the additional first-order term introduced by the product form is small.
+        w_p2 >= 20*(w_p1)
+    - [gain_spec_region] Operate only in the intended high-gain design region. This tightens the existing above-unity crossing condition to the 60 dB target region, avoiding marginal low-gain cases where unity-crossing descriptors are not representative of the target op-amp behavior.
+        Abs(DC_gain) >= 1000*(1)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.008724 (median 0.0005338, tolerance 0.34)
+  submitted metric formula error on 68/20 selectable samples: max 0.001778, median 0.0002096
+  all-regime formula error (diagnostic): max 0.003512
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = solver_failed
+  -> SOLVER_FAILED with the current constraint set.
+     start 0: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i114=(((((180)*((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*(
+ ((-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i1
+     start 1: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i123=(((((180)*((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*(
+ ((-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i1
+     start 2: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i132=(((((180)*((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*(
+ ((-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i1
+     start 3: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i141=(((((180)*((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*(
+ ((-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i1
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     This is a solver failure, not proof the design is infeasible.
+
+==============================================================================
+Stopped: iteration cap (5) reached, not converged
+==============================================================================
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a predicate that keeps
+the coefficient-ratio pole estimate above the coefficient-ratio GBW estimate.
+This is an approximation-domain check; the exact pole/unity ratio is
+reported as a separate physical diagnostic.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.002236 at worst
+  (exact |p_2|/f_unity there: 0.03185)
+  predicates retained: 6
+    [dc_above_unity] The amplifier must have a well-defined 0-dB crossing above DC; this also prevents using a GBW/PM number when the low-frequency gain is too small.  (admits w_p2/w_GBW down to 0.00224; exact 0.0319)
+    [real_dominant_poles] The denominator poles are real rather than a strongly complex pair, so the pole-ratio quantities w_p1 and w_p2 are meaningful engineering descriptors.  (admits w_p2/w_GBW down to 0.00224; exact 0.0319)
+    [pole_separation] The second pole is sufficiently above the dominant pole that w_p1 is the dominant-pole estimate and w_p2 is the non-dominant-pole estimate.  (admits w_p2/w_GBW down to 0.00224; exact 0.0319)
+    [do_not_use_G1_over_Cm_without_check] If the additional textbook approximation w_GBW approximately equals G_1/C_m is used externally, it is valid only when the coefficient-ratio GBW is close to G_1/C_m.  (admits w_p2/w_GBW down to 0.0276; exact 0.0319)
+    [prs_cap_not_dominant_over_cm] The Miller capacitor is comfortably larger than the second-stage input capacitance, avoiding the regime where C_prs1 strongly perturbs the compensation estimates.  (admits w_p2/w_GBW down to 0.0532; exact 0.0319)
+    [gain_spec_region] Operate only in the intended high-gain design region. This tightens the existing above-unity crossing condition to the 60 dB target region, avoiding marginal low-gain cases where unity-crossing descriptors are not representative of the target op-amp behavior.  (admits w_p2/w_GBW down to 0.00224; exact 0.0399)
+  all predicates jointly: 153 sampled designs admitted; minimum coefficient ratio 0.1351; separates=False
+  among 44 stable exact-spec admitted designs, minimum physical pole/unity ratio 0.4604
+
+  RESULT: NOT PASSED
+  stalled at: reached the 5-iteration cap
+
+==============================================================================
+Best design found
+==============================================================================
+  none: no iteration produced a design meeting spec on the exact
+  transfer function.
+
+==============================================================================
+Ledger
+==============================================================================
+  [dc_above_unity] The amplifier must have a well-defined 0-dB crossing above DC; this also prevents using a GBW/PM number when the low-frequency gain is too small.
+      100000000000000.0*A_2**2*A_f**2*G_1**2*(A_1*G_2 + G_f)**2 >= 100*(G_1**2*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**2)
+      proposed@3  never violated
+  [real_dominant_poles] The denominator poles are real rather than a strongly complex pair, so the pole-ratio quantities w_p1 and w_p2 are meaningful engineering descriptors.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 >= 1.2*(4*A_1*A_2*A_f*G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2))
+      proposed@3  never violated
+  [pole_separation] The second pole is sufficiently above the dominant pole that w_p1 is the dominant-pole estimate and w_p2 is the non-dominant-pole estimate.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 3*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@3  never violated
+  [do_not_use_G1_over_Cm_without_check] If the additional textbook approximation w_GBW approximately equals G_1/C_m is used externally, it is valid only when the coefficient-ratio GBW is close to G_1/C_m.
+      10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1) >= 0.8*(G_1/C_m)
+      proposed@3  never violated
+  [prs_cap_not_dominant_over_cm] The Miller capacitor is comfortably larger than the second-stage input capacitance, avoiding the regime where C_prs1 strongly perturbs the compensation estimates.
+      C_m >= 10*(7.96178343949045e-10*G_2)
+      proposed@3  never violated
+  [gain_spec_region] Operate only in the intended high-gain design region. This tightens the existing above-unity crossing condition to the 60 dB target region, avoiding marginal low-gain cases where unity-crossing descriptors are not representative of the target op-amp behavior.
+      Abs((10000000.0*A_1*A_2*A_f*G_1*G_2 + 10000000.0*A_2*A_f*G_1*G_f)/(1.0*A_2*A_f*G_1 + 10000000.0*A_2*G_1*G_f + 10000000.0*A_f*G_1*G_2)) >= 1000*(1)
+      proposed@5  never violated
+
+Events:
+  - iter 1: claimed regime insufficiently sampled; fed back as unverifiable
+  - iter 2: proposal rejected, TF error 1, formula error 0.176, tolerance 0.34
+  - iter 3: solver_failed before any promotion; requesting corrected metric formulas
+  - iter 4: proposal rejected, TF error 0.995, formula error 0.0995, tolerance 0.34
+  - declined to change [pole_separation] margin 3x -> 20x; the claim is already retained, and ratcheting margins empties the claimed regime
+  - iter 5: solver_failed before any promotion; requesting corrected metric formulas

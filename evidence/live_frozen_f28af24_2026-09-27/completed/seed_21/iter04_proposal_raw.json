@@ -1,0 +1,36 @@
+{
+  "reasoning": "The previous attempt made the metric expressions numerically hostile by expanding exact coefficients and solving the exact unity crossing in fully expanded algebra. This revision deliberately avoids any hand expansion of a_0, a_1, b_0, b_1, or b_2. No physical coefficient terms are dropped inside the named exact coefficients. The only simplification is the standard separated-real-pole replacement of the exact second-order denominator by two coefficient-ratio pole factors, while retaining the finite numerator zero explicitly. Gain is the exact DC coefficient ratio. GBW and PM are computed from the resulting compact one-zero/two-pole model using its closed-form unity-magnitude crossing, so the zero and second pole are not hidden in a crude w_GBW-only estimate.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_z1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "pole_ratio_factorization",
+      "text": "The two denominator poles are sufficiently separated that replacing the exact quadratic roots by the coefficient-ratio estimates w_p1 and w_p2 introduces only a small error in the middle coefficient of the factored denominator.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10.0,
+      "origin": "licenses simplified_tf denominator DC_gain*(1+s/w_z1)/((1+s/w_p1)*(1+s/w_p2))"
+    },
+    {
+      "id": "high_loop_gain_crossing",
+      "text": "The unity crossing is far from the low-frequency flat-gain region; this tightens the existing unity-crossing condition and keeps the positive unity-magnitude root well conditioned.",
+      "lhs": "DC_gain**2",
+      "rhs": "1",
+      "margin": 100.0,
+      "origin": "licenses the closed-form GBW_Hz and PM_deg unity-crossing formulas"
+    },
+    {
+      "id": "finite_zero_for_phase",
+      "text": "The retained zero is finite on the unity-crossing scale, so the zero phase term atan(omega_u/w_z1) is meaningful rather than numerically representing a zero at infinity.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 0.01,
+      "origin": "licenses retaining the explicit numerator factor 1+s/w_z1 in simplified_tf and PM_deg"
+    }
+  ]
+}

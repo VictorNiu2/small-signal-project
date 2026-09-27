@@ -1,0 +1,36 @@
+{
+  "reasoning": "Use the exact low-frequency gain and exact coefficient-ratio dynamic quantities, but replace the exact second-order denominator roots by the retained dominant/nondominant pole estimates and evaluate phase at the coefficient-ratio unity estimate w_GBW. This avoids the poorly conditioned closed-form unity-root expression from the prior attempt. The numerator zero is not discarded; its phase is kept through atan(w_GBW*a_1/a_0), which also avoids division by a_1 when the zero is far away. The only dynamic drops are: treating the dominant pole as an integrator at unity, using w_GBW instead of solving the full unity-magnitude equation, and assuming the zero and nondominant pole do not move the unity crossing appreciably.",
+  "simplified_tf": "DC_gain*(1 + s*a_1/a_0)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "90 + 180/pi*(atan(w_GBW*a_1/a_0) - atan(w_GBW/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "dominant_pole_integrator",
+      "text": "At the unity estimate, the dominant pole is far below crossover, so its phase is approximated as -90 degrees and its magnitude gives the coefficient-ratio GBW behavior.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 20,
+      "origin": "replace atan(w_GBW/w_p1) by pi/2 and use w_GBW as the dominant-pole unity estimate"
+    },
+    {
+      "id": "nondominant_pole_above_unity",
+      "text": "The nondominant pole is sufficiently above the estimated unity crossing that it contributes mainly phase margin degradation, not a large shift of the unity frequency.",
+      "lhs": "w_p2**2",
+      "rhs": "w_GBW**2",
+      "margin": 4,
+      "origin": "use GBW_Hz = w_GBW/(2*pi) instead of solving the full one-zero/two-pole unity-magnitude equation"
+    },
+    {
+      "id": "zero_above_unity_or_weak",
+      "text": "The numerator zero is either weak or at least a factor of two away from the estimated unity crossing, so it does not substantially move the unity frequency; its phase is still retained in PM.",
+      "lhs": "a_0**2",
+      "rhs": "(w_GBW*a_1)**2",
+      "margin": 4,
+      "origin": "keep zero phase in PM but neglect its magnitude effect when estimating GBW"
+    }
+  ]
+}

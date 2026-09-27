@@ -1,0 +1,84 @@
+{
+  "reasoning": "Use the standard Miller-compensated two-pole/RHP-zero form. The numerator keeps the forward transconductance path A_1*G_2 and the Miller feedforward term C_m*G_1, giving DC gain approximately A_1*A_2 and a RHP zero near G_2/C_m. The denominator keeps the dominant Miller s-term in b_1, the output/load transconductance term in b_0, and retains all storage terms represented in b_2 because they set the non-dominant pole. The predicates require each discarded contribution to be smaller than the retained contribution with margin, and also require separated poles and high loop gain so the coefficient-ratio GBW and phase-margin formulas are meaningful.",
+  "simplified_tf": "A_1*A_2*(1 - s*C_m/G_2)/(1 + s*A_1*A_2*C_m/G_1 + s**2*A_1*A_2*(C_m*G_2 + omega_t*C_L*C_m + C_L*G_2)/(omega_t*G_1*G_2))",
+  "metrics": {
+    "Gain_dB": "20*log10(abs(A_1*A_2))",
+    "GBW_Hz": "(G_1/C_m)/(2*pi)",
+    "PM_deg": "180 - (180/pi)*(atan(A_1*A_2) + atan(G_1/G_2) + atan((G_1/C_m)*(C_m*G_2 + omega_t*C_L*C_m + C_L*G_2)/(omega_t*C_m*G_2)))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "a0_forward_path",
+      "text": "In a_0, the A_1*G_2 forward path dominates the G_f feedthrough path.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 20,
+      "origin": "licenses a_0 approximation used for Gain_dB and GBW_Hz"
+    },
+    {
+      "id": "a1_miller_rhp_zero",
+      "text": "In a_1, the Miller term C_m*G_1 dominates the G_f-related terms, so the zero is RHP and near G_2/C_m.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_m*G_f + C_prs1*G_f",
+      "margin": 20,
+      "origin": "licenses numerator approximation 1 - s*C_m/G_2 and PM zero term"
+    },
+    {
+      "id": "b0_output_path",
+      "text": "In b_0, the A_f*G_2 output transconductance term dominates the load and G_f terms.",
+      "lhs": "A_f*G_2",
+      "rhs": "A_2*G_f + A_2*A_f/R_L",
+      "margin": 20,
+      "origin": "licenses DC denominator approximation and Gain_dB"
+    },
+    {
+      "id": "b1_miller_dominant",
+      "text": "In b_1, the A_1*A_2*A_f*C_m*G_2 Miller term dominates all other b_1 contributions.",
+      "lhs": "A_1*A_2*A_f*C_m*G_2",
+      "rhs": "b_1/10000000.0 - A_1*A_2*A_f*C_m*G_2",
+      "margin": 20,
+      "origin": "licenses dominant-pole coefficient and GBW_Hz approximately G_1/C_m"
+    },
+    {
+      "id": "real_separated_poles",
+      "text": "The two denominator poles are real and well separated, so coefficient-ratio pole estimates are meaningful.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 20,
+      "origin": "licenses use of dominant-pole/non-dominant-pole phase model"
+    },
+    {
+      "id": "large_dc_gain",
+      "text": "DC gain is high enough that the unity-gain crossing is close to the coefficient-ratio GBW estimate.",
+      "lhs": "abs(DC_gain)",
+      "rhs": "1",
+      "margin": 100,
+      "origin": "licenses GBW_Hz and PM_deg evaluation near w_GBW"
+    },
+    {
+      "id": "second_pole_above_gbw",
+      "text": "The estimated non-dominant pole is above the estimated unity-gain frequency.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 1.5,
+      "origin": "licenses PM_deg formula using w_GBW as the crossover frequency"
+    },
+    {
+      "id": "zero_above_gbw",
+      "text": "The numerator zero magnitude is above the estimated unity-gain frequency, avoiding large crossover displacement.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 2.25,
+      "origin": "licenses PM_deg formula using the RHP-zero phase at w_GBW"
+    },
+    {
+      "id": "stage_ft_above_gbw",
+      "text": "The device/stage transition frequency is well above the closed-loop unity-gain estimate.",
+      "lhs": "omega_t",
+      "rhs": "G_1/C_m",
+      "margin": 10,
+      "origin": "licenses lumped C_prs1 and low-frequency small-signal approximation"
+    }
+  ]
+}

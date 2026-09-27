@@ -1,0 +1,52 @@
+{
+  "reasoning": "I keep the exact low-frequency gain through DC_gain and use the coefficient-ratio GBW estimate w_GBW rather than replacing it by G_1/C_m. The simplified signal model drops the numerator zero and represents the denominator as two well-separated real poles using w_p1 and w_p2. This is appropriate when the zero is far beyond the unity-gain region, the first pole is well below unity gain, and the quadratic denominator is strongly overdamped. The PM expression evaluates the phase of this two-pole model at w_GBW.",
+  "simplified_tf": "DC_gain/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "10*log(DC_gain**2)/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180/pi*(pi - atan(w_GBW/w_p1) - atan(w_GBW/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "zero_far",
+      "text": "The numerator s term is negligible around unity gain, so the finite zero can be dropped.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 100,
+      "origin": "drop numerator zero: replace 1 + s/w_z1 by 1"
+    },
+    {
+      "id": "dominant_pole_before_gbw",
+      "text": "The dominant pole is far below the unity-gain region, so w_GBW is a valid unity-gain estimate for the two-pole phase calculation.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "use w_GBW as the phase-evaluation frequency"
+    },
+    {
+      "id": "real_well_separated_poles",
+      "text": "The denominator is strongly overdamped, so the coefficient-ratio pole estimates w_p1 and w_p2 are valid.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "replace the exact quadratic denominator by separated first-order factors"
+    },
+    {
+      "id": "second_pole_not_below_gbw",
+      "text": "The second pole is not below the unity-gain region; otherwise the GBW and PM estimates become optimistic or invalid.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 1,
+      "origin": "two-pole PM formula evaluated at w_GBW"
+    },
+    {
+      "id": "positive_denominator_coefficients",
+      "text": "The denominator coefficients must correspond to left-half-plane pole magnitudes for the pole-magnitude model to be meaningful.",
+      "lhs": "b_0*b_1*b_2",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "interpret w_p1 and w_p2 as positive pole magnitudes"
+    }
+  ]
+}

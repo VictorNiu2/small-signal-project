@@ -1,0 +1,52 @@
+{
+  "reasoning": "Use a coefficient-ratio pole/zero model rather than dropping individual parasitic coefficient terms. The exact transfer is already second order with one zero, so the main engineering simplification is to replace the exact quadratic pole locations by the dominant-pole estimates w_p1 and w_p2 and write the denominator as two real first-order factors. The zero is retained, including its sign through w_z1, because a Miller/RHP zero can materially affect phase margin. The unity frequency used for GBW and PM is the closed-form crossing of the simplified two-pole/one-zero magnitude, not the cruder w_GBW estimate, so no separate assumption that the zero is far above unity is required.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain, 10)",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_z1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "positive_high_loop_gain",
+      "text": "DC gain is positive and comfortably above unity, so a unique high-frequency unity crossing and phase-margin interpretation are meaningful.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 10.0,
+      "origin": "licenses Gain_dB without Abs and the unity-crossing GBW/PM formulas"
+    },
+    {
+      "id": "real_denominator_poles",
+      "text": "The quadratic denominator has real poles rather than a strongly complex-conjugate pair.",
+      "lhs": "discriminant",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "licenses replacing the exact quadratic denominator by two real first-order pole factors"
+    },
+    {
+      "id": "pole_estimates_separated",
+      "text": "The coefficient-ratio pole estimates are separated enough that w_p1 and w_p2 are usable as dominant and non-dominant pole locations.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 2.0,
+      "origin": "licenses the factored denominator (1 + s/w_p1)*(1 + s/w_p2)"
+    },
+    {
+      "id": "unity_crossing_real",
+      "text": "The simplified two-pole/one-zero magnitude equation has a real positive-frequency unity solution.",
+      "lhs": "(1/w_p1**2 + 1/w_p2**2 - DC_gain**2/w_z1**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "licenses the closed-form GBW_Hz and PM_deg crossing formulas"
+    },
+    {
+      "id": "power_budget_physical",
+      "text": "The transconductance sum is positive so the stated power model is physically meaningful.",
+      "lhs": "G_1 + G_2 + G_f",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "licenses Power_uW"
+    }
+  ]
+}

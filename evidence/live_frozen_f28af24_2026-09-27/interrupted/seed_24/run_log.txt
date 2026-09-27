@@ -1,0 +1,132 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.22s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the standard dominant-Miller two-pole/one-RHP-zero form. The kept numerator terms give DC gain approximately A_1 and the Miller feed-forward RHP zero at G_2/C_m. The kept denominator terms give the dominant pole, the coefficient-ratio GBW approximately G_1/C_m, and the non-dominant pole approximately omega_t. Terms associated with feedback conductance feedthrough, finite R_L, C_L, and the seco
+  proposed 9 predicate(s):
+    - [a1_miller_term_dominates] The numerator s-term is dominated by the Miller term proportional to C_m*G_1; feedback-conductance and second-stage input capacitance feedthrough terms are negligible.
+        C_m*G_1 >= 10*(C_m*G_f + C_prs1*G_f)
+    - [a0_forward_gain_dominates] The DC numerator is dominated by the A_1*G_2 forward path rather than the direct feedback-conductance path.
+        A_1*G_2 >= 10*(G_f)
+    - [b2_load_pole_term_dominates] The denominator s^2 coefficient is dominated by the C_m*G_2 term; finite C_L and omega_t-related residual terms are negligible.
+        C_m*G_2 >= 10*(C_L*C_m*omega_t + C_L*G_2)
+    - [b1_miller_term_dominates] The denominator s coefficient is dominated by the main Miller term A_1*A_2*A_f*C_m*G_2; finite R_L, C_L, C_prs1, feedback, and finite-gain side paths are negligible.
+        A_1*A_2*A_f*C_m*G_2 >= 10*(A_1*A_2*A_f*C_m/R_L + A_1*A_2*A_f*C_prs1/R_L + A_1*A_2*C_m*G_f + A_1*A_2*C_prs1*G_f + A_1*A_f*C_m*G_2 + A_1*A_f*C_prs1*G_2 + A_2*A_f*C_L*G_1 + A_2*A_f*C_m*G_1)
+    - [b0_output_conductance_term_dominates] The DC denominator is dominated by the A_2*A_f*G_2 path; finite R_L and feedback-conductance terms are negligible.
+        A_2*A_f*G_2 >= 10*(A_2*A_f/R_L + A_2*G_f)
+    - [real_well_separated_poles] The quadratic denominator has real, well-separated poles, so coefficient-ratio pole estimates are meaningful.
+        b_1**2 >= 10*(4*b_0*b_2)
+    - [unity_above_dominant_pole] The unity-gain estimate is well above the dominant pole, so the gain-bandwidth approximation is valid.
+        w_GBW >= 10*(w_p1)
+    - [non_dominant_pole_not_below_unity] The non-dominant pole is not below the estimated unity-gain frequency, avoiding large unity-crossing error.
+        w_p2 >= 2*(w_GBW)
+    - [zero_not_below_unity] The RHP zero is not below the estimated unity-gain frequency, avoiding large unity-crossing error from zero magnitude peaking.
+        w_z1**2 >= 4*(w_GBW**2)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: no sampled point satisfied all predicates; the claimed regime may be empty within the design bounds
+  usable points: 0/200
+  most restrictive predicates (fraction of design space admitted):
+    b2_load_pole_term_dominates         0.000%
+    a1_miller_term_dominates            7.300%
+    non_dominant_pole_not_below_unity    7.700%
+    b1_miller_term_dominates           17.275%
+    zero_not_below_unity               42.450%
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the exact low-frequency gain and keep the complete second-order denominator; do not assume any individual b_2, b_1, b_0 coefficient term dominates. The only transfer-function simplification is to drop the numerator s-term, i.e. to neglect the zero, because the intended design region is judged by pole/zero placement rather than by many compounded coefficient-residual tests. The GBW and PM formu
+  proposed 3 predicate(s):
+    - [zero_above_unity_squared] The numerator zero is sufficiently above the unity-gain region, so the a_1*s numerator term contributes small magnitude and phase error near crossover.
+        w_z1**2 >= 9*(w_GBW**2)
+    - [high_dc_gain_for_gbw] The amplifier has large low-frequency gain, so the coefficient-ratio unity estimate is meaningful and the dominant-pole gain-bandwidth picture applies.
+        DC_gain >= 100*(1)
+    - [second_pole_not_below_unity_squared] The non-dominant pole estimate is not below the unity-gain region; otherwise the actual crossing is pulled down strongly and the w_GBW-based PM estimate is not reliable.
+        w_p2**2 >= 1*(w_GBW**2)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.9995 (median 0.9885, tolerance 0.34)
+  submitted metric formula error on 151/20 selectable samples: max 0.2712, median 0.05882
+  all-regime formula error (diagnostic): max 0.2712
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 68.5291
+       A_2 = 71.8781
+       A_f = 58.0623
+       C_L = 1e-11
+       C_m = 8.37975e-12
+       G_1 = 0.000106815
+       G_2 = 0.000505047
+       G_f = 0.000259757
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+
+  Proposer failed: 429 from gpt-5.5: {
+    "error": {
+        "message": "You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+        "type": "insufficient_quota",
+        "param": null,
+        "code": "credit_balance_exhausted"
+    }
+}
+
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a predicate that keeps
+the coefficient-ratio pole estimate above the coefficient-ratio GBW estimate.
+This is an approximation-domain check; the exact pole/unity ratio is
+reported as a separate physical diagnostic.
+
+  predicates retained: 0
+
+  RESULT: NOT PASSED
+  stalled at: 429 from gpt-5.5: {
+    "error": {
+        "message": "You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+        "type": "insufficient_quota",
+        "param": null,
+        "code": "credit_balance_exhausted"
+    }
+}
+
+
+==============================================================================
+Best design found
+==============================================================================
+  none: no iteration produced a design meeting spec on the exact
+  transfer function.
+
+==============================================================================
+Ledger
+==============================================================================
+  (no predicates)
+
+Events:
+  - iter 1: claimed regime insufficiently sampled; fed back as unverifiable
+  - iter 2: proposal rejected, TF error 1, formula error 0.271, tolerance 0.34

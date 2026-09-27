@@ -1,0 +1,28 @@
+{
+  "reasoning": "Use the exact DC gain and the exact coefficient-ratio frequency names to avoid ill-conditioned expanded algebra. The already-retained predicates license a real, well-separated two-pole interpretation, so the denominator is written as two first-order pole factors using w_p1 and w_p2. The numerator zero is retained in signed form through w_z1, because a Miller RHP zero can affect phase even when its magnitude effect at unity is small. The GBW metric is the coefficient-ratio estimate w_GBW/(2*pi), not the further G_1/C_m approximation. Additional predicates only bound the extra magnitude error from the nondominant pole and zero at the unity crossing estimate.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan(w_GBW/w_z1) - atan(w_GBW/w_p1) - atan(w_GBW/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "unity_below_p2",
+      "text": "The nondominant pole is sufficiently above the estimated unity crossing that w_GBW is not significantly shifted by second-pole magnitude rolloff.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 3,
+      "origin": "using w_GBW/(2*pi) as the GBW metric instead of solving the full magnitude crossing"
+    },
+    {
+      "id": "rhp_zero_high",
+      "text": "The signed zero is the usual RHP Miller zero and is at least a decade above the estimated unity crossing, so its gain peaking has negligible effect on GBW while its phase contribution is still retained in PM.",
+      "lhs": "-w_z1",
+      "rhs": "w_GBW",
+      "margin": 10,
+      "origin": "using w_GBW/(2*pi) as the unity-crossing frequency while retaining the zero only as a first-order phase term"
+    }
+  ]
+}

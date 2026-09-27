@@ -1,0 +1,28 @@
+{
+  "reasoning": "The previous rejection indicates that the numerator zero and the second-order denominator terms are not negligible over the admitted design region, especially when C_m is comparable to retained parasitic effects. Therefore I am not dropping any term inside the exact named coefficients a_0, a_1, b_0, b_1, or b_2. The simplified model is the retained one-zero/two-pole coefficient form using the exact named coefficients. Metrics are computed from this retained model using the closed-form unity-gain crossing of |H(jw)|=1, avoiding the earlier coefficient-ratio GBW approximation where possible.",
+  "simplified_tf": "(a_0 + a_1*s)/(b_0 + b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain, 10)",
+    "GBW_Hz": "sqrt((-b_1**2 + 2*b_0*b_2 + a_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((-b_1**2 + 2*b_0*b_2 + a_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-b_1**2 + 2*b_0*b_2 + a_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-b_1**2 + 2*b_0*b_2 + a_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "unity_root_real",
+      "text": "The closed-form unity-gain crossing used for GBW and PM is real.",
+      "lhs": "(b_1**2 - 2*b_0*b_2 - a_1**2)**2",
+      "rhs": "4*b_2**2*(b_0**2 - a_0**2)",
+      "margin": 1.0,
+      "origin": "closed-form solution of |H(jw)|=1 for the retained one-zero/two-pole model"
+    },
+    {
+      "id": "unity_root_positive",
+      "text": "The selected unity-gain root is the positive-frequency root.",
+      "lhs": "-b_1**2 + 2*b_0*b_2 + a_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2))",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "closed-form GBW_Hz and PM_deg evaluation"
+    }
+  ]
+}

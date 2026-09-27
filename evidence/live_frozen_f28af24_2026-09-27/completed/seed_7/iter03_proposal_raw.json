@@ -1,0 +1,36 @@
+{
+  "reasoning": "Use a well-conditioned dominant-pole/two-real-pole model expressed only through exact coefficient-ratio names. The numerator zero is dropped only when its contribution at the estimated unity crossing is small. The denominator roots are not solved explicitly; the retained real-pole and separation assumptions are tightened so the coefficient-ratio pole locations are reliable. The unity crossing is then taken as the exact coefficient-ratio estimate w_GBW, with an added condition that the non-dominant pole is above that crossing so GBW and PM are not badly shifted.",
+  "simplified_tf": "DC_gain/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 - (180/pi)*(atan(w_GBW/w_p1) + atan(w_GBW/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "zero_negligible_at_unity",
+      "text": "The numerator s term is small at the estimated unity crossing, so the zero can be dropped from the simplified transfer function and from the phase-margin estimate.",
+      "lhs": "a_0**2",
+      "rhs": "a_1**2*w_GBW**2",
+      "margin": 100,
+      "origin": "drop a_1*s from the numerator"
+    },
+    {
+      "id": "pole_ratio_estimates_strong",
+      "text": "The two denominator poles are strongly separated, tightening the retained pole-separation condition so w_p1 and w_p2 are usable as actual pole magnitudes without solving the quadratic.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "replace exact denominator roots by coefficient-ratio pole estimates"
+    },
+    {
+      "id": "unity_below_second_pole",
+      "text": "The estimated unity crossing lies sufficiently below the non-dominant pole, so w_GBW is a well-conditioned approximation to the true unity-gain frequency.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 2,
+      "origin": "use w_GBW as the unity-crossing frequency in GBW and PM"
+    }
+  ]
+}

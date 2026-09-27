@@ -1,0 +1,281 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.23s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the usual Miller-compensated two-stage form. The retained coefficient terms are the forward high-gain path terms: numerator dc term proportional to A_1*A_2*A_f*G_1*G_2, numerator s term proportional to -A_1*A_2*A_f*C_m*G_1, denominator dc term proportional to G_1*A_f*G_2, denominator s term proportional to A_1*A_2*A_f*C_m*G_2, and denominator s^2 term proportional to A_1*A_2*A_f*C_m*G_2/omega_
+  proposed 13 predicate(s):
+    - [a1_miller_term_dominates] The numerator s coefficient is dominated by the Miller feedforward term proportional to C_m*G_1; feedback-conductance and second-stage input-capacitance corrections are negligible.
+        C_m*G_1 >= 10*(C_m*G_f + C_prs1*G_f)
+    - [a0_forward_gain_dominates] The numerator dc coefficient is dominated by A_1*G_2 rather than direct feedback conductance G_f.
+        A_1*G_2 >= 10*(G_f)
+    - [b0_output_path_dominates] The denominator dc coefficient is dominated by the output-load/output-transconductance path proportional to A_f*G_2; load conductance and feedback conductance dc terms are negligible.
+        10000000*A_f*G_1*G_2 >= 10*(-10000000*A_f*G_1*G_2 + b_0)
+    - [b1_miller_cap_term_dominates] The denominator s coefficient is dominated by the Miller term proportional to A_1*A_2*A_f*C_m*G_2.
+        10000000*A_1*A_2*A_f*C_m*G_2 >= 10*(-10000000*A_1*A_2*A_f*C_m*G_2 + b_1)
+    - [b2_prs1_term_dominates] The denominator s^2 coefficient is dominated by the second-stage input-capacitance pole term proportional to C_m*G_2/omega_t; load-capacitance and feedthrough terms are negligible.
+        10000000*A_1*A_2*A_f*C_m*G_2/omega_t >= 10*(-10000000*A_1*A_2*A_f*C_m*G_2/omega_t + b_2)
+    - [gbw_ratio_matches_gm_over_cm_low] The exact coefficient-ratio GBW estimate is close to the simplified G_1/C_m estimate, lower-side check.
+        G_1/C_m >= 0.8*(w_GBW)
+    - [gbw_ratio_matches_gm_over_cm_high] The exact coefficient-ratio GBW estimate is close to the simplified G_1/C_m estimate, upper-side check.
+        w_GBW >= 0.8*(G_1/C_m)
+    - [poles_are_real] The two-pole denominator has real poles, so the dominant/non-dominant pole interpretation is meaningful.
+        discriminant >= 1*(0)
+    - [dominant_pole_below_gbw] The dominant pole is well below unity gain, so the first pole contributes approximately 90 degrees of lag at crossover.
+        w_GBW >= 10*(w_p1)
+    - [second_pole_not_too_low] The non-dominant pole is above the GBW estimate enough that the arctangent correction is valid and crossover is not badly shifted.
+        w_p2 >= 2*(w_GBW)
+    - [zero_location_matches_g2_over_cm_low] The exact zero estimate magnitude is close to the simplified RHP-zero magnitude G_2/C_m, lower-side check.
+        G_2/C_m >= 0.8*(Abs(w_z1))
+    - [zero_location_matches_g2_over_cm_high] The exact zero estimate magnitude is close to the simplified RHP-zero magnitude G_2/C_m, upper-side check.
+        Abs(w_z1) >= 0.8*(G_2/C_m)
+    - [zero_is_rhp] The retained numerator s term has the RHP-zero sign, so the zero reduces phase margin.
+        C_m*G_1 >= 1*(C_m*G_f + C_prs1*G_f)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  could not verify: no sampled point satisfied all predicates; the claimed regime may be empty within the design bounds
+  usable points: 0/200
+  most restrictive predicates (fraction of design space admitted):
+    b2_prs1_term_dominates              0.000%
+    second_pole_not_too_low             7.200%
+    a1_miller_term_dominates            7.600%
+    b0_output_path_dominates           10.175%
+    b1_miller_cap_term_dominates       16.825%
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use a coefficient-ratio pole/zero model rather than dropping individual parasitic coefficient terms. The exact transfer is already second order with one zero, so the main engineering simplification is to replace the exact quadratic pole locations by the dominant-pole estimates w_p1 and w_p2 and write the denominator as two real first-order factors. The zero is retained, including its sign through 
+  proposed 5 predicate(s):
+    - [positive_high_loop_gain] DC gain is positive and comfortably above unity, so a unique high-frequency unity crossing and phase-margin interpretation are meaningful.
+        DC_gain >= 10*(1)
+    - [real_denominator_poles] The quadratic denominator has real poles rather than a strongly complex-conjugate pair.
+        discriminant >= 1*(0)
+    - [pole_estimates_separated] The coefficient-ratio pole estimates are separated enough that w_p1 and w_p2 are usable as dominant and non-dominant pole locations.
+        w_p2 >= 2*(w_p1)
+    - [unity_crossing_real] The simplified two-pole/one-zero magnitude equation has a real positive-frequency unity solution.
+        (-DC_gain**2/w_z1**2 + w_p2**(-2) + w_p1**(-2))**2 - 4*(1 - DC_gain**2)/(w_p1**2*w_p2**2) >= 1*(0)
+    - [power_budget_physical] The transconductance sum is positive so the stated power model is physically meaningful.
+        G_1 + G_2 + G_f >= 1*(0)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.1352 (median 0.007411, tolerance 0.34)
+  submitted metric formula error on 27/20 selectable samples: max 0.0002006, median 0.0001172
+  all-regime formula error (diagnostic): max 0.0004012
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = solver_failed
+  -> SOLVER_FAILED with the current constraint set.
+     start 0: solver found no solution: @error: Solution Not Found
+     start 1: solver found no solution: @error: Solution Not Found
+     start 2: solver found no solution: @error: Solution Not Found
+     start 3: solver found no solution: @error: Solution Not Found
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     This is a solver failure, not proof the design is infeasible.
+
+==============================================================================
+ITERATION 3
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use a well-conditioned dominant-pole/two-real-pole model expressed only through exact coefficient-ratio names. The numerator zero is dropped only when its contribution at the estimated unity crossing is small. The denominator roots are not solved explicitly; the retained real-pole and separation assumptions are tightened so the coefficient-ratio pole locations are reliable. The unity crossing is t
+  proposed 3 predicate(s):
+    - [zero_negligible_at_unity] The numerator s term is small at the estimated unity crossing, so the zero can be dropped from the simplified transfer function and from the phase-margin estimate.
+        a_0**2 >= 100*(a_1**2*w_GBW**2)
+    - [pole_ratio_estimates_strong] The two denominator poles are strongly separated, tightening the retained pole-separation condition so w_p1 and w_p2 are usable as actual pole magnitudes without solving the quadratic.
+        w_p2 >= 10*(w_p1)
+    - [unity_below_second_pole] The estimated unity crossing lies sufficiently below the non-dominant pole, so w_GBW is a well-conditioned approximation to the true unity-gain frequency.
+        w_p2 >= 2*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.9952 (median 0.968, tolerance 0.34)
+  submitted metric formula error on 146/20 selectable samples: max 0.09913, median 0.03405
+  all-regime formula error (diagnostic): max 0.09913
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 54.5934
+       A_2 = 51.3044
+       A_f = 56.2216
+       C_L = 1e-11
+       C_m = 4.31266e-12
+       G_1 = 1.56415e-05
+       G_2 = 0.000639039
+       G_f = 7.20218e-05
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+ITERATION 4
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: The prior failure was caused by dropping coefficient terms and then using coefficient-ratio pole/GBW estimates in a region where C_m can be comparable to or larger than C_prs1. I therefore retain the complete numerator and denominator coefficient polynomials as named exact coefficients and only simplify the presentation to the canonical second-order/one-zero form. The GBW and PM formulas use the c
+  proposed 5 predicate(s):
+    - [gain_spec_tightened] Tightens the retained positive_high_loop_gain condition to the actual 60 dB design region, so DC gain in dB and unity-crossing phase margin are meaningful.
+        DC_gain >= 1000*(1)
+    - [unity_radical_well_defined] The quadratic equation in omega squared for |H(j*omega)| = 1 has a real, numerically well-defined discriminant.
+        -4*b_2**2*(-a_0**2 + b_0**2) + (-a_1**2 - 2*b_0*b_2 + b_1**2)**2 >= 1e-10*((-a_1**2 - 2*b_0*b_2 + b_1**2)**2)
+    - [quadratic_denominator_retained] The s^2 denominator coefficient is positive, so the retained second-order denominator is a genuine quadratic and the unity-root formula division by b_2**2 is valid.
+        b_2 >= 1*(0)
+    - [positive_dc_denominator] The DC denominator coefficient is positive, fixing the low-frequency sign convention used by DC_gain and the phase-margin formula.
+        b_0 >= 1*(0)
+    - [positive_damping_coefficient] The s denominator coefficient is positive, giving the retained denominator the usual passive damping sign for the atan2 phase expression.
+        b_1 >= 1*(0)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 2.76e-15 (median 5.457e-16, tolerance 0.34)
+  submitted metric formula error on 24/20 selectable samples: max 0.000214, median 8.215e-05
+  all-regime formula error (diagnostic): max 0.0002298
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  0/12 starts converged; status = solver_failed
+  -> SOLVER_FAILED with the current constraint set.
+     start 0: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i114=(((((180)*((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*(
+ ((-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i1
+     start 1: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i123=(((((180)*((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*(
+ ((-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i1
+     start 2: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i132=(((((180)*((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*(
+ ((-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i1
+     start 3: solver found no solution: @error: Max Equation Length
+ Error with line number:           18
+ i141=(((((180)*((((2)*(atan(((((((((0.5)*(sqrt(2))))*(sqrt((((((sqrt((((((-4)*(
+ ((-(((((((((((((10000000.0)*(a1)))*(a2)))*(af)))*(i1
+     No predicate has been promoted, so the only constraints are
+     the specs and the proposal's own metric formulas. That makes
+     This is a solver failure, not proof the design is infeasible.
+
+==============================================================================
+ITERATION 5
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Keep the exact DC gain and the exact quadratic denominator coefficients, but drop the numerator s term so the zero is ignored. This is only allowed when the zero contribution at the estimated unity frequency is much smaller than the DC numerator term. Use the coefficient-ratio unity estimate w_GBW for GBW and evaluate phase margin from the retained quadratic denominator at that frequency. The alre
+  proposed 2 predicate(s):
+    - [zero_negligible_at_unity] The numerator zero term contributes negligibly at the estimated unity crossing, so a_1*s may be dropped from the numerator.
+        a_0**2 >= 100*(a_1**2*w_GBW**2)
+    - [gbw_below_second_pole] The non-dominant pole is sufficiently above the estimated unity crossing that w_GBW is a good unity-gain frequency estimate.
+        w_p2 >= 3*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.9953 (median 0.9649, tolerance 0.34)
+  submitted metric formula error on 150/20 selectable samples: max 0.04942, median 0.01534
+  all-regime formula error (diagnostic): max 0.04942
+  -> REJECTED. The transfer function or submitted metric
+     formulas disagree with the checked response.
+     worst point:
+       A_1 = 76.1176
+       A_2 = 41.0706
+       A_f = 72.3807
+       C_L = 1e-11
+       C_m = 3.18785e-12
+       G_1 = 1.79286e-05
+       G_2 = 0.000608403
+       G_f = 6.95626e-05
+       R_L = 1e+07
+       omega_t = 1.256e+09
+
+==============================================================================
+Stopped: iteration cap (5) reached, not converged
+==============================================================================
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a predicate that keeps
+the coefficient-ratio pole estimate above the coefficient-ratio GBW estimate.
+This is an approximation-domain check; the exact pole/unity ratio is
+reported as a separate physical diagnostic.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.00199 at worst
+  (exact |p_2|/f_unity there: 0.03195)
+  predicates retained: 9
+    [positive_high_loop_gain] DC gain is positive and comfortably above unity, so a unique high-frequency unity crossing and phase-margin interpretation are meaningful.  (admits w_p2/w_GBW down to 0.00199; exact 0.0319)
+    [real_denominator_poles] The quadratic denominator has real poles rather than a strongly complex-conjugate pair.  (admits w_p2/w_GBW down to 0.00199; exact 0.0319)
+    [pole_estimates_separated] The coefficient-ratio pole estimates are separated enough that w_p1 and w_p2 are usable as dominant and non-dominant pole locations.  (admits w_p2/w_GBW down to 0.00199; exact 0.0319)
+    [unity_crossing_real] The simplified two-pole/one-zero magnitude equation has a real positive-frequency unity solution.  (admits w_p2/w_GBW down to 0.00199; exact 0.0319)
+    [power_budget_physical] The transconductance sum is positive so the stated power model is physically meaningful.  (admits w_p2/w_GBW down to 0.00199; exact 0.0319)
+    [unity_radical_well_defined] The quadratic equation in omega squared for |H(j*omega)| = 1 has a real, numerically well-defined discriminant.  (admits w_p2/w_GBW down to 0.00199; exact 0.0319)
+    [quadratic_denominator_retained] The s^2 denominator coefficient is positive, so the retained second-order denominator is a genuine quadratic and the unity-root formula division by b_2**2 is valid.  (admits w_p2/w_GBW down to 0.00199; exact 0.0319)
+    [positive_dc_denominator] The DC denominator coefficient is positive, fixing the low-frequency sign convention used by DC_gain and the phase-margin formula.  (admits w_p2/w_GBW down to 0.00199; exact 0.0319)
+    [positive_damping_coefficient] The s denominator coefficient is positive, giving the retained denominator the usual passive damping sign for the atan2 phase expression.  (admits w_p2/w_GBW down to 0.00199; exact 0.0319)
+  all predicates jointly: 1200 sampled designs admitted; minimum coefficient ratio 0.00199; separates=False
+  among 135 stable exact-spec admitted designs, minimum physical pole/unity ratio 0.05696
+
+  RESULT: NOT PASSED
+  stalled at: reached the 5-iteration cap
+
+==============================================================================
+Best design found
+==============================================================================
+  none: no iteration produced a design meeting spec on the exact
+  transfer function.
+
+==============================================================================
+Ledger
+==============================================================================
+  [positive_high_loop_gain] DC gain is positive and comfortably above unity, so a unique high-frequency unity crossing and phase-margin interpretation are meaningful.
+      10000000.0*A_2*A_f*(A_1*G_2 + G_f)/(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2) >= 10*(1)
+      proposed@2  never violated
+  [real_denominator_poles] The quadratic denominator has real poles rather than a strongly complex-conjugate pair.
+      -A_1*A_2*A_f*G_1*(4.0*A_2*A_f + 40000000.0*A_2*G_f + 40000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2) + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 >= 1*(0)
+      proposed@2  never violated
+  [pole_estimates_separated] The coefficient-ratio pole estimates are separated enough that w_p1 and w_p2 are usable as dominant and non-dominant pole locations.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 2*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@2  never violated
+  [unity_crossing_real] The simplified two-pole/one-zero magnitude equation has a real positive-frequency unity solution.
+      (-4*A_1**2*A_2**2*A_f**2*G_1**2*(-100000000000000.0*A_2**2*A_f**2*(A_1*G_2 + G_f)**2 + (1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)**2*(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**4 + (A_1**2*A_2**2*A_f**2*G_1**2*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**2*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)**2 - A_1**2*A_2**2*A_f**2*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)**2*(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**4)**2)/(G_1**4*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**4*(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**4) >= 1*(0)
+      proposed@2  never violated
+  [power_budget_physical] The transconductance sum is positive so the stated power model is physically meaningful.
+      G_1 + G_2 + G_f >= 1*(0)
+      proposed@2  never violated
+  [unity_radical_well_defined] The quadratic equation in omega squared for |H(j*omega)| = 1 has a real, numerically well-defined discriminant.
+      -4*A_1**2*A_2**2*A_f**2*G_1**2*(-100000000000000.0*A_2**2*A_f**2*(A_1*G_2 + G_f)**2 + (1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)**2 + (-A_1**2*A_2**2*A_f**2*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)**2 - 2*A_1*A_2*A_f*G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2) + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)**2 >= 1e-10*((-A_1**2*A_2**2*A_f**2*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)**2 - 2*A_1*A_2*A_f*G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2) + (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)**2)
+      proposed@4  never violated
+  [quadratic_denominator_retained] The s^2 denominator coefficient is positive, so the retained second-order denominator is a genuine quadratic and the unity-root formula division by b_2**2 is valid.
+      A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2) >= 1*(0)
+      proposed@4  never violated
+  [positive_dc_denominator] The DC denominator coefficient is positive, fixing the low-frequency sign convention used by DC_gain and the phase-margin formula.
+      G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2) >= 1*(0)
+      proposed@4  never violated
+  [positive_damping_coefficient] The s denominator coefficient is positive, giving the retained denominator the usual passive damping sign for the atan2 phase expression.
+      10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1 >= 1*(0)
+      proposed@4  never violated
+
+Events:
+  - iter 1: claimed regime insufficiently sampled; fed back as unverifiable
+  - iter 2: solver_failed before any promotion; requesting corrected metric formulas
+  - iter 3: proposal rejected, TF error 0.995, formula error 0.0991, tolerance 0.34
+  - declined to change [positive_high_loop_gain] margin 10x -> 1000x; the claim is already retained, and ratcheting margins empties the claimed regime
+  - iter 4: solver_failed before any promotion; requesting corrected metric formulas
+  - iter 5: proposal rejected, TF error 0.995, formula error 0.0494, tolerance 0.34

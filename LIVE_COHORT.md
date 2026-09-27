@@ -1,38 +1,41 @@
-# Frozen live evaluation and behavioral validation (2026-09-24)
+# Frozen live evaluation and behavioral validation (updated 2026-09-27)
 
 ## Scope and interruption
 
 The live loop ran from commit `f28af24919f6637f04827b55f0261bf3305a537b`
 with `gpt-5.5`, the neutral prompt, five iterations, 12 GEKKO starts, 200
-verification points, and tolerance 0.34. Seeds 0–29 were attempted. **Only 12
-runs completed.** The other 18 received the API message `no credits remaining`;
-seeds 7 and 14 had partial responses before that error. The interrupted runs
-are retained as evidence but excluded from all outcome denominators. This is
-an incomplete cohort and may be biased by the credit cutoff.
+verification points, and tolerance 0.34. Seeds 0–29 were attempted. The first
+credit cutoff left 12 completed runs; a funded retry completed 12 more before
+credits ran out again. **Twenty-four runs completed; seeds 24–29 remain
+credit-interrupted** and are excluded from every outcome denominator. Seed 24
+has partial model responses. The incomplete cohort may be biased by the credit
+cutoffs.
 
 The integer seed fixes local verifier and solver draws. It does not fix the
-model's generation. [The manifest](evidence/live_frozen_f28af24_2026-09-24/manifest.json),
+model's generation. [The current manifest](evidence/live_frozen_f28af24_2026-09-27/manifest.json),
 logs, acceptance records, and parsed proposals are tracked under
-`evidence/live_frozen_f28af24_2026-09-24/`. Complete prompts, raw model
-responses, and driver output are preserved in its `raw_records.tar.gz` archive;
-the manifest records its SHA-256 digest. A credential-pattern scan found no
-saved API key.
+`evidence/live_frozen_f28af24_2026-09-27/`. Complete prompts, raw model
+responses, and driver output are preserved in two archives there, each with a
+SHA-256 digest in the manifest. A credential-pattern scan found no saved API
+key. The [earlier 12-run snapshot](evidence/live_frozen_f28af24_2026-09-24/manifest.json)
+is retained unchanged.
 
 ## Completed-run results
 
 | Measure | Count | Wilson 95% interval |
 |---|---:|---:|
-| Converged: exact specs and retained predicates satisfied | 4/12 | 14–61% |
-| Exact-spec design found at any iteration, including later-invalidated predicates | 9/12 | 47–91% |
-| Verified coefficient-ratio separation by a retained predicate or their conjunction | 5/12 | 19–68% |
-| Guard credited to loop feedback | 3/12 | 9–53% |
-| Converged and retained a guard | 1/12 | 1–35% |
+| Converged: exact specs and retained predicates satisfied | 8/24 | 18–53% |
+| Exact-spec design found at any iteration, including later-invalidated predicates | 15/24 | 43–79% |
+| Verified coefficient-ratio separation by a retained predicate or their conjunction | 10/24 | 24–61% |
+| Joint guard from all retained predicates | 6/24 | 12–45% |
+| Guard credited to loop feedback | 8/24 | 18–53% |
+| Converged and retained a guard | 2/24 | 2–26% |
 
-The proposer's formulas called a design good in nine completed runs. For the
-first such design in each run, the exact behavioral response disagreed in **6/9**
-(Wilson 95% interval 35–88%). Across all 24 solved points, the disagreement
-was 6/24; those points are correlated within runs. These measurements describe
-only the completed subset. They do not supersede a full 30-run estimate.
+The proposer's formulas called a design good in 18 completed runs. For the
+first such design in each run, the exact behavioral response disagreed in
+**13/18** (Wilson 95% interval 49–88%). Across all 39 solved points, the
+disagreement was 13/39; those points are correlated within runs. These are
+measurements of the completed subset, not a full 30-run estimate.
 
 | Seed | Final outcome | Guard | Joint guard | Exact-spec design found | Predicates violated at best design |
 |---:|---|:---:|:---:|:---:|---:|
@@ -43,25 +46,36 @@ only the completed subset. They do not supersede a full 30-run estimate.
 | 4 | solver failed | yes | no | yes | 1 |
 | 5 | converged | no | no | yes | 0 |
 | 6 | iteration cap | no | no | yes | 1 |
+| 7 | iteration cap | no | no | no | — |
+| 8 | iteration cap | yes | yes | yes | 1 |
+| 9 | converged | no | no | yes | 0 |
 | 10 | iteration cap | no | no | no | — |
 | 11 | iteration cap | no | no | no | — |
 | 12 | iteration cap | yes | yes | yes | 1 |
 | 13 | iteration cap | yes | no | yes | 1 |
+| 14 | iteration cap | yes | yes | no | — |
 | 15 | converged | yes | yes | yes | 0 |
+| 16 | iteration cap | no | no | no | — |
+| 17 | converged | no | no | yes | 0 |
+| 18 | iteration cap | yes | yes | no | — |
+| 19 | iteration cap | no | no | no | — |
+| 20 | converged | yes | yes | yes | 0 |
+| 21 | iteration cap | yes | no | no | — |
+| 22 | converged | no | no | yes | 0 |
+| 23 | solver failed | no | no | yes | 1 |
 
 `Guard` is a sampled separation of the **engine's coefficient-ratio estimates**.
 It is an approximation-domain diagnostic. The acceptance report also grades
 all retained predicates together and reports the exact pole/unity ratio among
-sampled stable designs that meet the exact specifications. The joint guard
-passed in seeds 12 and 15; their sampled physical-ratio floors in that subset
-were 2.15 and 1.47, respectively. These finite-sample floors are not global
-guarantees or transistor-level measurements.
+sampled stable designs that meet the exact specifications. Six runs retained
+a joint guard. These finite-sample results are not global guarantees or
+transistor-level measurements.
 
 Recompute the completed-run results with:
 
 ```bash
-python scripts/summarize_live_cohort.py evidence/live_frozen_f28af24_2026-09-24/completed --expect 12
-python whiteop_mode.py --runs-dir evidence/live_frozen_f28af24_2026-09-24/completed --expect-live-runs 12 --expect-replay-runs 0
+python scripts/summarize_live_cohort.py evidence/live_frozen_f28af24_2026-09-27/completed --expect 24
+python whiteop_mode.py --runs-dir evidence/live_frozen_f28af24_2026-09-27/completed --expect-live-runs 24 --expect-replay-runs 0
 ```
 
 ## Independent AC simulation
@@ -76,30 +90,30 @@ live optimized design from seed 0 [also matched](evidence/ngspice_live_seed0_202
 to `9.0e-9` maximum complex response error, 12 Hz in unity frequency, and
 0.001° in phase margin.
 
-The independent check now covers **all nine** completed runs that saved an
-exact-spec design. All nine matched ngspice: maximum complex response error
-`1.02e-8`, maximum relative unity-frequency difference `2.43e-6`, and maximum
-phase-margin difference `0.0011°`. These are checks of the behavioral circuit
+The independent check now covers **all 15** completed runs that saved an
+exact-spec design. All 15 matched ngspice: maximum complex response error
+`1.06e-8`, maximum relative unity-frequency difference `2.43e-6`, and maximum
+phase-margin difference `0.0051°`. These are checks of the behavioral circuit
 at the saved designs, not transistor-level validation. The per-design values
-are in [the full live audit](evidence/ngspice_live_all_best_2026-09-27.json).
+are in [the current live audit](evidence/live_frozen_f28af24_2026-09-27/ngspice.json).
 
 ```bash
 python scripts/crosscheck_ngspice.py  # requires ngspice
-python scripts/audit_live_ngspice.py evidence/live_frozen_f28af24_2026-09-24/completed --expect 9
+python scripts/audit_live_ngspice.py evidence/live_frozen_f28af24_2026-09-27/completed --expect 15
 ```
 
 ## Resuming the interrupted cohort
 
-The 18 interrupted seeds require funded API credits. To keep their results
+Seeds 24–29 still require funded API credits. To keep their results
 comparable, run them from the original frozen commit `f28af24` with the same
-model and settings, using a fresh ignored output directory. Seed 7 and 14
-have cached prompt, model, and response files in the raw-record archive;
-copy those files into the corresponding new run directories to reuse responses
-already obtained. The frozen driver skips any directory that still has an
-`acceptance.json`, including a billing-interrupted one, so start the retry
-without that file while preserving the earlier record separately. Merge only
-fully completed records into the cohort report and leave all credit failures
-out of outcome denominators.
+model and settings, using a fresh ignored output directory. Seed 24 has cached
+prompt, model, and response files in the second raw-record archive; copy
+those files into its new run directory to reuse responses already obtained.
+The frozen driver skips any directory that still has an `acceptance.json`,
+including a billing-interrupted one, so start the retry without that file
+while preserving the earlier record separately. Merge only fully completed
+records into the cohort report and leave all credit failures out of outcome
+denominators.
 
 The current driver recognizes the structured `credit_balance_exhausted` code,
 archives interrupted records when given `--retry-credit-interrupted`, and

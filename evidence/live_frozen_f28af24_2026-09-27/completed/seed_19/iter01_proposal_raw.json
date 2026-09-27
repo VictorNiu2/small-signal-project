@@ -1,0 +1,52 @@
+{
+  "reasoning": "Use the exact named coefficient ratios for the low-frequency gain and pole estimates, without expanding the symbolic coefficients. The simplified model keeps the dominant pole and the non-dominant pole, drops the numerator zero, and uses the coefficient-ratio unity-gain estimate for hand metrics. This is the usual compensated two-pole op-amp model; it is valid only when the two denominator poles are well separated, the zero is well above the unity-gain region, and the DC gain is large enough that the unity crossing is far above the dominant pole.",
+  "simplified_tf": "DC_gain/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "90 - atan(w_GBW/w_p2)*180/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "real_well_separated_poles",
+      "text": "The denominator poles are real and well separated, so w_p1 and w_p2 are meaningful dominant and non-dominant pole estimates.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "replace the exact second-order denominator by the product (1 + s/w_p1)*(1 + s/w_p2)"
+    },
+    {
+      "id": "large_dc_gain",
+      "text": "The DC gain is large enough that the unity-gain crossing is far above the dominant pole, allowing w_GBW to be used as the unity-gain estimate.",
+      "lhs": "DC_gain**2",
+      "rhs": "1",
+      "margin": 100,
+      "origin": "use w_GBW = DC_gain*w_p1 as the crossover estimate"
+    },
+    {
+      "id": "zero_above_unity",
+      "text": "The numerator zero is at least one decade away from the unity-gain region, so its magnitude and phase contribution are negligible.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 100,
+      "origin": "drop the numerator factor associated with a_1*s"
+    },
+    {
+      "id": "non_dominant_pole_not_below_unity",
+      "text": "The non-dominant pole is not below the estimated unity-gain frequency; otherwise the coefficient-ratio GBW and the simple PM expression become unreliable.",
+      "lhs": "w_p2**2",
+      "rhs": "w_GBW**2",
+      "margin": 1,
+      "origin": "evaluate phase margin as 90 deg minus the phase lag of the second pole at w_GBW"
+    },
+    {
+      "id": "optional_gm_over_cm_gbw",
+      "text": "Only if this passes may the exact coefficient-ratio estimate w_GBW be further replaced by the textbook approximation G_1/C_m.",
+      "lhs": "1",
+      "rhs": "(w_GBW*C_m/G_1 - 1)**2",
+      "margin": 100,
+      "origin": "optional replacement w_GBW ≈ G_1/C_m"
+    }
+  ]
+}

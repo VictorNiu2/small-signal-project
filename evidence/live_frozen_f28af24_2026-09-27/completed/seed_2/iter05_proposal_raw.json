@@ -1,0 +1,44 @@
+{
+  "reasoning": "Use the exact denominator and DC numerator coefficient, and drop only the numerator zero term a_1*s. The prior error is consistent with denominator/coefficient term dropping being too aggressive, so no denominator terms are removed. The zero drop is licensed only when the zero is well above both the coefficient-ratio unity estimate and the second-pole bandwidth, so its magnitude and phase contribution are negligible over the response region used for gain/GBW/PM.",
+  "simplified_tf": "a_0/(b_2*s**2 + b_1*s + b_0)",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2) + sqrt((b_1**2 - 2*b_0*b_2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 - (180/pi)*atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2) + sqrt((b_1**2 - 2*b_0*b_2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2) + sqrt((b_1**2 - 2*b_0*b_2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "zero_far_above_unity_tight",
+      "text": "Dropping a_1*s from the numerator is valid only when the retained numerator zero is far above the coefficient-ratio unity-gain estimate, so its phase and magnitude error at crossover are small.",
+      "lhs": "Abs(w_z1)",
+      "rhs": "w_GBW",
+      "margin": 20.0,
+      "origin": "drop numerator zero term a_1*s"
+    },
+    {
+      "id": "zero_far_above_two_pole_band",
+      "text": "The dropped numerator zero must also be above the estimated second-pole bandwidth so the simplified transfer function tracks the exact two-pole response through the useful response band.",
+      "lhs": "Abs(w_z1)",
+      "rhs": "w_p2",
+      "margin": 3.0,
+      "origin": "drop numerator zero term a_1*s over the full two-pole response"
+    },
+    {
+      "id": "nozero_unity_crossing_margin",
+      "text": "The zero-dropped transfer function must still have DC gain comfortably above unity, ensuring a positive unity-gain crossing for the retained second-order low-pass denominator.",
+      "lhs": "Abs(a_0)",
+      "rhs": "Abs(b_0)",
+      "margin": 1.1,
+      "origin": "closed-form GBW and PM formulas for the zero-dropped transfer function"
+    },
+    {
+      "id": "nozero_unity_radical_real",
+      "text": "The closed-form unity-frequency expression for the zero-dropped second-order response must have a real radical with numerical margin.",
+      "lhs": "(b_1**2 - 2*b_0*b_2)**2 - 4*b_2**2*(b_0**2 - a_0**2)",
+      "rhs": "(b_1**2 - 2*b_0*b_2)**2",
+      "margin": 1e-12,
+      "origin": "closed-form GBW and PM formulas for the zero-dropped transfer function"
+    }
+  ]
+}

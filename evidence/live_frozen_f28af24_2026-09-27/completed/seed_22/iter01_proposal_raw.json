@@ -1,0 +1,180 @@
+{
+  "reasoning": "Use the Miller-dominated, two-real-pole model. The retained numerator terms give the usual RHP zero at approximately G_2/C_m, the retained denominator terms give a dominant pole at approximately G_1/(A_1*A_2*C_m) and a nondominant pole at approximately omega_t. DC gain reduces to A_1*A_2 and the coefficient-ratio GBW reduces to G_1/C_m. All feedforward/load/parasitic/feedthrough terms are dropped only under explicit dominance predicates below.",
+  "simplified_tf": "A_1*A_2*(1 - s*C_m/G_2)/((1 + s*A_1*A_2*C_m/G_1)*(1 + s/omega_t))",
+  "metrics": {
+    "Gain_dB": "20*log(A_1*A_2)/log(10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "(180/pi)*(pi - atan(A_1*A_2) - atan(G_1/(C_m*omega_t)) - atan(G_1/G_2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "a0_drop_Gf",
+      "text": "In a_0, the A_1*G_2 path dominates the G_f feedthrough path.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "DC_gain ~= A_1*A_2 and zero location ~= G_2/C_m"
+    },
+    {
+      "id": "a1_drop_CmGf",
+      "text": "In a_1, the C_m*G_1 Miller term dominates the C_m*G_f term.",
+      "lhs": "G_1",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "numerator reduces to 1 - s*C_m/G_2"
+    },
+    {
+      "id": "a1_drop_Cprs1Gf",
+      "text": "In a_1, the C_m*G_1 Miller term dominates the C_prs1*G_f parasitic feedforward term.",
+      "lhs": "C_m*G_1",
+      "rhs": "C_prs1*G_f",
+      "margin": 10,
+      "origin": "numerator reduces to 1 - s*C_m/G_2"
+    },
+    {
+      "id": "b0_drop_RL",
+      "text": "In b_0, the A_f*G_2 output path dominates the finite-R_L conductance term.",
+      "lhs": "G_2",
+      "rhs": "A_2/R_L",
+      "margin": 10,
+      "origin": "DC_gain ~= A_1*A_2 and dominant-pole estimate"
+    },
+    {
+      "id": "b0_drop_Gf",
+      "text": "In b_0, the A_f*G_2 output path dominates the A_2*G_f feedback-conductance path.",
+      "lhs": "A_f*G_2",
+      "rhs": "A_2*G_f",
+      "margin": 10,
+      "origin": "DC_gain ~= A_1*A_2 and dominant-pole estimate"
+    },
+    {
+      "id": "b1_drop_RL",
+      "text": "In b_1, the A_1*A_2*A_f*C_m*G_2 term dominates the finite-R_L conductance companion term.",
+      "lhs": "G_2",
+      "rhs": "1/R_L",
+      "margin": 10,
+      "origin": "b_1 dominated by the Miller transconductance term; w_GBW ~= G_1/C_m"
+    },
+    {
+      "id": "b1_drop_RLprs",
+      "text": "In b_1, the A_1*A_2*A_f*C_m*G_2 term dominates the finite-R_L/parasitic-capacitance companion term.",
+      "lhs": "C_m",
+      "rhs": "1/(R_L*omega_t)",
+      "margin": 10,
+      "origin": "b_1 dominated by the Miller transconductance term; w_GBW ~= G_1/C_m"
+    },
+    {
+      "id": "b1_drop_GfCm",
+      "text": "In b_1, the main Miller term dominates the C_m*G_f term.",
+      "lhs": "A_f*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "b_1 dominated by the Miller transconductance term; w_GBW ~= G_1/C_m"
+    },
+    {
+      "id": "b1_drop_GfCprs1",
+      "text": "In b_1, the main Miller term dominates the C_prs1*G_f parasitic feedback term.",
+      "lhs": "A_f*C_m*G_2",
+      "rhs": "C_prs1*G_f",
+      "margin": 10,
+      "origin": "b_1 dominated by the Miller transconductance term; w_GBW ~= G_1/C_m"
+    },
+    {
+      "id": "b1_drop_A2_missing",
+      "text": "In b_1, terms missing the A_2 gain factor are small versus the fully amplified Miller term.",
+      "lhs": "A_2",
+      "rhs": "1",
+      "margin": 10,
+      "origin": "b_1 dominated by the A_1*A_2*A_f*C_m*G_2 term"
+    },
+    {
+      "id": "b1_drop_prs_missing_A2",
+      "text": "In b_1, parasitic terms missing the A_2 gain factor are small versus the fully amplified Miller term.",
+      "lhs": "A_2*C_m",
+      "rhs": "C_prs1",
+      "margin": 10,
+      "origin": "b_1 dominated by the A_1*A_2*A_f*C_m*G_2 term"
+    },
+    {
+      "id": "b1_drop_G1Cm",
+      "text": "In b_1, the A_2*A_f*C_m*G_1 term is small compared with the main Miller term.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_1",
+      "margin": 10,
+      "origin": "b_1 dominated by the A_1*A_2*A_f*C_m*G_2 term"
+    },
+    {
+      "id": "b1_drop_G1CL",
+      "text": "In b_1, the load-capacitance term proportional to C_L*G_1 is small compared with the main Miller term.",
+      "lhs": "A_1*C_m*G_2",
+      "rhs": "C_L*G_1",
+      "margin": 10,
+      "origin": "b_1 dominated by the A_1*A_2*A_f*C_m*G_2 term"
+    },
+    {
+      "id": "b2_drop_CLCm",
+      "text": "In b_2, the C_m*G_2 term dominates the C_L*C_m load-capacitance term.",
+      "lhs": "G_2",
+      "rhs": "omega_t*C_L",
+      "margin": 10,
+      "origin": "second pole approximated by omega_t"
+    },
+    {
+      "id": "b2_drop_CLG2",
+      "text": "In b_2, the C_m*G_2 term dominates the C_L*G_2 term.",
+      "lhs": "C_m",
+      "rhs": "C_L",
+      "margin": 10,
+      "origin": "second pole approximated by omega_t"
+    },
+    {
+      "id": "real_poles",
+      "text": "The quadratic denominator has real poles.",
+      "lhs": "discriminant",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "two-real-pole simplified denominator"
+    },
+    {
+      "id": "separated_poles",
+      "text": "The pole-ratio estimates are valid because the denominator is strongly overdamped.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "w_p1 ~= b_0/b_1 and w_p2 ~= b_1/b_2"
+    },
+    {
+      "id": "dominant_pole_below_gbw",
+      "text": "The unity-gain crossing estimate assumes the dominant pole is well below GBW.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "GBW_Hz ~= G_1/(2*pi*C_m)"
+    },
+    {
+      "id": "p2_above_gbw",
+      "text": "The nondominant pole should not strongly move the unity-gain crossing.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 3,
+      "origin": "PM evaluated at omega ~= G_1/C_m"
+    },
+    {
+      "id": "rhp_zero_above_gbw",
+      "text": "The RHP zero should not strongly move the unity-gain crossing; its phase is still included in PM.",
+      "lhs": "-w_z1",
+      "rhs": "w_GBW",
+      "margin": 3,
+      "origin": "PM evaluated at omega ~= G_1/C_m with zero phase correction"
+    },
+    {
+      "id": "positive_high_gain",
+      "text": "The open-loop gain is high enough for the gain-bandwidth approximation to be meaningful.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 10,
+      "origin": "Gain_dB and GBW_Hz simplified formulas"
+    }
+  ]
+}

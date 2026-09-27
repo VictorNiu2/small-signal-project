@@ -1,0 +1,28 @@
+{
+  "reasoning": "Use the exact coefficients only through the retained named ratios, to avoid ill-conditioned expanded unity-frequency formulas. The only dropped dynamic term is the numerator zero term a_1*s, so the simplified model is a compact second-order low-pass with exact DC_gain and exact normalized denominator coefficients. The zero drop is allowed only when the zero is at least one decade above the unity scale, making both its magnitude and phase contribution small at crossover. I also tighten the nondominant-pole/useful-unity-scale condition so the unity crossing used for GBW and PM is not beyond the range where the coefficient-ratio pole description is meaningful.",
+  "simplified_tf": "DC_gain/(1 + s/w_p1 + s**2/(w_p1*w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 - 2/(w_p1*w_p2)) + sqrt((1/w_p1**2 - 2/(w_p1*w_p2))**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "180 - 180*atan2(sqrt((-(1/w_p1**2 - 2/(w_p1*w_p2)) + sqrt((1/w_p1**2 - 2/(w_p1*w_p2))**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p1, 1 - ((-(1/w_p1**2 - 2/(w_p1*w_p2)) + sqrt((1/w_p1**2 - 2/(w_p1*w_p2))**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(w_p1*w_p2))/pi",
+    "Power_uW": "90000.0*(G_1 + G_2 + G_f)"
+  },
+  "predicates": [
+    {
+      "id": "zero_far_above_unity",
+      "text": "The numerator zero is at least one decade above the coefficient-ratio unity scale, so dropping a_1*s changes the unity-region magnitude and phase only weakly.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 100.0,
+      "origin": "Drop the numerator term a_1*s and use numerator a_0 only."
+    },
+    {
+      "id": "nondominant_at_or_above_unity_tight",
+      "text": "The nondominant pole is not below the unity scale; this tightens the retained 0.3*w_GBW condition and keeps the GBW/PM evaluation inside the useful range of the compact second-order model.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 1.0,
+      "origin": "Use the compact second-order denominator to compute the unity crossing and phase margin."
+    }
+  ]
+}

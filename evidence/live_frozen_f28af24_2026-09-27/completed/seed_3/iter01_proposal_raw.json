@@ -1,0 +1,84 @@
+{
+  "reasoning": "Assuming positive transconductances, gains, and capacitance, the simplification keeps the forward Miller-compensated dominant path: DC numerator term A_1*G_2, numerator s-term C_m*G_1 giving the RHP Miller zero, denominator DC term A_f*G_2, denominator s-term A_1*A_2*A_f*C_m*G_2, and denominator s^2 term set by C_prs1=G_2/omega_t. The resulting model is a high-gain dominant-pole amplifier with a non-dominant pole near omega_t and a RHP zero near G_2/C_m. The predicates require each retained coefficient contribution to dominate the dropped remainder, require separated real poles for coefficient-ratio pole estimates, and require the unity-gain estimate to be below the non-dominant pole and RHP zero enough that the closed-form PM estimate is meaningful.",
+  "simplified_tf": "A_1*A_2*(1 - s*C_m/G_2)/(1 + s*A_1*A_2*C_m/G_1 + s**2*A_1*A_2*C_m/(G_1*omega_t))",
+  "metrics": {
+    "Gain_dB": "20*log(A_1*A_2, 10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "90 - 180/pi*(atan(G_1/(C_m*omega_t)) + atan(G_1/G_2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "num_dc_A1G2_dominates",
+      "text": "In a_0, drop the G_f feedthrough term relative to the A_1*G_2 forward gain term.",
+      "lhs": "10000000.0*A_1*A_2*A_f*G_1*G_2",
+      "rhs": "a_0 - 10000000.0*A_1*A_2*A_f*G_1*G_2",
+      "margin": 10,
+      "origin": "a_0 ≈ 10000000.0*A_1*A_2*A_f*G_1*G_2"
+    },
+    {
+      "id": "num_s_CmG1_dominates",
+      "text": "In a_1, keep only the Miller feed-forward term C_m*G_1; drop the C_m*G_f and C_prs1*G_f corrections.",
+      "lhs": "10000000.0*A_1*A_2*A_f*C_m*G_1",
+      "rhs": "a_1 + 10000000.0*A_1*A_2*A_f*C_m*G_1",
+      "margin": 10,
+      "origin": "a_1 ≈ -10000000.0*A_1*A_2*A_f*C_m*G_1"
+    },
+    {
+      "id": "den_dc_AfG2_dominates",
+      "text": "In b_0, keep the A_f*G_2 output path; drop the load-conductance and feedback-conductance DC terms.",
+      "lhs": "10000000.0*A_f*G_1*G_2",
+      "rhs": "b_0 - 10000000.0*A_f*G_1*G_2",
+      "margin": 10,
+      "origin": "b_0 ≈ 10000000.0*A_f*G_1*G_2"
+    },
+    {
+      "id": "den_s_miller_term_dominates",
+      "text": "In b_1, keep only the dominant Miller term A_1*A_2*A_f*C_m*G_2; drop parasitic, feedback, load, and lower-gain terms.",
+      "lhs": "10000000.0*A_1*A_2*A_f*C_m*G_2",
+      "rhs": "b_1 - 10000000.0*A_1*A_2*A_f*C_m*G_2",
+      "margin": 10,
+      "origin": "b_1 ≈ 10000000.0*A_1*A_2*A_f*C_m*G_2"
+    },
+    {
+      "id": "den_s2_Cprs1_term_dominates",
+      "text": "In b_2, keep the C_m*C_prs1-related term; drop the load-capacitance and load-conductance second-order corrections.",
+      "lhs": "0.00796178343949045*A_1*A_2*A_f*C_m*G_2",
+      "rhs": "b_2 - 0.00796178343949045*A_1*A_2*A_f*C_m*G_2",
+      "margin": 10,
+      "origin": "b_2 ≈ 0.00796178343949045*A_1*A_2*A_f*C_m*G_2"
+    },
+    {
+      "id": "real_well_separated_poles",
+      "text": "The two-pole denominator is treated as a dominant pole plus a higher-frequency non-dominant pole; coefficient-ratio pole estimates are valid only when the poles are real and well separated.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "use of w_p1=b_0/b_1 and w_p2=b_1/b_2 estimates"
+    },
+    {
+      "id": "high_dc_gain_for_gbw",
+      "text": "The dominant pole must be well below the unity-gain frequency so that GBW is approximately gain times dominant-pole frequency.",
+      "lhs": "A_1*A_2",
+      "rhs": "1",
+      "margin": 10,
+      "origin": "GBW_Hz ≈ G_1/(2*pi*C_m)"
+    },
+    {
+      "id": "unity_below_second_pole",
+      "text": "The unity-gain estimate should lie below the non-dominant pole so that the coefficient-ratio GBW and PM estimate are not strongly shifted in magnitude.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 1.5,
+      "origin": "PM evaluated at w_GBW with non-dominant pole phase correction"
+    },
+    {
+      "id": "unity_below_rhp_zero",
+      "text": "The unity-gain estimate should lie below the RHP zero so that the zero mainly contributes a phase correction and does not strongly shift the unity crossing.",
+      "lhs": "-w_z1",
+      "rhs": "w_GBW",
+      "margin": 1.5,
+      "origin": "PM evaluated at w_GBW with RHP-zero phase correction"
+    }
+  ]
+}

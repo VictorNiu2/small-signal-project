@@ -1,0 +1,36 @@
+{
+  "reasoning": "The previous coefficient-level dominance assumptions made the valid region too small, so I do not drop any coefficient-internal terms. The retained macromodel is the complete two-pole/one-zero coefficient form using the exact named coefficients. Metrics use the closed-form unity-gain crossing of this retained second-order/first-order model rather than the looser w_GBW estimate; therefore no Miller-capacitance or parasitic-residual coefficient drops are claimed.",
+  "simplified_tf": "(a_0 + a_1*s)/(b_0 + b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "dc_gain_above_unity",
+      "text": "A unity-gain crossing exists above DC only if the low-frequency loop gain is comfortably above one.",
+      "lhs": "Abs(DC_gain)",
+      "rhs": "1",
+      "margin": 1.05,
+      "origin": "closed-form GBW_Hz and PM_deg unity-crossing metric"
+    },
+    {
+      "id": "unity_root_real",
+      "text": "The quadratic in omega squared used for the closed-form unity-gain crossing must have a real solution.",
+      "lhs": "(b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "closed-form GBW_Hz and PM_deg unity-crossing metric"
+    },
+    {
+      "id": "unity_root_positive",
+      "text": "The selected principal unity-gain root must correspond to positive omega squared.",
+      "lhs": "-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2))",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "closed-form GBW_Hz and PM_deg unity-crossing metric"
+    }
+  ]
+}

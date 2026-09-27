@@ -1,0 +1,52 @@
+{
+  "reasoning": "The prior failure was caused by dropping coefficient terms and then using coefficient-ratio pole/GBW estimates in a region where C_m can be comparable to or larger than C_prs1. I therefore retain the complete numerator and denominator coefficient polynomials as named exact coefficients and only simplify the presentation to the canonical second-order/one-zero form. The GBW and PM formulas use the closed-form unity-gain solution of that retained transfer function, not w_GBW = a_0/b_1 and not G_1/C_m. The predicates below are tightened domain and numerical-validity guards for this retained closed-form model; no individual coefficient term is pruned.",
+  "simplified_tf": "(a_0 + a_1*s)/(b_0 + b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "sqrt((a_1**2 + 2*b_0*b_2 - b_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((a_1**2 + 2*b_0*b_2 - b_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((a_1**2 + 2*b_0*b_2 - b_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((a_1**2 + 2*b_0*b_2 - b_1**2 + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "gain_spec_tightened",
+      "text": "Tightens the retained positive_high_loop_gain condition to the actual 60 dB design region, so DC gain in dB and unity-crossing phase margin are meaningful.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 1000.0,
+      "origin": "closed-form Gain_dB and unity-gain crossing domain"
+    },
+    {
+      "id": "unity_radical_well_defined",
+      "text": "The quadratic equation in omega squared for |H(j*omega)| = 1 has a real, numerically well-defined discriminant.",
+      "lhs": "(b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)",
+      "rhs": "(b_1**2 - 2*b_0*b_2 - a_1**2)**2",
+      "margin": 1.0e-10,
+      "origin": "closed-form GBW_Hz and PM_deg unity root"
+    },
+    {
+      "id": "quadratic_denominator_retained",
+      "text": "The s^2 denominator coefficient is positive, so the retained second-order denominator is a genuine quadratic and the unity-root formula division by b_2**2 is valid.",
+      "lhs": "b_2",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "retaining exact second-order denominator"
+    },
+    {
+      "id": "positive_dc_denominator",
+      "text": "The DC denominator coefficient is positive, fixing the low-frequency sign convention used by DC_gain and the phase-margin formula.",
+      "lhs": "b_0",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "closed-form Gain_dB and phase reference"
+    },
+    {
+      "id": "positive_damping_coefficient",
+      "text": "The s denominator coefficient is positive, giving the retained denominator the usual passive damping sign for the atan2 phase expression.",
+      "lhs": "b_1",
+      "rhs": "0",
+      "margin": 1.0,
+      "origin": "closed-form PM_deg phase expression"
+    }
+  ]
+}

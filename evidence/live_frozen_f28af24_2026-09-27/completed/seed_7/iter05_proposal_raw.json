@@ -1,0 +1,28 @@
+{
+  "reasoning": "Keep the exact DC gain and the exact quadratic denominator coefficients, but drop the numerator s term so the zero is ignored. This is only allowed when the zero contribution at the estimated unity frequency is much smaller than the DC numerator term. Use the coefficient-ratio unity estimate w_GBW for GBW and evaluate phase margin from the retained quadratic denominator at that frequency. The already-retained high-loop-gain predicate makes b_1*w_GBW dominate b_0; the added non-dominant-pole predicate keeps the b_2 term from moving the unity frequency too far away from w_GBW. No coefficient expansions are used.",
+  "simplified_tf": "a_0/(b_0 + b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 - 180*atan2(b_1*w_GBW, b_0 - b_2*w_GBW**2)/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "zero_negligible_at_unity",
+      "text": "The numerator zero term contributes negligibly at the estimated unity crossing, so a_1*s may be dropped from the numerator.",
+      "lhs": "a_0**2",
+      "rhs": "(a_1*w_GBW)**2",
+      "margin": 100,
+      "origin": "drop a_1*s from numerator"
+    },
+    {
+      "id": "gbw_below_second_pole",
+      "text": "The non-dominant pole is sufficiently above the estimated unity crossing that w_GBW is a good unity-gain frequency estimate.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 3,
+      "origin": "use GBW_Hz = w_GBW/(2*pi) instead of solving the exact magnitude equation"
+    }
+  ]
+}

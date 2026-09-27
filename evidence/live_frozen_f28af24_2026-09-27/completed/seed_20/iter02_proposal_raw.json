@@ -1,0 +1,44 @@
+{
+  "reasoning": "No coefficient-level term is dropped. The previous feedback shows that dropping the numerator zero, replacing the true unity crossing by w_GBW=a_0/b_1, or using G_1/C_m can admit points with large transfer-function or PM error. Therefore the safe engineering simplification is to keep the exact one-zero/two-pole coefficient form using the named exact coefficients, without expanding or factoring them. The metric formulas use the closed-form unity-gain solution of this retained second-order/one-zero transfer function, so they do not rely on the coefficient-ratio GBW estimate.",
+  "simplified_tf": "(a_0 + a_1*s)/(b_0 + b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log10(abs(DC_gain))",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "dc_crossing",
+      "text": "DC gain is comfortably above unity, so a unity-gain crossing exists for the retained proper transfer function.",
+      "lhs": "abs(DC_gain)",
+      "rhs": "1",
+      "margin": 10,
+      "origin": "domain condition for closed-form GBW_Hz and PM_deg"
+    },
+    {
+      "id": "real_unity_solution",
+      "text": "The quadratic in omega^2 used for the exact unity-gain crossing has a real solution.",
+      "lhs": "(b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "domain condition for closed-form GBW_Hz and PM_deg"
+    },
+    {
+      "id": "keep_zero",
+      "text": "The feed-forward/numerator zero is not assumed negligible; a_1 is retained in both the transfer function and the PM formula.",
+      "lhs": "1",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "no drop of numerator zero"
+    },
+    {
+      "id": "keep_second_pole",
+      "text": "The second-order denominator term is not assumed negligible; b_2 is retained in both the transfer function and the unity-crossing formula.",
+      "lhs": "1",
+      "rhs": "0",
+      "margin": 1,
+      "origin": "no drop of second pole"
+    }
+  ]
+}

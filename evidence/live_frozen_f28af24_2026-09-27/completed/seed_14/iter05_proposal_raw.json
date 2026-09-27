@@ -1,0 +1,36 @@
+{
+  "reasoning": "Previous iterations show that dropping individual coefficient terms is not robust over the allowed design box: the metric formulas could be accurate at sampled points, but the simplified transfer function itself had large error and the fully exact unity-root formulas were poorly conditioned for optimization. I therefore keep the exact numerator and denominator coefficient content through the named coefficient-ratio quantities, and only use standard dominant-pole engineering approximations for the closed-form metrics. The transfer function is written in normalized pole/zero form using DC_gain, w_z1, w_p1, and w_p2, which preserves the exact first-order numerator and second-order denominator coefficient ratios without hand expansion. The GBW metric uses the coefficient-ratio estimate w_GBW instead of solving the exact unity-gain quartic; this is valid when the second pole and the zero are sufficiently far from the estimated unity crossing. The PM metric evaluates the separated-pole/zero phase at w_GBW, with a tightened pole-separation guard to make the ratio pole estimates behave like actual pole locations.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/(1 + s/w_p1 + s**2/(w_p1*w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 + 180*(atan(w_GBW/w_z1) - atan(w_GBW/w_p1) - atan(w_GBW/w_p2))/pi",
+    "Power_uW": "90000.0*(G_1 + G_2 + G_f)"
+  },
+  "predicates": [
+    {
+      "id": "p2_above_unity",
+      "text": "The non-dominant pole is sufficiently above the estimated unity crossing, so w_GBW is a valid unity-gain estimate and the second-pole magnitude correction is small.",
+      "lhs": "w_p2**2",
+      "rhs": "w_GBW**2",
+      "margin": 4.0,
+      "origin": "replace the exact unity-gain crossing by the coefficient-ratio estimate w_GBW"
+    },
+    {
+      "id": "zero_above_unity",
+      "text": "The numerator zero is sufficiently far from the estimated unity crossing that its magnitude does not significantly move the unity-gain frequency; its phase contribution is still retained in PM.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 25.0,
+      "origin": "ignore numerator-zero magnitude correction in the GBW estimate"
+    },
+    {
+      "id": "strong_pole_separation",
+      "text": "The pole-ratio estimates w_p1 and w_p2 are used as separated real pole locations for the phase-margin formula; this tightens the existing one-decade separation guard.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 20.0,
+      "origin": "use separated-pole phase atan(w/w_p1)+atan(w/w_p2) instead of the exact quadratic denominator phase"
+    }
+  ]
+}

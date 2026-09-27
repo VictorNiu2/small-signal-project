@@ -1,0 +1,20 @@
+{
+  "reasoning": "Keep the exact dc gain and the exact first-order numerator zero, because these cost nothing algebraically and avoid narrow term-domination assumptions on a_0 or a_1. The only structural simplification is to replace the exact second-order denominator by two estimated real poles at w_p1 and w_p2. This is valid when the denominator is strongly pole-split, i.e. b_1**2 dominates b_0*b_2. Metrics are then computed from this two-pole/one-zero model rather than from further coefficient-level reductions such as w_GBW ~= G_1/C_m.",
+  "simplified_tf": "(a_0 + a_1*s)/(b_0*(1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "(180/pi)*(pi + atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))*a_1/a_0) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "den_pole_split",
+      "text": "The exact quadratic denominator may be represented by two well-separated real pole estimates w_p1 and w_p2; the neglected pole-estimation error is of order b_0*b_2/b_1**2.",
+      "lhs": "b_1**2",
+      "rhs": "b_0*b_2",
+      "margin": 10,
+      "origin": "Replacing the exact denominator b_0 + b_1*s + b_2*s**2 by b_0*(1 + s/w_p1)*(1 + s/w_p2)."
+    }
+  ]
+}

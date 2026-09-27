@@ -1,0 +1,124 @@
+{
+  "reasoning": "Use the standard Miller-compensated two-pole, one-RHP-zero form. Keep the exact DC gain through DC_gain = a_0/b_0, but approximate the unity-gain frequency by G_1/C_m, the nondominant pole by G_2/C_L, and the RHP zero by G_2/C_m. The dominant pole is then inferred from gain-bandwidth conservation as (G_1/C_m)/DC_gain. This is appropriate only when the Miller b_1 term dominates, the numerator zero terms reduce to the feed-forward Miller zero, the b_2 capacitance is dominated by C_L*C_m, and the poles are well separated so the coefficient-ratio pole estimates are meaningful.",
+  "simplified_tf": "DC_gain*(1 - s*C_m/G_2)/((1 + s*C_m*DC_gain/G_1)*(1 + s*C_L/G_2))",
+  "metrics": {
+    "Gain_dB": "20*log(abs(DC_gain), 10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "180 - (atan(abs(DC_gain)) + atan((G_1/C_m)/(G_2/C_L)) + atan((G_1/C_m)/(G_2/C_m)))*180/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "num_a1_main",
+      "text": "The Miller feed-forward numerator term proportional to C_m*G_1 dominates the feedback/feedthrough corrections in a_1, giving a RHP zero.",
+      "lhs": "C_m*G_1",
+      "rhs": "G_f*(C_m + C_prs1)",
+      "margin": 10,
+      "origin": "licenses a_1 dominated by its Miller term and the zero written as 1 - s*C_m/G_2"
+    },
+    {
+      "id": "num_a0_main",
+      "text": "The high-gain second-stage transconductance contribution in a_0 dominates the direct feedback conductance contribution.",
+      "lhs": "A_1*G_2",
+      "rhs": "G_f",
+      "margin": 10,
+      "origin": "licenses a_0 simplification used with a_1 to approximate the zero magnitude by G_2/C_m"
+    },
+    {
+      "id": "zero_ratio_check_low",
+      "text": "The exact coefficient-ratio zero estimate agrees with the simplified RHP zero frequency from below within about 10%.",
+      "lhs": "-w_z1",
+      "rhs": "G_2/C_m",
+      "margin": 0.9,
+      "origin": "checks w_z approximately equals G_2/C_m"
+    },
+    {
+      "id": "zero_ratio_check_high",
+      "text": "The simplified RHP zero frequency agrees with the exact coefficient-ratio zero estimate from below within about 10%.",
+      "lhs": "G_2/C_m",
+      "rhs": "-w_z1",
+      "margin": 0.9,
+      "origin": "checks w_z approximately equals G_2/C_m"
+    },
+    {
+      "id": "b1_miller_dominant",
+      "text": "The main Miller term in b_1 dominates the sum of all other b_1 contributions.",
+      "lhs": "R_L*A_1*A_2*A_f*C_m*G_2",
+      "rhs": "b_1 - R_L*A_1*A_2*A_f*C_m*G_2",
+      "margin": 10,
+      "origin": "licenses w_GBW approximately G_1/C_m and a single dominant-pole gain-bandwidth relation"
+    },
+    {
+      "id": "gbw_ratio_check_low",
+      "text": "The exact coefficient-ratio GBW estimate is not more than about 10% below G_1/C_m.",
+      "lhs": "w_GBW",
+      "rhs": "G_1/C_m",
+      "margin": 0.9,
+      "origin": "checks GBW_Hz = G_1/(2*pi*C_m)"
+    },
+    {
+      "id": "gbw_ratio_check_high",
+      "text": "The simplified G_1/C_m GBW estimate is not more than about 10% below the exact coefficient-ratio GBW estimate.",
+      "lhs": "G_1/C_m",
+      "rhs": "w_GBW",
+      "margin": 0.9,
+      "origin": "checks GBW_Hz = G_1/(2*pi*C_m)"
+    },
+    {
+      "id": "b2_loadcap_over_cprs1",
+      "text": "The load-capacitance Miller product dominates the input-parasitic part of b_2 associated with C_prs1.",
+      "lhs": "C_L",
+      "rhs": "C_prs1",
+      "margin": 10,
+      "origin": "licenses nondominant-pole approximation w_p2 approximately G_2/C_L"
+    },
+    {
+      "id": "b2_loadcap_over_feedthrough",
+      "text": "The compensation capacitance is large compared with the second-stage input capacitance, so the C_L*C_m part of b_2 dominates the C_L*C_prs1 feedthrough part.",
+      "lhs": "C_m",
+      "rhs": "C_prs1",
+      "margin": 10,
+      "origin": "licenses nondominant-pole approximation w_p2 approximately G_2/C_L"
+    },
+    {
+      "id": "p2_ratio_check_low",
+      "text": "The exact coefficient-ratio nondominant pole estimate is not more than about 10% below G_2/C_L.",
+      "lhs": "w_p2",
+      "rhs": "G_2/C_L",
+      "margin": 0.9,
+      "origin": "checks use of G_2/C_L in the simplified transfer function and PM formula"
+    },
+    {
+      "id": "p2_ratio_check_high",
+      "text": "The simplified G_2/C_L nondominant pole estimate is not more than about 10% below the exact coefficient-ratio nondominant pole estimate.",
+      "lhs": "G_2/C_L",
+      "rhs": "w_p2",
+      "margin": 0.9,
+      "origin": "checks use of G_2/C_L in the simplified transfer function and PM formula"
+    },
+    {
+      "id": "real_separated_poles",
+      "text": "The denominator poles are real and well separated, so coefficient-ratio pole estimates and dominant-pole gain-bandwidth reasoning are valid.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "licenses two-real-pole approximation with dominant pole inferred from GBW/DC_gain"
+    },
+    {
+      "id": "unity_below_p2",
+      "text": "The nondominant pole is above the estimated unity-gain frequency, so the unity crossing is close to G_1/C_m while its phase lag can be included perturbatively.",
+      "lhs": "G_2/C_L",
+      "rhs": "G_1/C_m",
+      "margin": 2,
+      "origin": "licenses evaluating PM at omega_u approximately G_1/C_m"
+    },
+    {
+      "id": "unity_below_rhp_zero",
+      "text": "The RHP zero is above the estimated unity-gain frequency, so it mainly contributes phase lag without strongly moving the crossing frequency.",
+      "lhs": "G_2/C_m",
+      "rhs": "G_1/C_m",
+      "margin": 2,
+      "origin": "licenses evaluating PM at omega_u approximately G_1/C_m while adding RHP-zero phase lag"
+    }
+  ]
+}

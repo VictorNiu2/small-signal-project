@@ -1,0 +1,36 @@
+{
+  "reasoning": "Keep the exact low-frequency gain and the exact numerator zero coefficient ratio, because coefficient-level domination tests were too restrictive and unnecessary. The only structural simplification is to replace the exact second-order denominator by a separated-real-pole canonical denominator using the coefficient-ratio pole estimates w_p1 and w_p2. This drops the small cross contribution to the s coefficient that appears when b0*(1+s/w_p1)*(1+s/w_p2) is expanded. Metrics are then evaluated on this simplified one-zero/two-pole model, using the closed-form unity-gain frequency of that simplified model rather than forcing the cruder w_GBW estimate.",
+  "simplified_tf": "DC_gain*(1 + (a_1/a_0)*s)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain), 10)",
+    "GBW_Hz": "sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan((a_1/a_0)*sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p1) - atan(sqrt((-(1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2) + sqrt((1/w_p1**2 + 1/w_p2**2 - DC_gain**2*(a_1/a_0)**2)**2 - 4*(1/(w_p1**2*w_p2**2))*(1 - DC_gain**2)))/(2/(w_p1**2*w_p2**2)))/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "real_poles",
+      "text": "The exact quadratic denominator has real poles, so replacing it by a real dominant-pole/non-dominant-pole canonical form is meaningful.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 1,
+      "origin": "canonical two-real-pole denominator approximation"
+    },
+    {
+      "id": "pole_separation",
+      "text": "The second pole estimate is well above the dominant pole estimate, so the extra linear-coefficient cross term introduced by b0*(1+s/w_p1)*(1+s/w_p2) is small.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 5,
+      "origin": "drop denominator cross-term error of order w_p1/w_p2"
+    },
+    {
+      "id": "unity_crossing_exists",
+      "text": "The low-frequency gain is above unity, so the closed-form unity-gain frequency used for GBW and PM is physically meaningful.",
+      "lhs": "DC_gain**2",
+      "rhs": "1",
+      "margin": 1,
+      "origin": "closed-form GBW_Hz and PM_deg evaluation on the simplified transfer function"
+    }
+  ]
+}

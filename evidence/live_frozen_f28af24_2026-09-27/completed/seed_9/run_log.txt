@@ -1,0 +1,183 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.23s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: Use the engine-defined coefficient ratios rather than hand-expanding coefficients. The simplified model keeps the finite numerator zero because its sign determines whether it is LHP phase lead or RHP phase lag, but replaces the exact quadratic denominator by the standard separated-pole product using the dominant-pole estimates w_p1 and w_p2. The GBW metric uses the coefficient-ratio estimate w_GBW
+  proposed 5 predicate(s):
+    - [high_dc_gain] DC gain is large enough that the unity-gain crossing is far above the dominant pole and a GBW concept is meaningful.
+        DC_gain**2 >= 100*(1)
+    - [dominant_pole_crossing] Unity-gain estimate is at least one decade above the dominant pole estimate.
+        w_GBW >= 10*(w_p1)
+    - [real_separated_poles] Quadratic denominator has real, well-separated poles so w_p1 and w_p2 are meaningful pole-magnitude estimates.
+        b_1**2 >= 10*(4*b_0*b_2)
+    - [second_pole_not_below_crossing] The second pole is not below the estimated unity-gain frequency.
+        w_p2 >= 1*(w_GBW)
+    - [zero_not_setting_gbw] The numerator zero is far enough from crossover that it does not strongly move the unity-gain frequency magnitude; its phase is still retained in PM.
+        w_z1**2 >= 9*(w_GBW**2)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.004962 (median 0.0001811, tolerance 0.34)
+  submitted metric formula error on 125/20 selectable samples: max 0.2722, median 0.05204
+  all-regime formula error (diagnostic): max 0.2722
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  12/12 starts converged; status = ok
+  best design:
+    G_1   = 0.000141637
+    G_2   = 0.000467853
+    G_f   = 6.8731e-05
+    A_1   = 80
+    A_2   = 80
+    A_f   = 80
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 74.8204
+    GBW_Hz    = 4.22554e+08
+    PM_deg    = 45
+    Power_uW  = 61.0399
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 74.8204
+    GBW_Hz    = 2.09592e+07
+    PM_deg    = 5.66431
+    Power_uW  = 61.0399
+  approximate/exact GBW ratio = 20.16   PM error = +39.34 deg
+    [OK  ] high_dc_gain: DC gain is large enough that the unity-gain crossing is far above the dominant pole and a GBW concept is meaningful.
+           slack ratio = 3.034e+05
+    [OK  ] dominant_pole_crossing: Unity-gain estimate is at least one decade above the dominant pole estimate.
+           slack ratio = 550.8
+    [FAIL] real_separated_poles: Quadratic denominator has real, well-separated poles so w_p1 and w_p2 are meaningful pole-magnitude estimates.
+           slack ratio = 0.3387   <- violated by 3x
+    [FAIL] second_pole_not_below_crossing: The second pole is not below the estimated unity-gain frequency.
+           slack ratio = 0.00246   <- violated by 407x
+    [FAIL] zero_not_setting_gbw: The numerator zero is far enough from crossover that it does not strongly move the unity-gain frequency magnitude; its phase is still retained in PM.
+           slack ratio = 0.1123   <- violated by 9x
+
+  specs (exact): MISSED -> PM 5.66 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (3 of 5).
+  promoting the worst one, [second_pole_not_below_crossing], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[4] GEKKO multi-start solve (12 starts), 1 promoted constraint(s)
+    constraint: w_p2 >= 1*(w_GBW)   [second_pole_not_below_crossing] enforced at 1x
+  12/12 starts converged; status = ok
+  best design:
+    G_1   = 1e-05
+    G_2   = 0.000104335
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 40
+    A_f   = 40
+    C_m   = 9.3995e-13
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 63.0095
+    GBW_Hz    = 1.6031e+06
+    PM_deg    = 45.4989
+    Power_uW  = 11.1902
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 63.0095
+    GBW_Hz    = 1.2607e+06
+    PM_deg    = 52.2104
+    Power_uW  = 11.1902
+  approximate/exact GBW ratio = 1.272   PM error = -6.71 deg
+    [OK  ] high_dc_gain: DC gain is large enough that the unity-gain crossing is far above the dominant pole and a GBW concept is meaningful.
+           slack ratio = 2e+04
+    [OK  ] dominant_pole_crossing: Unity-gain estimate is at least one decade above the dominant pole estimate.
+           slack ratio = 141.4
+    [OK  ] real_separated_poles: Quadratic denominator has real, well-separated poles so w_p1 and w_p2 are meaningful pole-magnitude estimates.
+           slack ratio = 35.35
+    [OK  ] second_pole_not_below_crossing: The second pole is not below the estimated unity-gain frequency.
+           slack ratio = 1
+    [OK  ] zero_not_setting_gbw: The numerator zero is far enough from crossover that it does not strongly move the unity-gain frequency magnitude; its phase is still retained in PM.
+           slack ratio = 1736
+
+  specs (exact): MET
+  -> recorded as the best spec-meeting design so far (0 predicate(s) still violated)
+  submitted formula error at solved design = 0.272
+
+  All predicates hold and the exact transfer function meets spec.
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a predicate that keeps
+the coefficient-ratio pole estimate above the coefficient-ratio GBW estimate.
+This is an approximation-domain check; the exact pole/unity ratio is
+reported as a separate physical diagnostic.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.002995 at worst
+  (exact |p_2|/f_unity there: 0.04402)
+  predicates retained: 5
+    [high_dc_gain] DC gain is large enough that the unity-gain crossing is far above the dominant pole and a GBW concept is meaningful.  (admits w_p2/w_GBW down to 0.00299; exact 0.044)
+    [dominant_pole_crossing] Unity-gain estimate is at least one decade above the dominant pole estimate.  (admits w_p2/w_GBW down to 0.00299; exact 0.044)
+    [real_separated_poles] Quadratic denominator has real, well-separated poles so w_p1 and w_p2 are meaningful pole-magnitude estimates.  (admits w_p2/w_GBW down to 0.00961; exact 0.0453)
+    [second_pole_not_below_crossing] The second pole is not below the estimated unity-gain frequency.  (admits w_p2/w_GBW down to 1; exact 0.0942)
+    [zero_not_setting_gbw] The numerator zero is far enough from crossover that it does not strongly move the unity-gain frequency magnitude; its phase is still retained in PM.  (admits w_p2/w_GBW down to 0.00317; exact 0.0516)
+  all predicates jointly: 101 sampled designs admitted; minimum coefficient ratio 0.9999; separates=False
+  among 54 stable exact-spec admitted designs, minimum physical pole/unity ratio 1.275
+
+  RESULT: NOT PASSED
+  stalled at: converged
+
+==============================================================================
+Best design found
+==============================================================================
+  from iteration 2  (0 predicate(s) still violated there)
+    G_1   = 1e-05
+    G_2   = 0.000104335
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 40
+    A_f   = 40
+    C_m   = 9.3995e-13
+  exact metrics:
+    Gain_dB   = 63.0095
+    GBW_Hz    = 1.2607e+06
+    PM_deg    = 52.2104
+    Power_uW  = 11.1902
+
+==============================================================================
+Ledger
+==============================================================================
+  [high_dc_gain] DC gain is large enough that the unity-gain crossing is far above the dominant pole and a GBW concept is meaningful.
+      100000000000000.0*A_2**2*A_f**2*(A_1*G_2 + G_f)**2/(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)**2 >= 100*(1)
+      proposed@1  never violated
+  [dominant_pole_crossing] Unity-gain estimate is at least one decade above the dominant pole estimate.
+      10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1) >= 10*(G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  never violated
+  [real_separated_poles] Quadratic denominator has real, well-separated poles so w_p1 and w_p2 are meaningful pole-magnitude estimates.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 >= 10*(4*A_1*A_2*A_f*G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2))
+      proposed@1  violated@[1]
+  [second_pole_not_below_crossing] The second pole is not below the estimated unity-gain frequency.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 1*(10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  violated@[1]  PROMOTED@1
+  [zero_not_setting_gbw] The numerator zero is far enough from crossover that it does not strongly move the unity-gain frequency magnitude; its phase is still retained in PM.
+      100000000000000.0*G_1**2*(A_1*G_2 + G_f)**2/(A_1**2*(-10000000.0*C_m*G_1 + 10000000.0*C_m*G_f + 0.00796178343949045*G_2*G_f)**2) >= 9*(100000000000000.0*A_2**2*A_f**2*G_1**2*(A_1*G_2 + G_f)**2/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2)
+      proposed@1  violated@[1]
+
+Events:
+  - promoted [second_pole_not_below_crossing] as a constraint at margin 1x (asks 1x) -- The second pole is not below the estimated unity-gain frequency.
+  - iter 1: promoted [second_pole_not_below_crossing] after it failed at the solution

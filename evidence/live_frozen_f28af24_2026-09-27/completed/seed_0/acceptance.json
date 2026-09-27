@@ -1,0 +1,74 @@
+{
+  "topology": "MZC",
+  "proposer": "openai[neutral]",
+  "prompt_variant": "neutral",
+  "seed": 0,
+  "outcome": "converged",
+  "iterations": 4,
+  "acceptance": {
+    "passed": false,
+    "criterion": "sampled coefficient-ratio separation (model diagnostic)",
+    "separating_predicates": [],
+    "joint_separates": false,
+    "joint_predicate_ids": [],
+    "joint_admitted": 77,
+    "joint_min_coefficient_ratio": 0.08876482873335104,
+    "joint_exact_spec_count": 14,
+    "joint_min_physical_ratio_at_exact_spec": 1.2986659756483814,
+    "physical_min_ratios": {
+      "real_poles": 0.042619958784122995,
+      "pole_separation": 0.042619958784122995,
+      "dominant_pole_below_unity": 0.042619958784122995,
+      "rhp_zero_sign": 0.07217578137239827,
+      "crossover_shift_low": 0.042619958784122995,
+      "crossover_shift_high": 0.04375880796659328,
+      "high_dc_gain": 0.042619958784122995
+    },
+    "outcome": "converged",
+    "stalled_because": "",
+    "prompt_variant": "neutral",
+    "n_proposals": 1,
+    "discovery": null,
+    "credit": "none"
+  },
+  "params": {
+    "G_1": 3.8747460457e-05,
+    "G_2": 1.1773405167e-05,
+    "G_f": 9.999999999999999e-06,
+    "A_1": 40.586543073,
+    "A_2": 44.972459941,
+    "A_f": 79.333362838,
+    "C_m": 1e-14
+  },
+  "exact_metrics": {
+    "Gain_dB": 59.999999999962256,
+    "GBW_Hz": 6083718.253337241,
+    "PM_deg": 51.713836595998885,
+    "Power_uW": 5.44687790616
+  },
+  "approx_metrics": {
+    "Gain_dB": 60.0,
+    "GBW_Hz": 7654612.7463,
+    "PM_deg": 45.0,
+    "Power_uW": 5.4468779062
+  },
+  "best_design": {
+    "params": {
+      "G_1": 3.8747460457e-05,
+      "G_2": 1.1773405167e-05,
+      "G_f": 9.999999999999999e-06,
+      "A_1": 40.586543073,
+      "A_2": 44.972459941,
+      "A_f": 79.333362838,
+      "C_m": 1e-14
+    },
+    "exact_metrics": {
+      "Gain_dB": 59.999999999962256,
+      "GBW_Hz": 6083718.253337241,
+      "PM_deg": 51.713836595998885,
+      "Power_uW": 5.44687790616
+    },
+    "iteration": 4,
+    "predicates_violated_there": 0
+  }
+}

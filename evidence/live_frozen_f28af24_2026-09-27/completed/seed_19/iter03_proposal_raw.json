@@ -1,0 +1,36 @@
+{
+  "reasoning": "Keep the exact DC gain and the exact quadratic denominator coefficients, and make only the high-zero simplification in the transfer function by dropping the numerator s term. Use the coefficient-ratio unity estimate w_GBW rather than the ill-conditioned exact crossing formula, and evaluate phase from the retained quadratic denominator at that frequency. No G_1/C_m replacement is made.",
+  "simplified_tf": "a_0/(b_0 + b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "GBW_Hz",
+    "PM_deg": "180 - 180*atan2(b_1*w_GBW, b_0 - b_2*w_GBW**2)/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "zero_far_for_num_drop",
+      "text": "The numerator zero is far enough above the estimated unity crossing that the a_1*s numerator term contributes negligible magnitude and phase at GBW.",
+      "lhs": "Abs(a_0)",
+      "rhs": "Abs(a_1)*w_GBW",
+      "margin": 5.0,
+      "origin": "drop a_1*s from the numerator"
+    },
+    {
+      "id": "dominant_pole_below_gbw",
+      "text": "The estimated unity crossing is well above the dominant-pole corner, so the b_1*s denominator term is the main term setting the coefficient-ratio GBW.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10.0,
+      "origin": "use w_GBW as the unity-gain frequency estimate"
+    },
+    {
+      "id": "second_pole_not_below_gbw",
+      "text": "The second pole is not below the estimated unity crossing, limiting the optimism of the coefficient-ratio GBW estimate while still allowing PM near 45 degrees.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 1.0,
+      "origin": "use w_GBW for GBW_Hz and evaluate PM at w_GBW"
+    }
+  ]
+}

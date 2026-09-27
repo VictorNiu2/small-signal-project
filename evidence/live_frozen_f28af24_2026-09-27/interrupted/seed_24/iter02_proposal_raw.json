@@ -1,0 +1,36 @@
+{
+  "reasoning": "Use the exact low-frequency gain and keep the complete second-order denominator; do not assume any individual b_2, b_1, b_0 coefficient term dominates. The only transfer-function simplification is to drop the numerator s-term, i.e. to neglect the zero, because the intended design region is judged by pole/zero placement rather than by many compounded coefficient-residual tests. The GBW and PM formulas use the coefficient-ratio unity estimate w_GBW and the retained second-order denominator phase. The predicates therefore only require high DC gain, the neglected zero to be above unity, and the second pole estimate not to be below the unity region.",
+  "simplified_tf": "a_0/(b_0 + b_1*s + b_2*s**2)",
+  "metrics": {
+    "Gain_dB": "20*log10(Abs(DC_gain))",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 - atan2(w_GBW/w_p1, 1 - w_GBW**2/(w_p1*w_p2))*180/pi",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "zero_above_unity_squared",
+      "text": "The numerator zero is sufficiently above the unity-gain region, so the a_1*s numerator term contributes small magnitude and phase error near crossover.",
+      "lhs": "w_z1**2",
+      "rhs": "w_GBW**2",
+      "margin": 9.0,
+      "origin": "drop a_1*s from the numerator"
+    },
+    {
+      "id": "high_dc_gain_for_gbw",
+      "text": "The amplifier has large low-frequency gain, so the coefficient-ratio unity estimate is meaningful and the dominant-pole gain-bandwidth picture applies.",
+      "lhs": "DC_gain",
+      "rhs": "1",
+      "margin": 100.0,
+      "origin": "use w_GBW as the unity-gain frequency estimate"
+    },
+    {
+      "id": "second_pole_not_below_unity_squared",
+      "text": "The non-dominant pole estimate is not below the unity-gain region; otherwise the actual crossing is pulled down strongly and the w_GBW-based PM estimate is not reliable.",
+      "lhs": "w_p2**2",
+      "rhs": "w_GBW**2",
+      "margin": 1.0,
+      "origin": "evaluate second-order denominator phase at w_GBW for PM_deg"
+    }
+  ]
+}

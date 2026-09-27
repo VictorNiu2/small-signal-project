@@ -1,0 +1,20 @@
+{
+  "reasoning": "The rejected case was caused by admitting regions where Cm is not large compared with C_prs1, so I no longer drop the parasitic-capacitance contributions or replace the GBW by G_1/C_m. The numerator zero is also retained because its location and sign can materially affect phase. The only simplification is to replace the exact second-order denominator by the coefficient-ratio dominant/nondominant pole product. This is valid only when the quadratic denominator is strongly pole-separated, so the extra s-coefficient error associated with using w_p1=b_0/b_1 and w_p2=b_1/b_2 is small. Metric formulas use the exact coefficient-level crossing and phase expressions, avoiding the previous 10 percent GBW bias from using w_GBW directly.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain), 10)",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "strong_coefficient_pole_separation",
+      "text": "The coefficient-ratio pole product is used in place of the exact quadratic denominator. The neglected fractional s-coefficient error is approximately b_0*b_2/b_1**2, so require it to be at most about 4 percent.",
+      "lhs": "b_1**2",
+      "rhs": "b_0*b_2",
+      "margin": 25,
+      "origin": "licenses replacing b_0 + b_1*s + b_2*s**2 by b_0*(1 + s/w_p1)*(1 + s/w_p2)"
+    }
+  ]
+}

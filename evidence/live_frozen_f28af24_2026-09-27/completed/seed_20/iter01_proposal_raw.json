@@ -1,0 +1,52 @@
+{
+  "reasoning": "Use the exact low-frequency gain DC_gain and the named coefficient-ratio pole estimates, without expanding the symbolic coefficients. The simplified model drops the numerator zero term and represents the denominator as two separated first-order poles. This is intended as a dominant-pole compensated two-pole op-amp model. The zero is omitted only when it is far above the estimated unity-gain frequency. The pole-ratio model and the arctangent phase formula are used only when the denominator is strongly overdamped and the second pole is separated from the dominant pole. GBW is reported using the named coefficient-ratio estimate w_GBW rather than the further G_1/C_m approximation.",
+  "simplified_tf": "DC_gain/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain), 10)",
+    "GBW_Hz": "w_GBW/(2*pi)",
+    "PM_deg": "180 - (180/pi)*(atan(w_GBW/w_p1) + atan(w_GBW/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "zero_far",
+      "text": "The numerator zero is far above the estimated unity-gain frequency, so the a_1*s numerator term may be dropped.",
+      "lhs": "w_z1",
+      "rhs": "w_GBW",
+      "margin": 10,
+      "origin": "drop numerator zero term: H(s) numerator approximated by a_0"
+    },
+    {
+      "id": "real_well_split_poles",
+      "text": "The quadratic denominator is strongly overdamped, so coefficient-ratio pole estimates are meaningful and the denominator may be modeled as two real first-order poles.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "replace exact quadratic denominator by separated pole estimates w_p1 and w_p2"
+    },
+    {
+      "id": "pole_separation",
+      "text": "The non-dominant pole is at least one decade above the dominant pole, so the coefficient-ratio dominant and second-pole estimates are accurate.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "factorized two-pole denominator DC_gain/((1+s/w_p1)*(1+s/w_p2))"
+    },
+    {
+      "id": "dominant_pole_below_unity",
+      "text": "The estimated unity-gain frequency is well above the dominant pole, so the midband roll-off is approximately -20 dB/dec and w_GBW is a useful unity-gain estimate.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 10,
+      "origin": "use w_GBW for GBW_Hz and for phase-margin evaluation frequency"
+    },
+    {
+      "id": "second_pole_not_below_unity",
+      "text": "The second pole is not below the estimated unity-gain frequency, avoiding excessive error in the w_GBW-based phase-margin estimate.",
+      "lhs": "w_p2",
+      "rhs": "w_GBW",
+      "margin": 1,
+      "origin": "evaluate PM at w_GBW using the two-pole arctangent phase formula"
+    }
+  ]
+}

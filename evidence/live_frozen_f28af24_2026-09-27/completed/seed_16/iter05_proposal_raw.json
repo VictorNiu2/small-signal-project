@@ -1,0 +1,28 @@
+{
+  "reasoning": "The previous response evidently dropped too much dynamics. I am no longer using the textbook G_1/C_m GBW approximation, and I am not dropping the numerator zero. The numerator is retained exactly through a_0 and a_1, and the DC gain is retained exactly through DC_gain. The only transfer-function simplification is to replace the exact quadratic denominator by the product of the coefficient-ratio dominant and non-dominant pole estimates. This is valid only with a tightened pole-ratio condition, so the spurious extra first-order denominator contribution from the product form is small. The reported GBW and PM are computed from the closed-form unity-gain solution of the retained second-order/first-order coefficient model, rather than from w_GBW or G_1/C_m.",
+  "simplified_tf": "DC_gain*(a_0 + a_1*s)/(a_0*(1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(Abs(DC_gain))/log(10)",
+    "GBW_Hz": "sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2))/(2*pi)",
+    "PM_deg": "180 + (180/pi)*(atan2(a_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), a_0) - atan2(b_1*sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)), b_0 - b_2*(sqrt((-(b_1**2 - 2*b_0*b_2 - a_1**2) + sqrt((b_1**2 - 2*b_0*b_2 - a_1**2)**2 - 4*b_2**2*(b_0**2 - a_0**2)))/(2*b_2**2)))**2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "tight_pole_ratio_for_product_den",
+      "text": "The denominator is represented as the product of the dominant and non-dominant coefficient-ratio pole estimates. This requires the non-dominant pole estimate to be far above the dominant pole estimate, so the additional first-order term introduced by the product form is small.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 20,
+      "origin": "Replacing the exact normalized quadratic denominator by (1 + s/w_p1)*(1 + s/w_p2)."
+    },
+    {
+      "id": "gain_spec_region",
+      "text": "Operate only in the intended high-gain design region. This tightens the existing above-unity crossing condition to the 60 dB target region, avoiding marginal low-gain cases where unity-crossing descriptors are not representative of the target op-amp behavior.",
+      "lhs": "Abs(DC_gain)",
+      "rhs": "1",
+      "margin": 1000,
+      "origin": "Use of unity-gain bandwidth and phase-margin metrics as design specifications."
+    }
+  ]
+}

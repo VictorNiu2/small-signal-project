@@ -1,0 +1,36 @@
+{
+  "reasoning": "Retain the exact DC gain and the exact coefficient-ratio zero estimate, because the Miller/feed-forward zero can materially affect phase margin. Simplify the denominator to a separated real two-pole form using the coefficient-ratio pole estimates. For unity-crossing metrics, replace the dominant pole by its integrator asymptote, but keep the second-pole magnitude rolloff and the zero magnitude/phase. This gives much better-conditioned GBW and PM formulas than solving the full exact unity equation, while still preserving the dominant stability mechanisms.",
+  "simplified_tf": "DC_gain*(1 + s/w_z1)/((1 + s/w_p1)*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(DC_gain)/log(10)",
+    "GBW_Hz": "sqrt(2)*w_GBW/(2*pi*sqrt(1 - w_GBW**2/w_z1**2 + sqrt((1 - w_GBW**2/w_z1**2)**2 + 4*w_GBW**2/w_p2**2)))",
+    "PM_deg": "(180/pi)*(pi + atan((sqrt(2)*w_GBW/sqrt(1 - w_GBW**2/w_z1**2 + sqrt((1 - w_GBW**2/w_z1**2)**2 + 4*w_GBW**2/w_p2**2)))/w_z1) - atan((sqrt(2)*w_GBW/sqrt(1 - w_GBW**2/w_z1**2 + sqrt((1 - w_GBW**2/w_z1**2)**2 + 4*w_GBW**2/w_p2**2)))/w_p1) - atan((sqrt(2)*w_GBW/sqrt(1 - w_GBW**2/w_z1**2 + sqrt((1 - w_GBW**2/w_z1**2)**2 + 4*w_GBW**2/w_p2**2)))/w_p2))",
+    "Power_uW": "0.09*(G_1 + G_2 + G_f)*1e6"
+  },
+  "predicates": [
+    {
+      "id": "real_separated_poles",
+      "text": "The denominator poles are real and well separated, so the coefficient-ratio pole estimates may be used as the two physical pole magnitudes.",
+      "lhs": "b_1**2",
+      "rhs": "4*b_0*b_2",
+      "margin": 10,
+      "origin": "replace the exact quadratic denominator roots by w_p1 and w_p2"
+    },
+    {
+      "id": "strong_pole_separation",
+      "text": "The non-dominant pole is far above the dominant pole, so adding the small 1/w_p2 term in the factored two-pole denominator is negligible.",
+      "lhs": "w_p2",
+      "rhs": "w_p1",
+      "margin": 100,
+      "origin": "use DC_gain*(1+s/w_z1)/((1+s/w_p1)*(1+s/w_p2)) instead of the exact normalized quadratic denominator"
+    },
+    {
+      "id": "dominant_pole_integrator_at_unity",
+      "text": "Unity gain occurs far above the dominant pole, so the dominant-pole factor contributes approximately an integrator magnitude w_GBW/omega in the GBW formula.",
+      "lhs": "w_GBW",
+      "rhs": "w_p1",
+      "margin": 100,
+      "origin": "closed-form GBW expression using the dominant-pole asymptote"
+    }
+  ]
+}

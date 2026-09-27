@@ -1,0 +1,52 @@
+{
+  "reasoning": "I kept the already-retained second-order/two-pole and finite-zero structure, but replaced the poorly conditioned exact unity-crossing algebra with the standard dominant-pole Miller-compensated form. The simplified model keeps the explicit finite zero and the estimated nondominant pole, while using DC_gain ≈ A_1*A_2, w_GBW ≈ G_1/C_m, and therefore w_p1 ≈ G_1/(A_1*A_2*C_m). The unity-crossing frequency used for GBW and PM is G_1/C_m; the zero and nondominant pole are retained in the phase expression but assumed not to move the magnitude crossing strongly.",
+  "simplified_tf": "A_1*A_2*(1 + s/w_z1)/((1 + s/(G_1/(A_1*A_2*C_m)))*(1 + s/w_p2))",
+  "metrics": {
+    "Gain_dB": "20*log(A_1*A_2)/log(10)",
+    "GBW_Hz": "G_1/(2*pi*C_m)",
+    "PM_deg": "180 + 180*(atan((G_1/C_m)/w_z1) - atan(A_1*A_2) - atan((G_1/C_m)/w_p2))/pi",
+    "Power_uW": "90000.0*(G_1 + G_2 + G_f)"
+  },
+  "predicates": [
+    {
+      "id": "dc_gain_intrinsic_close",
+      "text": "The exact low-frequency gain is close to the intrinsic two-stage gain A_1*A_2, so DC_gain may be replaced by A_1*A_2.",
+      "lhs": "(A_1*A_2)**2",
+      "rhs": "(DC_gain - A_1*A_2)**2",
+      "margin": 400,
+      "origin": "replace DC_gain by A_1*A_2 in the simplified transfer function and Gain_dB"
+    },
+    {
+      "id": "gbw_gm_over_cm_close",
+      "text": "The exact coefficient-ratio GBW estimate is close to the Miller transconductance-over-capacitance estimate G_1/C_m.",
+      "lhs": "(G_1/C_m)**2",
+      "rhs": "(w_GBW - G_1/C_m)**2",
+      "margin": 400,
+      "origin": "replace w_GBW by G_1/C_m in GBW_Hz and the PM evaluation frequency"
+    },
+    {
+      "id": "dominant_pole_from_gain_gbw",
+      "text": "The dominant pole estimate is close to the value implied by A_1*A_2 gain and G_1/C_m gain-bandwidth.",
+      "lhs": "(G_1/(A_1*A_2*C_m))**2",
+      "rhs": "(w_p1 - G_1/(A_1*A_2*C_m))**2",
+      "margin": 400,
+      "origin": "replace w_p1 by G_1/(A_1*A_2*C_m) in the simplified transfer function"
+    },
+    {
+      "id": "p2_above_unity_for_crossing",
+      "text": "The nondominant pole is sufficiently above the estimated unity crossing that it mainly contributes phase and does not strongly shift the magnitude crossing.",
+      "lhs": "w_p2**2",
+      "rhs": "(G_1/C_m)**2",
+      "margin": 9,
+      "origin": "use G_1/C_m as the unity-crossing frequency instead of solving the full magnitude equation"
+    },
+    {
+      "id": "zero_above_unity_for_crossing",
+      "text": "The finite zero magnitude is sufficiently above the estimated unity crossing that it mainly contributes phase and does not strongly shift the magnitude crossing.",
+      "lhs": "w_z1**2",
+      "rhs": "(G_1/C_m)**2",
+      "margin": 9,
+      "origin": "use G_1/C_m as the unity-crossing frequency while retaining the zero phase term"
+    }
+  ]
+}

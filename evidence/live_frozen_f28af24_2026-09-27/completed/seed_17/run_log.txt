@@ -1,0 +1,173 @@
+
+==============================================================================
+1. Exact transfer function (MZC) -- derived symbolically, once
+==============================================================================
+  derived in 0.22s -> numerator order 1, denominator order 2
+  free design variables: ['A_1', 'A_2', 'A_f', 'C_m', 'G_1', 'G_2', 'G_f']
+  This expression is ground truth. Specs are judged against it, never
+  against the LLM's approximate formulas.
+  engine quantity catalog for predicates: C_prs1, DC_gain, GBW_Hz, a_0, a_1, b_0, b_1, b_2, discriminant, w_GBW, w_p1, w_p2, w_z1
+
+==============================================================================
+ITERATION 1
+==============================================================================
+
+[2] Requesting approximation set from proposer (openai[neutral])
+  source: gpt-5.5[neutral]
+  reasoning: I kept the exact DC gain and the exact first-order numerator zero in coefficient-ratio form, because the zero can materially affect phase margin. I simplified only the quadratic denominator by using the dominant-pole / non-dominant-pole coefficient-ratio estimates w_p1 and w_p2, which is valid when the denominator poles are real and well separated. I also use w_GBW = a_0/b_1 as the unity-gain esti
+  proposed 4 predicate(s):
+    - [pole_separation] The two denominator poles are real and widely separated, so the coefficient-ratio estimates w_p1 and w_p2 may be used as dominant and non-dominant pole magnitudes.
+        b_1**2 >= 10*(4*b_0*b_2)
+    - [dominant_pole_crossing] The low-frequency gain is large enough that the dominant pole is well below the unity-gain frequency, so its phase contribution at unity gain is approximately -90 degrees and w_GBW is a valid unity-gain estimate.
+        Abs(DC_gain) >= 10*(1)
+    - [second_pole_not_below_unity] The non-dominant pole is not below the estimated unity-gain frequency, so the two-pole phase-margin expression remains meaningful for a stable compensated response.
+        w_p2 >= 1*(w_GBW)
+    - [zero_not_too_close_to_unity] The numerator zero is sufficiently above the estimated unity-gain frequency that w_GBW is not strongly shifted by zero magnitude peaking; its phase contribution is still retained explicitly.
+        Abs(w_z1) >= 2*(w_GBW)
+
+[3] Verifying simplified TF against exact, inside the claimed regime
+  sampled 214 point(s) satisfying every predicate
+  max relative error 0.009733 (median 0.0002063, tolerance 0.34)
+  submitted metric formula error on 121/20 selectable samples: max 0.2445, median 0.06553
+  all-regime formula error (diagnostic): max 0.2689
+  -> accepted for use in the optimizer
+
+[4] GEKKO multi-start solve (12 starts), 0 promoted constraint(s)
+  12/12 starts converged; status = ok
+  best design:
+    G_1   = 0.000141669
+    G_2   = 0.000467954
+    G_f   = 6.87572e-05
+    A_1   = 80
+    A_2   = 80
+    A_f   = 80
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 74.8203
+    GBW_Hz    = 4.22637e+08
+    PM_deg    = 45
+    Power_uW  = 61.0542
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 74.8203
+    GBW_Hz    = 2.09616e+07
+    PM_deg    = 5.66489
+    Power_uW  = 61.0542
+  approximate/exact GBW ratio = 20.16   PM error = +39.34 deg
+    [FAIL] pole_separation: The two denominator poles are real and widely separated, so the coefficient-ratio estimates w_p1 and w_p2 may be used as dominant and non-dominant pole magnitudes.
+           slack ratio = 0.3387   <- violated by 3x
+    [OK  ] dominant_pole_crossing: The low-frequency gain is large enough that the dominant pole is well below the unity-gain frequency, so its phase contribution at unity gain is approximately -90 degrees and w_GBW is a valid unity-gain estimate.
+           slack ratio = 550.8
+    [FAIL] second_pole_not_below_unity: The non-dominant pole is not below the estimated unity-gain frequency, so the two-pole phase-margin expression remains meaningful for a stable compensated response.
+           slack ratio = 0.002459   <- violated by 407x
+    [FAIL] zero_not_too_close_to_unity: The numerator zero is sufficiently above the estimated unity-gain frequency that w_GBW is not strongly shifted by zero magnitude peaking; its phase contribution is still retained explicitly.
+           slack ratio = 0.5025   <- violated by 2x
+
+  specs (exact): MISSED -> PM 5.66 deg outside [45, 90]
+
+[6] Diagnosis
+  cause: predicate violated (3 of 4).
+  promoting the worst one, [second_pole_not_below_unity], and re-solving.
+  (one at a time: promoting all at once risks an empty feasible region)
+
+==============================================================================
+ITERATION 2
+==============================================================================
+
+[4] GEKKO multi-start solve (12 starts), 1 promoted constraint(s)
+    constraint: w_p2 >= 1*(w_GBW)   [second_pole_not_below_unity] enforced at 1x
+  12/12 starts converged; status = ok
+  best design:
+    G_1   = 2.94659e-05
+    G_2   = 1e-05
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 69.0738
+    A_f   = 60.5227
+    C_m   = 1e-14
+  metrics from the LLM's approximate formulas:
+    Gain_dB   = 60
+    GBW_Hz    = 6.42528e+06
+    PM_deg    = 45
+    Power_uW  = 4.45193
+
+[5] Checking predicates at the solution, and specs against the EXACT TF
+  metrics from the exact transfer function:
+    Gain_dB   = 60
+    GBW_Hz    = 5.09647e+06
+    PM_deg    = 51.7803
+    Power_uW  = 4.45193
+  approximate/exact GBW ratio = 1.261   PM error = -6.78 deg
+    [OK  ] pole_separation: The two denominator poles are real and widely separated, so the coefficient-ratio estimates w_p1 and w_p2 may be used as dominant and non-dominant pole magnitudes.
+           slack ratio = 25.78
+    [OK  ] dominant_pole_crossing: The low-frequency gain is large enough that the dominant pole is well below the unity-gain frequency, so its phase contribution at unity gain is approximately -90 degrees and w_GBW is a valid unity-gain estimate.
+           slack ratio = 100
+    [OK  ] second_pole_not_below_unity: The non-dominant pole is not below the estimated unity-gain frequency, so the two-pole phase-margin expression remains meaningful for a stable compensated response.
+           slack ratio = 1.031
+    [OK  ] zero_not_too_close_to_unity: The numerator zero is sufficiently above the estimated unity-gain frequency that w_GBW is not strongly shifted by zero magnitude peaking; its phase contribution is still retained explicitly.
+           slack ratio = 32.52
+
+  specs (exact): MET
+  -> recorded as the best spec-meeting design so far (0 predicate(s) still violated)
+  submitted formula error at solved design = 0.2613
+
+  All predicates hold and the exact transfer function meets spec.
+
+==============================================================================
+Acceptance test
+==============================================================================
+Pass condition: the loop independently discovers a predicate that keeps
+the coefficient-ratio pole estimate above the coefficient-ratio GBW estimate.
+This is an approximation-domain check; the exact pole/unity ratio is
+reported as a separate physical diagnostic.
+
+  unconstrained, the design space reaches w_p2/w_GBW = 0.002246 at worst
+  (exact |p_2|/f_unity there: 0.02949)
+  predicates retained: 4
+    [pole_separation] The two denominator poles are real and widely separated, so the coefficient-ratio estimates w_p1 and w_p2 may be used as dominant and non-dominant pole magnitudes.  (admits w_p2/w_GBW down to 0.00814; exact 0.0295)
+    [dominant_pole_crossing] The low-frequency gain is large enough that the dominant pole is well below the unity-gain frequency, so its phase contribution at unity gain is approximately -90 degrees and w_GBW is a valid unity-gain estimate.  (admits w_p2/w_GBW down to 0.00225; exact 0.0295)
+    [second_pole_not_below_unity] The non-dominant pole is not below the estimated unity-gain frequency, so the two-pole phase-margin expression remains meaningful for a stable compensated response.  (admits w_p2/w_GBW down to 0.998; exact 0.064)
+    [zero_not_too_close_to_unity] The numerator zero is sufficiently above the estimated unity-gain frequency that w_GBW is not strongly shifted by zero magnitude peaking; its phase contribution is still retained explicitly.  (admits w_p2/w_GBW down to 0.00225; exact 0.0436)
+  all predicates jointly: 110 sampled designs admitted; minimum coefficient ratio 0.9984; separates=False
+  among 59 stable exact-spec admitted designs, minimum physical pole/unity ratio 1.269
+
+  RESULT: NOT PASSED
+  stalled at: converged
+
+==============================================================================
+Best design found
+==============================================================================
+  from iteration 2  (0 predicate(s) still violated there)
+    G_1   = 2.94659e-05
+    G_2   = 1e-05
+    G_f   = 1e-05
+    A_1   = 40
+    A_2   = 69.0738
+    A_f   = 60.5227
+    C_m   = 1e-14
+  exact metrics:
+    Gain_dB   = 60
+    GBW_Hz    = 5.09647e+06
+    PM_deg    = 51.7803
+    Power_uW  = 4.45193
+
+==============================================================================
+Ledger
+==============================================================================
+  [pole_separation] The two denominator poles are real and widely separated, so the coefficient-ratio estimates w_p1 and w_p2 may be used as dominant and non-dominant pole magnitudes.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)**2 >= 10*(4*A_1*A_2*A_f*G_1*(1.0*A_2*A_f + 10000000.0*A_2*G_f + 10000000.0*A_f*G_2)*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2))
+      proposed@1  violated@[1]
+  [dominant_pole_crossing] The low-frequency gain is large enough that the dominant pole is well below the unity-gain frequency, so its phase contribution at unity gain is approximately -90 degrees and w_GBW is a valid unity-gain estimate.
+      Abs((10000000.0*A_1*A_2*A_f*G_1*G_2 + 10000000.0*A_2*A_f*G_1*G_f)/(1.0*A_2*A_f*G_1 + 10000000.0*A_2*G_1*G_f + 10000000.0*A_f*G_1*G_2)) >= 10*(1)
+      proposed@1  never violated
+  [second_pole_not_below_unity] The non-dominant pole is not below the estimated unity-gain frequency, so the two-pole phase-margin expression remains meaningful for a stable compensated response.
+      (10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1)/(A_1*A_2*A_f*(0.00796178343949045*C_m*G_2 + 0.0001*C_m + 7.96178343949045e-14*G_2)) >= 1*(10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  violated@[1]  PROMOTED@1
+  [zero_not_too_close_to_unity] The numerator zero is sufficiently above the estimated unity-gain frequency that w_GBW is not strongly shifted by zero magnitude peaking; its phase contribution is still retained explicitly.
+      Abs((10000000.0*A_1*A_2*A_f*G_1*G_2 + 10000000.0*A_2*A_f*G_1*G_f)/(-10000000.0*A_1*A_2*A_f*C_m*G_1 + 10000000.0*A_1*A_2*A_f*C_m*G_f + 0.00796178343949045*A_1*A_2*A_f*G_2*G_f)) >= 2*(10000000.0*A_2*A_f*G_1*(A_1*G_2 + G_f)/(10000000.0*A_1*A_2*A_f*C_m*G_2 + 1.0*A_1*A_2*A_f*C_m + 7.96178343949045e-10*A_1*A_2*A_f*G_2 + 10000000.0*A_1*A_2*C_m*G_f + 0.00796178343949045*A_1*A_2*G_2*G_f + 10000000.0*A_1*A_f*C_m*G_2 + 0.00796178343949045*A_1*A_f*G_2**2 + 10000000.0*A_2*A_f*C_m*G_1 + 0.0001*A_2*A_f*G_1))
+      proposed@1  violated@[1]
+
+Events:
+  - promoted [second_pole_not_below_unity] as a constraint at margin 1x (asks 1x) -- The non-dominant pole is not below the estimated unity-gain frequency, so the two-pole phase-margin expression remains meaningful for a stable compensated response.
+  - iter 1: promoted [second_pole_not_below_unity] after it failed at the solution
