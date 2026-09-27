@@ -214,6 +214,9 @@ between solver failure, predicate violation, over-constraint, and harness bugs.
   published designs and one optimized replay: maximum complex-response
   relative error `1.1e-8`, unity-frequency agreement within 0.002%, and
   phase-margin agreement within 0.04°
+- independent ngspice AC checks of all nine exact-spec designs saved by the
+  completed live cohort: all nine matched within `1.02e-8` maximum complex
+  response error; see the [per-design audit](evidence/ngspice_live_all_best_2026-09-27.json)
 - three 300-point holdout verification draws and 3,000 nearby perturbations
   for recorded proposals; see [validation results](LIVE_COHORT.md)
 

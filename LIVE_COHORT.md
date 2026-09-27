@@ -76,9 +76,35 @@ live optimized design from seed 0 [also matched](evidence/ngspice_live_seed0_202
 to `9.0e-9` maximum complex response error, 12 Hz in unity frequency, and
 0.001° in phase margin.
 
+The independent check now covers **all nine** completed runs that saved an
+exact-spec design. All nine matched ngspice: maximum complex response error
+`1.02e-8`, maximum relative unity-frequency difference `2.43e-6`, and maximum
+phase-margin difference `0.0011°`. These are checks of the behavioral circuit
+at the saved designs, not transistor-level validation. The per-design values
+are in [the full live audit](evidence/ngspice_live_all_best_2026-09-27.json).
+
 ```bash
 python scripts/crosscheck_ngspice.py  # requires ngspice
+python scripts/audit_live_ngspice.py evidence/live_frozen_f28af24_2026-09-24/completed --expect 9
 ```
+
+## Resuming the interrupted cohort
+
+The 18 interrupted seeds require funded API credits. To keep their results
+comparable, run them from the original frozen commit `f28af24` with the same
+model and settings, using a fresh ignored output directory. Seed 7 and 14
+have cached prompt, model, and response files in the raw-record archive;
+copy those files into the corresponding new run directories to reuse responses
+already obtained. The frozen driver skips any directory that still has an
+`acceptance.json`, including a billing-interrupted one, so start the retry
+without that file while preserving the earlier record separately. Merge only
+fully completed records into the cohort report and leave all credit failures
+out of outcome denominators.
+
+The current driver recognizes the structured `credit_balance_exhausted` code,
+archives interrupted records when given `--retry-credit-interrupted`, and
+stops launching new seeds after a fresh billing error. These driver changes
+apply to future cohorts; they do not change the frozen experimental revision.
 
 ## Verifier stress checks
 

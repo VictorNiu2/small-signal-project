@@ -7,6 +7,8 @@ import json
 import math
 from pathlib import Path
 
+from cohort_status import is_credit_interrupted
+
 
 def wilson(success: int, total: int) -> tuple[float, float]:
     if total == 0:
@@ -30,7 +32,7 @@ def main() -> None:
     for path in sorted(folder.glob("seed_*/acceptance.json"),
                        key=lambda p: int(p.parent.name.split("_")[-1])):
         data = json.loads(path.read_text())
-        if "no credits remaining" in data.get("acceptance", {}).get("stalled_because", ""):
+        if is_credit_interrupted(data):
             credit_interrupted.append(data["seed"])
             continue
         records.append(data)
